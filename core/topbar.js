@@ -220,13 +220,31 @@ export function createVirgoRuntime({ onBackdropChange } = {}) {
         };
 
         let widthRaf = 0;
+        const setRootVarIfChanged = (name, val) => {
+            if (val === null || val === undefined) {
+                if (root.style.getPropertyValue(name)) root.style.removeProperty(name);
+            } else if (root.style.getPropertyValue(name) !== val) {
+                root.style.setProperty(name, val);
+            }
+        };
+
         const syncDockWidth = () => {
             widthRaf = 0;
+            if (root.hasAttribute('data-tt-drawer-bar')) {
+                setRootVarIfChanged('--virgo-mob-icon-w', null);
+                setRootVarIfChanged('--virgo-mob-dock-h', null);
+                root.removeAttribute('data-virgo-bar-wrap');
+                return;
+            }
             const holder = doc.getElementById('top-settings-holder');
             if (!holder) return;
 
+            const isNarrow = narrowScreenMedia.matches;
             let totalWidth = 0;
             let visibleCount = 0;
+            let mobileIconCount = 0;
+            let hasDivider = false;
+
             for (const child of holder.children) {
                 if (!(child instanceof HTMLElement)) continue;
                 const tag = child.tagName;
@@ -246,29 +264,64 @@ export function createVirgoRuntime({ onBackdropChange } = {}) {
                     if (!toggle) continue;
                     if (window.getComputedStyle(toggle).display === 'none') continue;
                     const w = toggle.offsetWidth;
-                    if (w > 0) {
+                    if (w > 0 || isNarrow) {
                         totalWidth += w;
                         visibleCount++;
+                        mobileIconCount++;
                     }
+                } else if (child.id === 'virgo-bar-utils') {
+                    const btns = child.querySelectorAll('.virgo-dock-btn').length || 2;
+                    hasDivider = true;
+                    totalWidth += child.offsetWidth;
+                    visibleCount++;
+                    mobileIconCount += btns;
                 } else {
                     const w = child.offsetWidth;
                     if (w > 0) {
                         totalWidth += w;
                         visibleCount++;
+                        mobileIconCount++;
                     }
                 }
             }
 
+            if (isNarrow && mobileIconCount > 0) {
+                const maxAllowed = Math.max(240, window.innerWidth - 16);
+                const extraPx = 16 + Math.max(0, visibleCount - 1) * 1 + (hasDivider ? 14 : 0);
+                const avail = Math.max(160, maxAllowed - extraPx);
+                const rawIconW = Math.floor(avail / mobileIconCount);
+                let dockWidth = maxAllowed;
+                if (rawIconW >= 24) {
+                    const iconW = Math.min(32, rawIconW);
+                    setRootVarIfChanged('--virgo-mob-icon-w', `${iconW}px`);
+                    setRootVarIfChanged('--virgo-mob-dock-h', null);
+                    root.removeAttribute('data-virgo-bar-wrap');
+                    dockWidth = Math.min(maxAllowed, mobileIconCount * iconW + extraPx);
+                } else {
+                    const iconW = 28;
+                    const perRow = Math.max(1, Math.floor((maxAllowed - 16) / (iconW + 1)));
+                    const rows = Math.max(2, Math.ceil(mobileIconCount / perRow));
+                    setRootVarIfChanged('--virgo-mob-icon-w', `${iconW}px`);
+                    setRootVarIfChanged('--virgo-mob-dock-h', `${rows * 36 + (rows - 1) * 2 + 8}px`);
+                    root.setAttribute('data-virgo-bar-wrap', '1');
+                    dockWidth = maxAllowed;
+                }
+                currentDockWidth = dockWidth;
+                setRootVarIfChanged('--virgo-dock-width', `${dockWidth}px`);
+                return;
+            }
+
+            setRootVarIfChanged('--virgo-mob-icon-w', null);
+            setRootVarIfChanged('--virgo-mob-dock-h', null);
+            root.removeAttribute('data-virgo-bar-wrap');
+
             if (totalWidth > 0) {
-                const isNarrow = narrowScreenMedia.matches;
-                const gap = Math.max(0, visibleCount - 1) * (isNarrow ? 1 : 2);
-                const horizontalPad = isNarrow ? 16 : 24;
-                const maxAllowed = isNarrow
-                    ? Math.max(240, window.innerWidth - 16)
-                    : Math.max(320, window.innerWidth - 24);
+                const gap = Math.max(0, visibleCount - 1) * 2;
+                const horizontalPad = 24;
+                const maxAllowed = Math.max(320, window.innerWidth - 24);
                 const dockWidth = Math.min(Math.ceil(totalWidth + gap + horizontalPad), maxAllowed);
                 currentDockWidth = dockWidth;
-                root.style.setProperty('--virgo-dock-width', `${dockWidth}px`);
+                setRootVarIfChanged('--virgo-dock-width', `${dockWidth}px`);
             }
         };
 
@@ -279,6 +332,9 @@ export function createVirgoRuntime({ onBackdropChange } = {}) {
         onCleanup(() => {
             if (widthRaf) window.cancelAnimationFrame(widthRaf);
             root.style.removeProperty('--virgo-dock-width');
+            root.style.removeProperty('--virgo-mob-icon-w');
+            root.style.removeProperty('--virgo-mob-dock-h');
+            root.removeAttribute('data-virgo-bar-wrap');
         });
 
         const revealBar = () => {

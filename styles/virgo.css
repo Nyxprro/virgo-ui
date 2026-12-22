@@ -904,6 +904,17 @@ html[data-virgo-active="1"] .virgo-dock-divider {
   pointer-events: none;
 }
 
+/* 礼貌兼容 TauriTavern 2.5.1+ iOS 27.1 原生玻璃抽屉栏模式（全宽度生效，避免与原生栏重叠或顶距虚高） */
+html[data-virgo-active="1"][data-tt-drawer-bar] {
+  --v-dock-top: 0px !important;
+  --v-dock-height: 0px !important;
+  --virgo-mob-dock-h: 0px !important;
+}
+
+html[data-virgo-active="1"][data-tt-drawer-bar] :is(#virgo-top-sensor, #top-bar, #top-settings-holder > .drawer > .drawer-toggle, #virgo-bar-utils) {
+  display: none !important;
+}
+
 /* ==========================================================================
    4. 全屏无抖动主舞台 & 抽屉面板 Apple 毛玻璃化
    ========================================================================== */
@@ -1014,46 +1025,64 @@ html[data-virgo-active="1"] .drawer-content {
   box-sizing: border-box !important;
 }
 
-/* 解除宿主（如 TauriTavern）对 .drawer-content.openDrawer 施加的矩形 clip-path: inset(0)，彻底消灭圆角外四角黑角并完整释放 Apple 弥散外投影 */
+/* 解除宿主（如 TauriTavern）对 .drawer-content.openDrawer 施加的矩形 clip-path: inset(0) 与 allow-discrete 过渡：
+   使用原生 @keyframes 入场淡入，既彻底消灭圆角外四角黑角与释放 Apple 弥散外投影，又规避 iOS WebKit 下 @starting-style + allow-discrete 偶发卡在 opacity: 0 的引擎缺陷 */
+@keyframes virgo-drawer-enter {
+  from {
+    opacity: 0;
+    translate: 0 -6px;
+  }
+  to {
+    opacity: 1;
+    translate: none;
+  }
+}
+
+@keyframes virgo-drawer-enter-left {
+  from {
+    opacity: 0;
+    translate: -10px 0;
+  }
+  to {
+    opacity: 1;
+    translate: none;
+  }
+}
+
+@keyframes virgo-drawer-enter-right {
+  from {
+    opacity: 0;
+    translate: 10px 0;
+  }
+  to {
+    opacity: 1;
+    translate: none;
+  }
+}
+
 html[data-virgo-active="1"] .drawer-content:is(.openDrawer, .closedDrawer) {
   clip-path: none !important;
-  transition-property: opacity, translate, display !important;
-  transition-duration: 180ms !important;
-  transition-timing-function: var(--v-spring) !important;
-  transition-behavior: allow-discrete;
-}
-
-html[data-virgo-active="1"] .drawer-content.closedDrawer {
-  opacity: 0;
-  translate: 0 -6px;
-}
-
-html[data-virgo-active="1"] .drawer-content.fillLeft.closedDrawer {
-  translate: -10px 0;
-}
-
-html[data-virgo-active="1"] .drawer-content.fillRight.closedDrawer {
-  translate: 10px 0;
+  transition: none !important;
 }
 
 html[data-virgo-active="1"] .drawer-content.openDrawer {
   clip-path: none !important;
-  opacity: 1;
+  opacity: 1 !important;
   translate: none;
+  animation: virgo-drawer-enter 180ms var(--v-spring);
 }
 
-@starting-style {
+html[data-virgo-active="1"] .drawer-content.fillLeft.openDrawer {
+  animation-name: virgo-drawer-enter-left;
+}
+
+html[data-virgo-active="1"] .drawer-content.fillRight.openDrawer {
+  animation-name: virgo-drawer-enter-right;
+}
+
+@media (prefers-reduced-motion: reduce) {
   html[data-virgo-active="1"] .drawer-content.openDrawer {
-    opacity: 0;
-    translate: 0 -6px;
-  }
-
-  html[data-virgo-active="1"] .drawer-content.fillLeft.openDrawer {
-    translate: -10px 0;
-  }
-
-  html[data-virgo-active="1"] .drawer-content.fillRight.openDrawer {
-    translate: 10px 0;
+    animation: none !important;
   }
 }
 
@@ -7132,20 +7161,38 @@ html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomePanel .recentChatLis
 
 /* 10.2 手机端窄屏全量适配（<= 768px） */
 @media (max-width: 768px) {
-  /* 移动端毛玻璃性能降载：微提大抽屉背板不透明度并配合 blur(14px) 防止发烫掉帧 */
+  /* 移动端毛玻璃性能降载 + 主页氛围微光改居中于海报背后（顶边与底边严格归零至 --v-canvas，与原生状态栏/手势条 0 色差无缝衔接） */
   html[data-virgo-active="1"] {
     --v-dock-top: max(8px, env(safe-area-inset-top, 8px));
     --v-dock-height: 42px;
     --v-glass-bg-panel: rgba(28, 29, 34, 0.94);
+    --v-welcome-ambient: radial-gradient(
+      ellipse 88% 36% at 50% 44%,
+      rgba(116, 152, 224, 0.055) 0%,
+      rgba(94, 130, 198, 0.022) 52%,
+      transparent 96%
+    );
   }
 
   html[data-virgo-active="1"][data-virgo-scheme="light"] {
     --v-glass-bg-panel: rgba(251, 252, 255, 0.97);
+    --v-welcome-ambient: radial-gradient(
+      ellipse 88% 36% at 50% 44%,
+      rgba(255, 255, 255, 0.68) 0%,
+      rgba(248, 251, 255, 0.30) 52%,
+      rgba(236, 239, 244, 0) 96%
+    );
   }
 
   @media (prefers-color-scheme: light) {
     html[data-virgo-active="1"][data-virgo-scheme="system"] {
       --v-glass-bg-panel: rgba(251, 252, 255, 0.97);
+      --v-welcome-ambient: radial-gradient(
+        ellipse 88% 36% at 50% 44%,
+        rgba(255, 255, 255, 0.68) 0%,
+        rgba(248, 251, 255, 0.30) 52%,
+        rgba(236, 239, 244, 0) 96%
+      );
     }
   }
 
@@ -7163,47 +7210,52 @@ html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomePanel .recentChatLis
 
   html[data-virgo-active="1"] #top-bar,
   html[data-virgo-active="1"] body.no-blur #top-bar {
+    height: var(--virgo-mob-dock-h, var(--v-dock-height)) !important;
     max-width: calc(100vw - 16px) !important;
     backdrop-filter: blur(16px) saturate(145%) !important;
     -webkit-backdrop-filter: blur(16px) saturate(145%) !important;
   }
 
-  /* 不加 transform/filter/backdrop-filter，确保内部 position: fixed 抽屉绝不被 overflow-x 裁切 */
+  /* 严禁给 #top-settings-holder 施加 overflow-x: auto / overflow-y: hidden / -webkit-overflow-scrolling: touch：
+     iOS WebKit（WKWebView / Safari）会把滚动容器提升为 clipsToBounds=YES 的原生 WKChildScrollView，
+     直接把内部所有 position: fixed 的 .drawer-content 裁死在 42px 高度内导致抽屉亮蓝标却弹不出来；
+     改为与桌面端同源的 height: 0; overflow: visible; 零裁切架构，图标数量多时由 JS 自动微调宽/换行并同步胶囊高度 */
   html[data-virgo-active="1"] #top-settings-holder {
     top: var(--v-dock-top) !important;
     width: var(--virgo-dock-width, calc(100vw - 16px)) !important;
     max-width: calc(100vw - 16px) !important;
-    height: var(--v-dock-height) !important;
+    height: 0 !important;
     padding: 0 8px !important;
     gap: 1px !important;
     flex-wrap: nowrap !important;
-    justify-content: flex-start !important;
-    justify-content: safe center !important;
-    align-items: center !important;
-    border-radius: var(--v-dock-radius) !important;
-    overflow-x: auto !important;
-    overflow-y: hidden !important;
-    scrollbar-width: none !important;
-    -webkit-overflow-scrolling: touch;
+    justify-content: center !important;
+    align-items: flex-start !important;
+    border-radius: 0 !important;
+    overflow: visible !important;
     box-sizing: border-box !important;
     transform: none !important;
     filter: none !important;
     backdrop-filter: none !important;
+    pointer-events: none !important;
   }
 
-  html[data-virgo-active="1"] #top-settings-holder::-webkit-scrollbar {
-    display: none !important;
-    width: 0 !important;
-    height: 0 !important;
-  }
-
-  html[data-virgo-active="1"][data-virgo-bar="open"] #top-settings-holder {
-    pointer-events: auto !important;
+  html[data-virgo-active="1"][data-virgo-bar-wrap="1"] #top-settings-holder {
+    flex-wrap: wrap !important;
+    row-gap: 2px !important;
+    padding: 4px 8px !important;
   }
 
   html[data-virgo-active="1"] #top-settings-holder > .drawer {
-    height: var(--v-dock-height) !important;
-    align-items: center !important;
+    height: 0 !important;
+    align-items: flex-start !important;
+    overflow: visible !important;
+  }
+
+  html[data-virgo-active="1"][data-virgo-bar-wrap="1"] #top-settings-holder > .drawer,
+  html[data-virgo-active="1"][data-virgo-bar-wrap="1"] #top-settings-holder > .drawer > .drawer-toggle,
+  html[data-virgo-active="1"][data-virgo-bar-wrap="1"] #virgo-bar-utils,
+  html[data-virgo-active="1"][data-virgo-bar-wrap="1"] #top-settings-holder > :where(:not(.drawer, #virgo-bar-utils, .drawer-content, style, script, link, template)) {
+    height: 36px !important;
   }
 
   html[data-virgo-active="1"][data-virgo-bar="open"] #top-settings-holder > .drawer > .drawer-toggle,
@@ -7216,9 +7268,9 @@ html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomePanel .recentChatLis
 
   html[data-virgo-active="1"] #top-settings-holder .drawer-icon,
   html[data-virgo-active="1"] .virgo-dock-btn {
-    width: 32px !important;
+    width: var(--virgo-mob-icon-w, 30px) !important;
     height: 32px !important;
-    font-size: 14px !important;
+    font-size: min(14px, calc(var(--virgo-mob-icon-w, 30px) * 0.48)) !important;
     border-radius: 9px !important;
   }
 
@@ -7256,7 +7308,6 @@ html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomePanel .recentChatLis
     padding: 12px calc((100% - var(--v-card-w)) / 2) 30px calc((100% - var(--v-card-w)) / 2) !important;
     scroll-snap-type: x mandatory !important;
     scroll-padding-inline: 0 !important;
-    -webkit-overflow-scrolling: touch;
   }
 
   html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomeRecent .recentChatList .recentChat,
@@ -7412,7 +7463,6 @@ html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomePanel .recentChatLis
     overflow-x: auto !important;
     overflow-y: hidden !important;
     scrollbar-width: none !important;
-    -webkit-overflow-scrolling: touch;
     pointer-events: auto !important;
   }
 
@@ -7547,7 +7597,7 @@ html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomePanel .recentChatLis
   html[data-virgo-active="1"] #WorldInfo,
   html[data-virgo-active="1"] #completion_prompt_manager_popup {
     position: fixed !important;
-    top: calc(var(--v-dock-top) + var(--v-dock-height) + 8px) !important;
+    top: calc(var(--v-dock-top) + var(--virgo-mob-dock-h, var(--v-dock-height)) + 8px) !important;
     left: 8px !important;
     right: 8px !important;
     bottom: auto !important;
@@ -7555,16 +7605,15 @@ html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomePanel .recentChatLis
     width: calc(100vw - 16px) !important;
     min-width: 0 !important;
     max-width: calc(100vw - 16px) !important;
-    max-height: calc(100dvh - var(--v-dock-top) - var(--v-dock-height) - 18px - env(safe-area-inset-bottom, 0px)) !important;
+    max-height: calc(100dvh - var(--v-dock-top) - var(--virgo-mob-dock-h, var(--v-dock-height)) - 18px - env(safe-area-inset-bottom, 0px)) !important;
     border-radius: 16px !important;
     padding: 13px 13px 16px 13px !important;
     overflow-x: hidden !important;
-    -webkit-overflow-scrolling: touch;
   }
 
   html[data-virgo-active="1"] #left-nav-panel.fillLeft.openDrawer,
   html[data-virgo-active="1"] #right-nav-panel.fillRight.openDrawer {
-    height: calc(100dvh - var(--v-dock-top) - var(--v-dock-height) - 18px - env(safe-area-inset-bottom, 0px)) !important;
+    height: calc(100dvh - var(--v-dock-top) - var(--virgo-mob-dock-h, var(--v-dock-height)) - 18px - env(safe-area-inset-bottom, 0px)) !important;
   }
 
   /* 移动端弹窗（#floatingPrompt / #cfgConfig / #logprobsViewer）同步收进安全边距 */
