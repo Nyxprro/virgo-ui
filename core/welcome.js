@@ -300,6 +300,78 @@ export function createWelcomeManager() {
             });
         }
 
+        const closeAllCardActions = () => {
+            for (const card of getCards()) {
+                if (card.classList.contains('virgo-actions-open')) {
+                    card.classList.remove('virgo-actions-open');
+                    card.querySelector(':scope > .virgo-card-more-btn')?.setAttribute('aria-expanded', 'false');
+                }
+            }
+        };
+
+        const ensureCardActionToggles = () => {
+            if (!active) return;
+            for (const card of getCards()) {
+                if (!card.querySelector(':scope > .chatActions')) continue;
+                if (card.querySelector(':scope > .virgo-card-more-btn')) continue;
+                const moreBtn = doc.createElement('div');
+                moreBtn.className = 'virgo-card-more-btn interactable';
+                moreBtn.setAttribute('role', 'button');
+                moreBtn.tabIndex = 0;
+                moreBtn.setAttribute('aria-label', '更多操作');
+                moreBtn.setAttribute('aria-expanded', 'false');
+                moreBtn.innerHTML = '<i class="fa-solid fa-ellipsis" aria-hidden="true"></i>';
+                const toggleCardActions = (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const willOpen = !card.classList.contains('virgo-actions-open');
+                    closeAllCardActions();
+                    if (willOpen) {
+                        card.classList.add('virgo-actions-open');
+                        moreBtn.setAttribute('aria-expanded', 'true');
+                    }
+                };
+                moreBtn.addEventListener('click', toggleCardActions);
+                moreBtn.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') toggleCardActions(e);
+                });
+                card.appendChild(moreBtn);
+            }
+        };
+
+        const onCardActionOutsideClick = (e) => {
+            const openCard = recentWrap.querySelector('.recentChat.virgo-actions-open');
+            if (!openCard) return;
+            const target = e.target;
+            if (!(target instanceof Element)) {
+                closeAllCardActions();
+                return;
+            }
+            if (target.closest('.virgo-card-more-btn')) return;
+            if (target.closest('.chatActions')) {
+                window.requestAnimationFrame(closeAllCardActions);
+                return;
+            }
+            if (openCard.contains(target)) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+            closeAllCardActions();
+        };
+
+        const onCardActionEsc = (e) => {
+            if (e.key === 'Escape') closeAllCardActions();
+        };
+
+        doc.addEventListener('click', onCardActionOutsideClick, true);
+        doc.addEventListener('keydown', onCardActionEsc);
+        onPanelCleanup(() => {
+            doc.removeEventListener('click', onCardActionOutsideClick, true);
+            doc.removeEventListener('keydown', onCardActionEsc);
+            closeAllCardActions();
+            recentWrap.querySelectorAll('.virgo-card-more-btn').forEach((el) => el.remove());
+        });
+
         const getStepPx = () => {
             const cards = getCards();
             if (cards.length >= 2) {
@@ -487,8 +559,12 @@ export function createWelcomeManager() {
         // 监听列表滚动、卡片异步加载与窗口缩放
         const listEl = getList();
         if (listEl) {
-            listEl.addEventListener('scroll', scheduleSync, { passive: true });
-            onPanelCleanup(() => listEl.removeEventListener('scroll', scheduleSync));
+            const onListScroll = () => {
+                closeAllCardActions();
+                scheduleSync();
+            };
+            listEl.addEventListener('scroll', onListScroll, { passive: true });
+            onPanelCleanup(() => listEl.removeEventListener('scroll', onListScroll));
 
             const ro = new ResizeObserver(scheduleSync);
             ro.observe(listEl);
@@ -513,11 +589,13 @@ export function createWelcomeManager() {
                         node instanceof Element &&
                         (node.classList.contains('virgo-carousel-dot') ||
                             node.classList.contains('virgo-carousel-nav') ||
-                            node.classList.contains('virgo-carousel-dots'))
+                            node.classList.contains('virgo-carousel-dots') ||
+                            node.classList.contains('virgo-card-more-btn'))
                     ) {
                         continue;
                     }
                     ensurePosterImagesEager();
+                    ensureCardActionToggles();
                     scheduleSync();
                     return;
                 }
@@ -534,11 +612,13 @@ export function createWelcomeManager() {
         });
 
         ensurePosterImagesEager();
+        ensureCardActionToggles();
         scheduleSync();
         let initSyncTimer = window.setTimeout(() => {
             initSyncTimer = 0;
             if (!active || !panel.isConnected) return;
             ensurePosterImagesEager();
+            ensureCardActionToggles();
             scheduleSync();
         }, 120);
         onPanelCleanup(() => {
@@ -603,7 +683,10 @@ export function createWelcomeManager() {
             delete img.dataset.virgoHiRes;
             delete img.dataset.virgoHiResFailed;
         });
-        doc.querySelectorAll('.virgo-welcome-hero, .virgo-carousel-nav, .virgo-carousel-dots').forEach((el) =>
+        doc.querySelectorAll('.recentChat.virgo-actions-open').forEach((el) =>
+            el.classList.remove('virgo-actions-open')
+        );
+        doc.querySelectorAll('.virgo-welcome-hero, .virgo-carousel-nav, .virgo-carousel-dots, .virgo-card-more-btn').forEach((el) =>
             el.remove()
         );
     };

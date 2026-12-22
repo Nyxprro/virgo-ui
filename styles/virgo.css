@@ -6621,6 +6621,10 @@ html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomeRecent .recentChatLi
   justify-content: center;
 }
 
+html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomeRecent .recentChatList .recentChat .virgo-card-more-btn {
+  display: none !important;
+}
+
 /* 悬浮操作胶囊（置顶/重命名/删除：默认隐身，悬停卡片柔和浮现于海报右上角） */
 html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomeRecent .recentChatList .recentChat .chatActions {
   position: absolute !important;
@@ -6822,10 +6826,55 @@ html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomePanel .recentChatLis
     height: 5px !important;
   }
 
-  /* 主页海报卡右上角操作胶囊（置顶/重命名/删除）：无需 hover 即可稳妥触达 */
+  /* 主页海报卡右上角操作（方案 A）：触屏默认收折为单枚极轻 28px 雾玻璃 ⋯ 圆钮（不抢立绘、防滑卡误点删除），轻点后原地平滑展开操作胶囊 */
+  html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomeRecent .recentChatList .recentChat .virgo-card-more-btn {
+    position: absolute !important;
+    top: 10px !important;
+    right: 10px !important;
+    z-index: 7;
+    width: 28px !important;
+    height: 28px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border-radius: 999px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    background-color: rgba(18, 20, 26, 0.28) !important;
+    backdrop-filter: blur(10px) saturate(135%) !important;
+    -webkit-backdrop-filter: blur(10px) saturate(135%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.18) !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
+    color: rgba(255, 255, 255, 0.86) !important;
+    font-size: 13px !important;
+    opacity: 0.84;
+    pointer-events: auto !important;
+    cursor: pointer;
+    transition: opacity 160ms ease, transform 180ms var(--v-spring), background-color 160ms ease !important;
+  }
+
+  html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomeRecent .recentChatList .recentChat .virgo-card-more-btn:active {
+    transform: scale(0.92);
+    background-color: rgba(18, 20, 26, 0.48) !important;
+  }
+
+  html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomeRecent .recentChatList .recentChat.virgo-actions-open .virgo-card-more-btn {
+    opacity: 0 !important;
+    transform: scale(0.8) !important;
+    pointer-events: none !important;
+  }
+
   html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomeRecent .recentChatList .recentChat .chatActions {
-    opacity: 0.90 !important;
-    transform: translateY(0) !important;
+    top: 10px !important;
+    right: 10px !important;
+    opacity: 0 !important;
+    transform: translateX(6px) scale(0.92) !important;
+    pointer-events: none !important;
+  }
+
+  html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomeRecent .recentChatList .recentChat.virgo-actions-open .chatActions {
+    opacity: 1 !important;
+    transform: translateX(0) scale(1) !important;
     pointer-events: auto !important;
   }
 
@@ -7645,7 +7694,7 @@ html[data-virgo-active="1"] body.no-blur :is(
   .welcomeRecent .recentChat .chatActions
 ),
 html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-dock="open"] body.no-blur #nonQRFormItems,
-html[data-virgo-active="1"][data-virgo-welcome="1"] body.no-blur .welcomeRecent .recentChatList .recentChat :is(.recentChatPinned, .chatActions),
+html[data-virgo-active="1"][data-virgo-welcome="1"] body.no-blur .welcomeRecent .recentChatList .recentChat :is(.recentChatPinned, .chatActions, .virgo-card-more-btn),
 html[data-virgo-active="1"]:is([data-virgo-ext-dock="open"], [data-virgo-welcome-dock="open"]) body.no-blur :is(
   #qr--bar .qr--button:not(.displayNone):not([hidden]):not(.hidden):not(.qrq-hidden-by-plugin),
   #qr--bar > #qr--popoutTrigger:not(.displayNone):not([hidden]):not(.hidden):not(.qrq-hidden-by-plugin),

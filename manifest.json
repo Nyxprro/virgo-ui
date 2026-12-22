@@ -7,7 +7,7 @@
     "js": "index.js",
     "css": "styles/virgo.css",
     "author": "Nyx",
-    "version": "1.0.52",
+    "version": "1.0.53",
     "homePage": "https://github.com/Nyxprro/virgo-ui",
     "auto_update": true
 }

@@ -10,7 +10,7 @@ import { createVirgoRuntime } from './core/topbar.js';
 import { createWelcomeManager } from './core/welcome.js';
 import { createComposerManager } from './core/composer.js';
 
-const VERSION = '1.0.52';
+const VERSION = '1.0.53';
 const SETTINGS_KEY = 'virgoUI';
 const ENABLED_STORAGE_KEY = 'virgo-ui-enabled';
 const STYLE_LINK_ID = 'virgo-ui-stylesheet';
