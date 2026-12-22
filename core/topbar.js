@@ -35,7 +35,7 @@ function writePref(key, value) {
     } catch {}
 }
 
-export function createVirgoRuntime() {
+export function createVirgoRuntime({ onBackdropChange } = {}) {
     const doc = document;
     const root = doc.documentElement;
     const cleanups = [];
@@ -79,9 +79,11 @@ export function createVirgoRuntime() {
         const origThemeMeta = doc.head?.querySelector('meta[name="theme-color"]')?.getAttribute('content') ?? null;
         const syncThemeColorMeta = () => {
             const meta = doc.head?.querySelector('meta[name="theme-color"]');
-            if (!meta) return;
-            const canvas = window.getComputedStyle(root).getPropertyValue('--v-canvas').trim();
-            if (canvas) meta.setAttribute('content', canvas);
+            if (meta) {
+                const canvas = window.getComputedStyle(root).getPropertyValue('--v-canvas').trim();
+                if (canvas) meta.setAttribute('content', canvas);
+            }
+            onBackdropChange?.();
         };
         onCleanup(() => {
             const meta = doc.head?.querySelector('meta[name="theme-color"]');

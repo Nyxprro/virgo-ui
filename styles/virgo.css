@@ -630,6 +630,13 @@ html[data-virgo-active="1"] body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* 默认纯色护眼模式与主页画廊态隐藏底层壁纸层（含 visibility: hidden 以同步清除 TauriTavern 手机端原生状态栏/底栏壁纸条带，根治主页与 iOS/Android 安全区露壁纸）；开启「透显聊天背景壁纸」或停用扩展即刻恢复 */
+html[data-virgo-active="1"]:not([data-virgo-bg-translucent="1"]) :is(#bg1, #bg_custom, #bg_video),
+html[data-virgo-active="1"][data-virgo-welcome="1"] :is(#bg1, #bg_custom, #bg_video) {
+  opacity: 0 !important;
+  visibility: hidden !important;
+}
+
 html[data-virgo-active="1"] :where(input, textarea, select, button) {
   font-family: inherit;
 }
@@ -929,6 +936,37 @@ html[data-virgo-active="1"] #chat {
   padding: 26px 14px var(--virgo-composer-pad, 132px) 14px !important;
   box-sizing: border-box !important;
   scrollbar-gutter: stable both-edges;
+}
+
+/* 可选「透显聊天背景壁纸」模式：将 html 置透明让 body 的 --v-canvas 提升至根画布（位于 z-index: -2/-1 壁纸层之下），既露出壁纸又保留 body 实色供 TauriTavern 原生底色采样不回退纯白；并用全视口 body::before 护眼柔雾蒙层覆盖全屏（零全屏模糊开销） */
+html[data-virgo-active="1"][data-virgo-bg-translucent="1"]:not([data-virgo-welcome="1"]) {
+  background-color: transparent !important;
+  background-image: none !important;
+}
+
+html[data-virgo-active="1"][data-virgo-bg-translucent="1"]:not([data-virgo-welcome="1"]) body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-color: color-mix(in srgb, var(--v-canvas) var(--virgo-bg-mask-pct, 65%), transparent);
+}
+
+html[data-virgo-active="1"][data-virgo-bg-translucent="1"]:not([data-virgo-welcome="1"]) #chat {
+  background-color: transparent !important;
+}
+
+html[data-virgo-active="1"][data-virgo-bg-translucent="1"]:not([data-virgo-welcome="1"]) #form_sheld::before {
+  opacity: 0 !important;
+}
+
+html[data-virgo-active="1"][data-virgo-bg-translucent="1"]:not([data-virgo-welcome="1"]) #chat .mes[is_user="true"]:not(.smallSysMes, [ch_name="SillyTavern System"]),
+html[data-virgo-active="1"][data-virgo-bg-translucent="1"]:not([data-virgo-welcome="1"]) body.bubblechat #chat .mes[is_user="true"]:not(.smallSysMes, [ch_name="SillyTavern System"]),
+html[data-virgo-active="1"][data-virgo-bg-translucent="1"]:not([data-virgo-welcome="1"]) body.documentstyle #chat .mes[is_user="true"]:not(.smallSysMes, [ch_name="SillyTavern System"]) {
+  background-color: color-mix(in srgb, var(--v-user-card-bg) 80%, transparent) !important;
+  backdrop-filter: blur(12px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(140%) !important;
 }
 
 /* 主聊天区贴边滚动条手感度优化：10px 宽隐形可抓轨道 + 透明 3px 边框视觉纤细 4px，悬停/拖拽微宽至 6px（不影响抽屉细轨与主页隐藏） */
@@ -5263,6 +5301,46 @@ html[data-virgo-active="1"] #virgo-ext-card .virgo-update-status[data-tone="dang
   color: var(--v-danger);
 }
 
+html[data-virgo-active="1"] #virgo-ext-card .virgo-card-bg-row {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--v-hairline);
+}
+
+html[data-virgo-active="1"] #virgo-ext-card .virgo-card-slider-row:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 7px;
+  padding: 2px 0;
+}
+
+html[data-virgo-active="1"] #virgo-ext-card .virgo-card-slider-row[hidden] {
+  display: none !important;
+}
+
+html[data-virgo-active="1"] #virgo-ext-card .virgo-card-slider-label {
+  flex: 0 0 auto;
+  font-size: 12px;
+  color: var(--v-text-muted);
+  margin: 0;
+}
+
+html[data-virgo-active="1"] #virgo-ext-card .virgo-card-slider-row input[type="range"] {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0 !important;
+}
+
+html[data-virgo-active="1"] #virgo-ext-card .virgo-card-slider-val {
+  flex: 0 0 36px;
+  text-align: right;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--v-text-ui);
+  opacity: 0.85;
+}
+
 @media (max-width: 768px) {
   html[data-virgo-active="1"] #rm_extensions_block #extensions_settings,
   html[data-virgo-active="1"] #rm_extensions_block #extensions_settings2 {
@@ -7847,6 +7925,7 @@ html[data-virgo-active="1"] body.no-blur :is(
   .welcomeRecent .recentChat .chatActions
 ),
 html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-dock="open"] body.no-blur #nonQRFormItems,
+html[data-virgo-active="1"][data-virgo-bg-translucent="1"]:not([data-virgo-welcome="1"]) body.no-blur #chat .mes[is_user="true"]:not(.smallSysMes, [ch_name="SillyTavern System"]),
 html[data-virgo-active="1"][data-virgo-welcome="1"] body.no-blur .welcomeRecent .recentChatList .recentChat :is(.recentChatPinned, .chatActions, .virgo-card-more-btn),
 html[data-virgo-active="1"]:is([data-virgo-ext-dock="open"], [data-virgo-welcome-dock="open"]) body.no-blur :is(
   #qr--bar :is(.qr--button, button, .menu_button, [role="button"], a.interactable, div.interactable):not(#qr--popoutTrigger):not(.displayNone):not([hidden]):not(.hidden):not(.qrq-hidden-by-plugin):not(.qrm-hidden):not(.qrm-collapsed):not(.qrm-chip):not(.qrm-toggle),

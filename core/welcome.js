@@ -40,7 +40,7 @@ function resolveHiResAvatarUrl(rawSrc) {
     }
 }
 
-export function createWelcomeManager() {
+export function createWelcomeManager({ onBackdropChange } = {}) {
     const doc = document;
     const root = doc.documentElement;
     const cleanups = [];
@@ -629,10 +629,12 @@ export function createWelcomeManager() {
         });
     };
 
+    let lastIsWelcome = null;
     const syncWelcomeState = () => {
         if (!active) return;
         const chat = doc.getElementById('chat');
         const panel = chat?.querySelector(':scope > .welcomePanel') || chat?.querySelector('.welcomePanel');
+        const isWelcome = Boolean(panel);
 
         if (panel) {
             root.setAttribute('data-virgo-welcome', '1');
@@ -643,6 +645,11 @@ export function createWelcomeManager() {
             root.removeAttribute('data-virgo-welcome');
             root.removeAttribute('data-virgo-welcome-dock');
             cleanupPanelBindings();
+        }
+
+        if (lastIsWelcome !== isWelcome) {
+            lastIsWelcome = isWelcome;
+            onBackdropChange?.();
         }
     };
 

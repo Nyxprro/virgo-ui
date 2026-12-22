@@ -10,10 +10,13 @@ import { createVirgoRuntime } from './core/topbar.js';
 import { createWelcomeManager } from './core/welcome.js';
 import { createComposerManager } from './core/composer.js';
 
-const VERSION = '1.0.58';
+const VERSION = '1.0.59';
 const REPO_SLUG = 'Nyxprro/virgo-ui';
 const SETTINGS_KEY = 'virgoUI';
 const ENABLED_STORAGE_KEY = 'virgo-ui-enabled';
+const BG_TRANSLUCENT_STORAGE_KEY = 'virgo-bg-translucent';
+const BG_TRANSPARENCY_STORAGE_KEY = 'virgo-bg-transparency';
+const DEFAULT_BG_TRANSPARENCY = 35;
 const STYLE_LINK_ID = 'virgo-ui-stylesheet';
 const STYLE_PATHNAME = new URL('styles/virgo.css', import.meta.url).pathname;
 const FONT_PRECONNECT_ID = 'virgo-ui-font-preconnect';
@@ -38,9 +41,68 @@ let welcomeManager = null;
 let composerManager = null;
 let enabled = false;
 let desiredEnabled = null;
+let desiredBgTranslucent = null;
+let desiredBgTransparency = null;
 let entranceTimer = 0;
 let updateResetTimer = 0;
 let updateAbortController = null;
+let ttBackdropApply = null;
+let ttBackdropPending = null;
+let ttBackdropFailures = 0;
+let backdropNotifyRaf = 0;
+
+function isTauriTavernMobileHost() {
+    const host = globalThis.__TAURITAVERN_HOST__;
+    if (host) return host.kind === 'mobile';
+    return Boolean(globalThis.__TAURITAVERN__);
+}
+
+function loadTauriTavernBackdrop() {
+    if (!isTauriTavernMobileHost()) return null;
+    if (ttBackdropApply) return Promise.resolve(ttBackdropApply);
+    if (ttBackdropFailures >= 3) return null;
+    if (!ttBackdropPending) {
+        const backdropUrl = new URL('scripts/window-backdrop.js', document.baseURI || window.location.href).href;
+        ttBackdropPending = import(backdropUrl)
+            .then(mod => {
+                if (typeof mod?.applyWindowBackdrop === 'function') {
+                    ttBackdropApply = mod.applyWindowBackdrop;
+                    return ttBackdropApply;
+                }
+                ttBackdropFailures++;
+                return null;
+            })
+            .catch(() => {
+                ttBackdropFailures++;
+                return null;
+            })
+            .finally(() => {
+                ttBackdropPending = null;
+            });
+    }
+    return ttBackdropPending;
+}
+
+function cancelHostBackdropNotify() {
+    if (backdropNotifyRaf) {
+        window.cancelAnimationFrame(backdropNotifyRaf);
+        backdropNotifyRaf = 0;
+    }
+}
+
+function notifyHostBackdrop() {
+    if (!isTauriTavernMobileHost() || backdropNotifyRaf) return;
+    backdropNotifyRaf = window.requestAnimationFrame(() => {
+        backdropNotifyRaf = 0;
+        const loader = loadTauriTavernBackdrop();
+        if (!loader) return;
+        loader.then(apply => {
+            try {
+                apply?.();
+            } catch {}
+        });
+    });
+}
 
 function getContext() {
     try {
@@ -91,6 +153,104 @@ function writeEnabledSetting(nextVal) {
         };
         ctx.saveSettingsDebounced?.();
     }
+}
+
+function clampTransparency(val) {
+    const n = Math.round(Number(val));
+    if (!Number.isFinite(n)) return DEFAULT_BG_TRANSPARENCY;
+    return Math.max(0, Math.min(100, n));
+}
+
+function readTranslucentBgSetting(preferPersisted = false) {
+    if (!preferPersisted && typeof desiredBgTranslucent === 'boolean') return desiredBgTranslucent;
+    const ctx = getContext();
+    const extVal = ctx?.extensionSettings?.[SETTINGS_KEY]?.translucentBg;
+    if (typeof extVal === 'boolean') {
+        desiredBgTranslucent = extVal;
+        return extVal;
+    }
+    try {
+        const local = window.localStorage.getItem(BG_TRANSLUCENT_STORAGE_KEY);
+        if (local === '1') {
+            desiredBgTranslucent = true;
+            return true;
+        }
+        if (local === '0') {
+            desiredBgTranslucent = false;
+            return false;
+        }
+    } catch {}
+    desiredBgTranslucent = false;
+    return false;
+}
+
+function writeTranslucentBgSetting(nextVal) {
+    const boolVal = Boolean(nextVal);
+    desiredBgTranslucent = boolVal;
+    try {
+        window.localStorage.setItem(BG_TRANSLUCENT_STORAGE_KEY, boolVal ? '1' : '0');
+    } catch {}
+    const ctx = getContext();
+    if (ctx?.extensionSettings) {
+        ctx.extensionSettings[SETTINGS_KEY] = {
+            ...(ctx.extensionSettings[SETTINGS_KEY] || {}),
+            translucentBg: boolVal
+        };
+        ctx.saveSettingsDebounced?.();
+    }
+}
+
+function readBgTransparencySetting(preferPersisted = false) {
+    if (!preferPersisted && typeof desiredBgTransparency === 'number') return desiredBgTransparency;
+    const ctx = getContext();
+    const extVal = ctx?.extensionSettings?.[SETTINGS_KEY]?.bgTransparency;
+    if (typeof extVal === 'number' && Number.isFinite(extVal)) {
+        desiredBgTransparency = clampTransparency(extVal);
+        return desiredBgTransparency;
+    }
+    try {
+        const local = window.localStorage.getItem(BG_TRANSPARENCY_STORAGE_KEY);
+        if (local !== null && local !== '') {
+            desiredBgTransparency = clampTransparency(local);
+            return desiredBgTransparency;
+        }
+    } catch {}
+    desiredBgTransparency = DEFAULT_BG_TRANSPARENCY;
+    return DEFAULT_BG_TRANSPARENCY;
+}
+
+function writeBgTransparencySetting(nextVal, persistToHost = true) {
+    const numVal = clampTransparency(nextVal);
+    desiredBgTransparency = numVal;
+    try {
+        window.localStorage.setItem(BG_TRANSPARENCY_STORAGE_KEY, String(numVal));
+    } catch {}
+    if (persistToHost) {
+        const ctx = getContext();
+        if (ctx?.extensionSettings) {
+            ctx.extensionSettings[SETTINGS_KEY] = {
+                ...(ctx.extensionSettings[SETTINGS_KEY] || {}),
+                bgTransparency: numVal
+            };
+            ctx.saveSettingsDebounced?.();
+        }
+    }
+}
+
+function syncTranslucentBg() {
+    const root = document.documentElement;
+    const wasTranslucent = root.getAttribute('data-virgo-bg-translucent') === '1';
+    if (!enabled || !readTranslucentBgSetting()) {
+        root.removeAttribute('data-virgo-bg-translucent');
+        root.style.removeProperty('--virgo-bg-mask-pct');
+        if (wasTranslucent) notifyHostBackdrop();
+        return;
+    }
+    const transparency = readBgTransparencySetting();
+    const maskPct = 100 - transparency;
+    root.setAttribute('data-virgo-bg-translucent', '1');
+    root.style.setProperty('--virgo-bg-mask-pct', `${maskPct}%`);
+    if (!wasTranslucent) notifyHostBackdrop();
 }
 
 function mountFontStylesheets() {
@@ -210,6 +370,7 @@ function mountStylesheet() {
         runtime?.refresh();
         welcomeManager?.refresh();
         composerManager?.refresh();
+        notifyHostBackdrop();
     };
     if (!link) {
         link = document.createElement('link');
@@ -252,9 +413,11 @@ function enableVirgo() {
     try {
         mountStylesheet();
         mountIsolation();
-        runtime = createVirgoRuntime();
-        welcomeManager = createWelcomeManager();
+        syncTranslucentBg();
+        runtime = createVirgoRuntime({ onBackdropChange: notifyHostBackdrop });
+        welcomeManager = createWelcomeManager({ onBackdropChange: notifyHostBackdrop });
         composerManager = createComposerManager();
+        notifyHostBackdrop();
     } catch (err) {
         console.error('[Virgo UI] 启用失败，已自动回滚还原:', err);
         disableVirgo();
@@ -264,6 +427,7 @@ function enableVirgo() {
 function disableVirgo() {
     if (!enabled) return;
     enabled = false;
+    syncTranslucentBg();
     composerManager?.destroy();
     composerManager = null;
     welcomeManager?.destroy();
@@ -272,6 +436,7 @@ function disableVirgo() {
     runtime = null;
     unmountStylesheet();
     unmountIsolation();
+    notifyHostBackdrop();
 }
 
 function syncVirgo() {
@@ -423,6 +588,17 @@ function mountExtensionPanelCard() {
                 </button>
             </div>
             <div id="virgo_ui_update_status" class="virgo-update-status" role="status" aria-live="polite" hidden></div>
+            <div class="virgo-card-bg-row">
+                <label class="checkbox_label" for="virgo_ui_bg_translucent" style="display:flex;align-items:center;gap:8px;cursor:pointer;margin:0;">
+                    <input id="virgo_ui_bg_translucent" type="checkbox" ${readTranslucentBgSetting() ? 'checked' : ''} />
+                    <span>透显聊天背景壁纸</span>
+                </label>
+            </div>
+            <div id="virgo_ui_bg_opacity_row" class="virgo-card-slider-row" ${readTranslucentBgSetting() ? '' : 'hidden'}>
+                <label class="virgo-card-slider-label" for="virgo_ui_bg_transparency">背景透明度</label>
+                <input id="virgo_ui_bg_transparency" type="range" min="0" max="100" step="1" value="${readBgTransparencySetting()}" />
+                <span id="virgo_ui_bg_transparency_val" class="virgo-card-slider-val">${readBgTransparencySetting()}%</span>
+            </div>
             <small class="virgo-card-desc" style="display:block;margin-top:8px;opacity:0.76;line-height:1.5;">
                 桌面端移至屏幕顶部唤出悬浮顶栏（快捷键 <code>Alt + T</code> 固定），手机端轻点顶部微光横条唤出；
                 取消勾选或在地址栏附加 <code>?classic</code> 可即时无痕恢复原生界面。
@@ -435,6 +611,32 @@ function mountExtensionPanelCard() {
     checkbox?.addEventListener('change', () => {
         writeEnabledSetting(checkbox.checked);
         syncVirgo();
+    });
+
+    const bgCheckbox = card.querySelector('#virgo_ui_bg_translucent');
+    const bgSliderRow = card.querySelector('#virgo_ui_bg_opacity_row');
+    const bgSlider = card.querySelector('#virgo_ui_bg_transparency');
+    const bgVal = card.querySelector('#virgo_ui_bg_transparency_val');
+
+    bgCheckbox?.addEventListener('change', () => {
+        const on = bgCheckbox.checked;
+        writeTranslucentBgSetting(on);
+        if (bgSliderRow) bgSliderRow.hidden = !on;
+        syncTranslucentBg();
+    });
+
+    bgSlider?.addEventListener('input', () => {
+        const val = clampTransparency(bgSlider.value);
+        if (bgVal) bgVal.textContent = `${val}%`;
+        writeBgTransparencySetting(val, false);
+        syncTranslucentBg();
+    });
+
+    bgSlider?.addEventListener('change', () => {
+        const val = clampTransparency(bgSlider.value);
+        if (bgVal) bgVal.textContent = `${val}%`;
+        writeBgTransparencySetting(val, true);
+        syncTranslucentBg();
     });
 
     const updateBtn = card.querySelector('#virgo_ui_update_btn');
@@ -639,12 +841,28 @@ function boot() {
     const ctx = getContext();
     let panelObserver = null;
 
+    const syncBgControlsUI = (preferPersisted = false) => {
+        const nextBg = readTranslucentBgSetting(preferPersisted);
+        const bgCb = document.getElementById('virgo_ui_bg_translucent');
+        const bgRow = document.getElementById('virgo_ui_bg_opacity_row');
+        if (bgCb) bgCb.checked = nextBg;
+        if (bgRow) bgRow.hidden = !nextBg;
+        const nextTrans = readBgTransparencySetting(preferPersisted);
+        const bgSl = document.getElementById('virgo_ui_bg_transparency');
+        const bgVl = document.getElementById('virgo_ui_bg_transparency_val');
+        if (bgSl) bgSl.value = String(nextTrans);
+        if (bgVl) bgVl.textContent = `${nextTrans}%`;
+        syncTranslucentBg();
+    };
+
     const onAppReady = () => {
         mountExtensionPanelCard();
         syncVirgo();
+        syncBgControlsUI(true);
         runtime?.refresh();
         welcomeManager?.refresh();
         composerManager?.refresh();
+        notifyHostBackdrop();
     };
 
     const onSettingsUpdated = () => {
@@ -652,6 +870,7 @@ function boot() {
         const cb = document.getElementById('virgo_ui_enable_checkbox');
         if (cb) cb.checked = next;
         syncVirgo();
+        syncBgControlsUI(true);
     };
 
     syncVirgo();
@@ -711,6 +930,7 @@ function boot() {
                 if (ctx.eventTypes.CHAT_CHANGED) ctx.eventSource.removeListener(ctx.eventTypes.CHAT_CHANGED, onComposerSync);
             }
             disableVirgo();
+            cancelHostBackdropNotify();
             unmountStylesheet(true);
             document.getElementById('virgo-ext-card')?.remove();
         }
