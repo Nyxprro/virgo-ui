@@ -1544,6 +1544,11 @@ html[data-virgo-active="1"] #dialogue_del_mes {
   margin: 0 auto 10px auto;
 }
 
+/* 兜底恢复直接挂载在 #form_sheld 下的第三方扩展栏/按钮可点击性（不加 !important 以尊重插件自设穿透或隐藏） */
+html[data-virgo-active="1"] #form_sheld > :not(#send_form):not(script):not(style) {
+  pointer-events: auto;
+}
+
 /* 外壳透明脱壳：在全宽舞台下仍保持紧凑居中且永不宽于正文列，承托上方独立扩展胶囊群（order 10）与下方通透输入卡片（order 100） */
 html[data-virgo-active="1"] #send_form,
 html[data-virgo-active="1"] body.no-blur #send_form {
@@ -1591,6 +1596,26 @@ html[data-virgo-active="1"]:is([data-virgo-ext-dock="open"], [data-virgo-welcome
   display: contents;
 }
 
+/* 恢复 #qr--bar 内第三方非 .qr--button 自定义控件/浮层（如收纳分组钮、独立快捷栏）的可点击性，防止继承 #send_form 的 pointer-events: none */
+html[data-virgo-active="1"]:is([data-virgo-ext-dock="open"], [data-virgo-welcome-dock="open"]) #send_form > #qr--bar.virgo-ext-tray-item:not(.displayNone):not([hidden]):not(.hidden):not(.qrq-hidden-by-plugin) > :not(.qr--buttons):not(.displayNone):not([hidden]):not(.hidden):not(.qrq-hidden-by-plugin) {
+  pointer-events: auto;
+}
+
+/* 兼容第三方插件在 #qr--bar 内自建的非标准包裹容器（如自定义快捷栏/扩展排），桌面端兜底横排间距且不抢占 inline display */
+html[data-virgo-active="1"]:is([data-virgo-ext-dock="open"], [data-virgo-welcome-dock="open"]) #send_form > #qr--bar.virgo-ext-tray-item:not(.displayNone):not([hidden]):not(.hidden):not(.qrq-hidden-by-plugin) > :not(.qr--buttons):not(#qr--popoutTrigger):not([popover]):not(dialog):not(button, .menu_button, .qr--button, [role="button"], a.interactable, div.interactable):not(.displayNone):not([hidden]):not(.hidden):not(.qrq-hidden-by-plugin):not(.qrm-break):not(.qrm-chip):not(.qrm-toggle):not(.qrm-pop) {
+  order: 10;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+
 html[data-virgo-active="1"]:is([data-virgo-ext-dock="open"], [data-virgo-welcome-dock="open"]) #send_form > .virgo-ext-tray-item:not(#qr--bar):not(.displayNone):not([hidden]):not(.hidden):not(.qrq-hidden-by-plugin):not(button, .menu_button, .qr--button, [role="button"], a.interactable, div.interactable) {
   order: 10 !important;
   flex: 0 1 auto !important;
@@ -1609,8 +1634,8 @@ html[data-virgo-active="1"]:is([data-virgo-ext-dock="open"], [data-virgo-welcome
   pointer-events: auto !important;
 }
 
-/* 统一全部上方扩展与快捷回复按钮为图 2 风格通透毛玻璃胶囊（去掉 display !important 以保住插件 jQuery .hide() / .displayNone / [hidden]） */
-html[data-virgo-active="1"]:is([data-virgo-ext-dock="open"], [data-virgo-welcome-dock="open"]) #qr--bar .qr--button:not(.displayNone):not([hidden]):not(.hidden):not(.qrq-hidden-by-plugin),
+/* 统一全部上方扩展与快捷回复按钮为图 2 风格通透毛玻璃胶囊（同步覆盖 #qr--bar 内非 .qr--button 的自定义按钮，去掉 display !important 保住插件隐藏） */
+html[data-virgo-active="1"]:is([data-virgo-ext-dock="open"], [data-virgo-welcome-dock="open"]) #qr--bar :is(.qr--button, button, .menu_button, [role="button"], a.interactable, div.interactable):not(#qr--popoutTrigger):not(.displayNone):not([hidden]):not(.hidden):not(.qrq-hidden-by-plugin):not(.qrm-hidden):not(.qrm-collapsed):not(.qrm-chip):not(.qrm-toggle),
 html[data-virgo-active="1"]:is([data-virgo-ext-dock="open"], [data-virgo-welcome-dock="open"]) #qr--bar > #qr--popoutTrigger:not(.displayNone):not([hidden]):not(.hidden):not(.qrq-hidden-by-plugin),
 html[data-virgo-active="1"]:is([data-virgo-ext-dock="open"], [data-virgo-welcome-dock="open"]) #send_form > .virgo-ext-tray-item:not(#qr--bar):is(button, .menu_button, .qr--button, [role="button"], a.interactable, div.interactable):not(.displayNone):not([hidden]):not(.hidden):not(.qrq-hidden-by-plugin),
 html[data-virgo-active="1"]:is([data-virgo-ext-dock="open"], [data-virgo-welcome-dock="open"]) #send_form > .virgo-ext-tray-item:not(#qr--bar) :is(button, .menu_button, .qr--button, [role="button"], a.interactable, div.interactable):not(.displayNone):not([hidden]):not(.hidden):not(.qrq-hidden-by-plugin) {
@@ -1659,7 +1684,7 @@ html[data-virgo-active="1"]:is([data-virgo-ext-dock="open"], [data-virgo-welcome
   display: none !important;
 }
 
-html[data-virgo-active="1"]:is([data-virgo-ext-dock="open"], [data-virgo-welcome-dock="open"]) #qr--bar .qr--button:not(.displayNone):not([hidden]):not(.hidden):not(.qrq-hidden-by-plugin):hover,
+html[data-virgo-active="1"]:is([data-virgo-ext-dock="open"], [data-virgo-welcome-dock="open"]) #qr--bar :is(.qr--button, button, .menu_button, [role="button"], a.interactable, div.interactable):not(#qr--popoutTrigger):not(.displayNone):not([hidden]):not(.hidden):not(.qrq-hidden-by-plugin):not(.qrm-hidden):not(.qrm-collapsed):not(.qrm-chip):not(.qrm-toggle):hover,
 html[data-virgo-active="1"]:is([data-virgo-ext-dock="open"], [data-virgo-welcome-dock="open"]) #qr--bar > #qr--popoutTrigger:not(.displayNone):not([hidden]):not(.hidden):not(.qrq-hidden-by-plugin):hover,
 html[data-virgo-active="1"]:is([data-virgo-ext-dock="open"], [data-virgo-welcome-dock="open"]) #send_form > .virgo-ext-tray-item:not(#qr--bar):is(button, .menu_button, .qr--button, [role="button"], a.interactable, div.interactable):not(.displayNone):not([hidden]):not(.hidden):not(.qrq-hidden-by-plugin):hover,
 html[data-virgo-active="1"]:is([data-virgo-ext-dock="open"], [data-virgo-welcome-dock="open"]) #send_form > .virgo-ext-tray-item:not(#qr--bar) :is(button, .menu_button, .qr--button, [role="button"], a.interactable, div.interactable):not(.displayNone):not([hidden]):not(.hidden):not(.qrq-hidden-by-plugin):hover {
@@ -7334,13 +7359,21 @@ html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomePanel .recentChatLis
     display: contents;
   }
 
+  html[data-virgo-active="1"]:is([data-virgo-ext-dock="open"], [data-virgo-welcome-dock="open"]) #send_form > #qr--bar.virgo-ext-tray-item:not(.displayNone):not([hidden]):not(.hidden):not(.qrq-hidden-by-plugin) > :not(.qr--buttons):not(#qr--popoutTrigger):not([popover]):not(dialog):not(button, .menu_button, .qr--button, [role="button"], a.interactable, div.interactable):not(.displayNone):not([hidden]):not(.hidden):not(.qrq-hidden-by-plugin):not(.qrm-break):not(.qrm-chip):not(.qrm-toggle):not(.qrm-pop) {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    flex: 0 0 auto;
+    max-width: none;
+    gap: 6px;
+  }
+
   html[data-virgo-active="1"]:is([data-virgo-ext-dock="open"], [data-virgo-welcome-dock="open"]) #send_form > .virgo-ext-tray-item:not(#qr--bar):is(button, .menu_button, .qr--button, [role="button"], a.interactable, div.interactable):not(.displayNone):not([hidden]):not(.hidden):not(.qrq-hidden-by-plugin) {
     grid-row: 1 !important;
     order: 0 !important;
     margin: 0 6px 8px 0 !important;
   }
 
-  html[data-virgo-active="1"]:is([data-virgo-ext-dock="open"], [data-virgo-welcome-dock="open"]) #qr--bar .qr--button:not(.displayNone):not([hidden]):not(.hidden):not(.qrq-hidden-by-plugin),
+  html[data-virgo-active="1"]:is([data-virgo-ext-dock="open"], [data-virgo-welcome-dock="open"]) #qr--bar :is(.qr--button, button, .menu_button, [role="button"], a.interactable, div.interactable):not(#qr--popoutTrigger):not(.displayNone):not([hidden]):not(.hidden):not(.qrq-hidden-by-plugin):not(.qrm-hidden):not(.qrm-collapsed):not(.qrm-chip):not(.qrm-toggle),
   html[data-virgo-active="1"]:is([data-virgo-ext-dock="open"], [data-virgo-welcome-dock="open"]) #send_form > .virgo-ext-tray-item:not(#qr--bar):is(button, .menu_button, .qr--button, [role="button"], a.interactable, div.interactable):not(.displayNone):not([hidden]):not(.hidden):not(.qrq-hidden-by-plugin),
   html[data-virgo-active="1"]:is([data-virgo-ext-dock="open"], [data-virgo-welcome-dock="open"]) #send_form > .virgo-ext-tray-item:not(#qr--bar) :is(button, .menu_button, .qr--button, [role="button"], a.interactable, div.interactable):not(.displayNone):not([hidden]):not(.hidden):not(.qrq-hidden-by-plugin) {
     flex: 0 0 auto !important;
@@ -7802,7 +7835,7 @@ html[data-virgo-active="1"] body.no-blur :is(
 html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-dock="open"] body.no-blur #nonQRFormItems,
 html[data-virgo-active="1"][data-virgo-welcome="1"] body.no-blur .welcomeRecent .recentChatList .recentChat :is(.recentChatPinned, .chatActions, .virgo-card-more-btn),
 html[data-virgo-active="1"]:is([data-virgo-ext-dock="open"], [data-virgo-welcome-dock="open"]) body.no-blur :is(
-  #qr--bar .qr--button:not(.displayNone):not([hidden]):not(.hidden):not(.qrq-hidden-by-plugin),
+  #qr--bar :is(.qr--button, button, .menu_button, [role="button"], a.interactable, div.interactable):not(#qr--popoutTrigger):not(.displayNone):not([hidden]):not(.hidden):not(.qrq-hidden-by-plugin):not(.qrm-hidden):not(.qrm-collapsed):not(.qrm-chip):not(.qrm-toggle),
   #qr--bar > #qr--popoutTrigger:not(.displayNone):not([hidden]):not(.hidden):not(.qrq-hidden-by-plugin),
   #send_form > .virgo-ext-tray-item:not(#qr--bar):is(button, .menu_button, .qr--button, [role="button"], a.interactable, div.interactable):not(.displayNone):not([hidden]):not(.hidden):not(.qrq-hidden-by-plugin),
   #send_form > .virgo-ext-tray-item:not(#qr--bar) :is(button, .menu_button, .qr--button, [role="button"], a.interactable, div.interactable):not(.displayNone):not([hidden]):not(.hidden):not(.qrq-hidden-by-plugin)
@@ -7845,7 +7878,7 @@ html[data-virgo-active="1"] body.no-blur :is(
 ),
 html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-dock="open"] body.no-blur #nonQRFormItems,
 html[data-virgo-active="1"]:is([data-virgo-ext-dock="open"], [data-virgo-welcome-dock="open"]) body.no-blur :is(
-  #qr--bar .qr--button:not(.displayNone):not([hidden]):not(.hidden):not(.qrq-hidden-by-plugin),
+  #qr--bar :is(.qr--button, button, .menu_button, [role="button"], a.interactable, div.interactable):not(#qr--popoutTrigger):not(.displayNone):not([hidden]):not(.hidden):not(.qrq-hidden-by-plugin):not(.qrm-hidden):not(.qrm-collapsed):not(.qrm-chip):not(.qrm-toggle),
   #qr--bar > #qr--popoutTrigger:not(.displayNone):not([hidden]):not(.hidden):not(.qrq-hidden-by-plugin),
   #send_form > .virgo-ext-tray-item:not(#qr--bar):is(button, .menu_button, .qr--button, [role="button"], a.interactable, div.interactable):not(.displayNone):not([hidden]):not(.hidden):not(.qrq-hidden-by-plugin),
   #send_form > .virgo-ext-tray-item:not(#qr--bar) :is(button, .menu_button, .qr--button, [role="button"], a.interactable, div.interactable):not(.displayNone):not([hidden]):not(.hidden):not(.qrq-hidden-by-plugin)

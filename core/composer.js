@@ -46,7 +46,9 @@ function isNodeNotHiddenByHost(el) {
         el.hidden ||
         el.classList.contains('displayNone') ||
         el.classList.contains('hidden') ||
-        el.classList.contains('qrq-hidden-by-plugin')
+        el.classList.contains('qrq-hidden-by-plugin') ||
+        el.classList.contains('qrm-hidden') ||
+        el.classList.contains('qrm-collapsed')
     ) return false;
     if (el.style.display === 'none') return false;
     return true;
@@ -63,7 +65,7 @@ function isVisibleWithinTray(node, trayRoot) {
 
 function hasVisibleTrayContent(el) {
     if (!isNodeNotHiddenByHost(el)) return false;
-    const interactive = el.querySelectorAll('.qr--button, #qr--popoutTrigger, button, .menu_button, [role="button"], a.interactable, div.interactable');
+    const interactive = el.querySelectorAll('.qr--button, #qr--popoutTrigger, .qrm-chip, .qrm-toggle, button, .menu_button, [role="button"], a.interactable, div.interactable');
     if (interactive.length > 0) {
         for (const btn of interactive) {
             if (isVisibleWithinTray(btn, el)) return true;
