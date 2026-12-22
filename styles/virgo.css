@@ -5119,6 +5119,112 @@ html[data-virgo-active="1"] #rm_extensions_block .inline-drawer:where(:not(.inli
   border-top: 1px solid var(--v-hairline) !important;
 }
 
+/* 处女座扩展卡片内：同行右侧轻量「检查更新 / 立即更新 / 刷新生效」胶囊与状态微提示 */
+html[data-virgo-active="1"] #virgo-ext-card .virgo-card-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+html[data-virgo-active="1"] #virgo-ext-card .virgo-update-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px !important;
+  width: auto !important;
+  height: 28px !important;
+  min-height: 28px !important;
+  padding: 0 11px !important;
+  margin: 0 !important;
+  flex: 0 0 auto;
+  border-radius: 8px !important;
+  font-size: 12px !important;
+  font-weight: 500;
+  line-height: 1 !important;
+  white-space: nowrap;
+  background-color: var(--v-ctrl-bg) !important;
+  border: 1px solid var(--v-ctrl-border) !important;
+  color: var(--v-text-ui) !important;
+  box-shadow: var(--v-ctrl-shadow) !important;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, opacity 150ms ease !important;
+}
+
+html[data-virgo-active="1"] #virgo-ext-card .virgo-update-btn > i {
+  font-size: 11px !important;
+  line-height: 1 !important;
+  color: currentColor !important;
+  opacity: 0.72 !important;
+  transition: opacity 150ms ease !important;
+}
+
+html[data-virgo-active="1"] #virgo-ext-card .virgo-update-btn:hover:not(:disabled) {
+  background-color: var(--v-ctrl-hover-bg) !important;
+  border-color: var(--v-ctrl-hover-border) !important;
+  color: var(--v-text-ui) !important;
+}
+
+html[data-virgo-active="1"] #virgo-ext-card .virgo-update-btn:hover:not(:disabled) > i,
+html[data-virgo-active="1"] #virgo-ext-card .virgo-update-btn:is([data-state="available"], [data-state="up-to-date"], [data-state="updated"]) > i {
+  opacity: 0.92 !important;
+}
+
+html[data-virgo-active="1"] #virgo-ext-card .virgo-update-btn:disabled {
+  opacity: 0.65 !important;
+  cursor: wait !important;
+}
+
+html[data-virgo-active="1"] #virgo-ext-card .virgo-update-btn[data-state="available"] {
+  background-color: var(--v-accent-soft) !important;
+  border-color: color-mix(in srgb, var(--v-accent) 30%, transparent) !important;
+  color: var(--v-accent) !important;
+  box-shadow: none !important;
+}
+
+html[data-virgo-active="1"] #virgo-ext-card .virgo-update-btn[data-state="available"]:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--v-accent) 22%, transparent) !important;
+  border-color: color-mix(in srgb, var(--v-accent) 48%, transparent) !important;
+  color: var(--v-accent) !important;
+}
+
+html[data-virgo-active="1"] #virgo-ext-card .virgo-update-btn[data-state="up-to-date"],
+html[data-virgo-active="1"] #virgo-ext-card .virgo-update-btn[data-state="updated"] {
+  background-color: var(--v-success-bg) !important;
+  border-color: color-mix(in srgb, var(--v-success) 34%, transparent) !important;
+  color: var(--v-success) !important;
+  box-shadow: none !important;
+}
+
+html[data-virgo-active="1"] #virgo-ext-card .virgo-update-btn[data-state="updated"]:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--v-success) 22%, transparent) !important;
+  border-color: color-mix(in srgb, var(--v-success) 52%, transparent) !important;
+  color: var(--v-success) !important;
+}
+
+html[data-virgo-active="1"] #virgo-ext-card .virgo-update-status {
+  margin-top: 7px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--v-text-muted);
+}
+
+html[data-virgo-active="1"] #virgo-ext-card .virgo-update-status[data-tone="accent"] {
+  color: var(--v-accent);
+}
+
+html[data-virgo-active="1"] #virgo-ext-card .virgo-update-status[data-tone="success"] {
+  color: var(--v-success);
+}
+
+html[data-virgo-active="1"] #virgo-ext-card .virgo-update-status[data-tone="warning"] {
+  color: var(--v-warning);
+}
+
+html[data-virgo-active="1"] #virgo-ext-card .virgo-update-status[data-tone="danger"] {
+  color: var(--v-danger);
+}
+
 @media (max-width: 768px) {
   html[data-virgo-active="1"] #rm_extensions_block #extensions_settings,
   html[data-virgo-active="1"] #rm_extensions_block #extensions_settings2 {

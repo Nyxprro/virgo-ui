@@ -10,7 +10,8 @@ import { createVirgoRuntime } from './core/topbar.js';
 import { createWelcomeManager } from './core/welcome.js';
 import { createComposerManager } from './core/composer.js';
 
-const VERSION = '1.0.54';
+const VERSION = '1.0.55';
+const REPO_SLUG = 'Nyxprro/virgo-ui';
 const SETTINGS_KEY = 'virgoUI';
 const ENABLED_STORAGE_KEY = 'virgo-ui-enabled';
 const STYLE_LINK_ID = 'virgo-ui-stylesheet';
@@ -38,6 +39,8 @@ let composerManager = null;
 let enabled = false;
 let desiredEnabled = null;
 let entranceTimer = 0;
+let updateResetTimer = 0;
+let updateAbortController = null;
 
 function getContext() {
     try {
@@ -280,6 +283,121 @@ function syncVirgo() {
     }
 }
 
+function getExtensionFolderName() {
+    const parts = BASE_URL.pathname.split('/').filter(Boolean);
+    const raw = parts[parts.length - 1] || '';
+    try {
+        return decodeURIComponent(raw);
+    } catch {
+        return raw;
+    }
+}
+
+function compareVersions(a, b) {
+    const pa = String(a || '').replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
+    const pb = String(b || '').replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
+    const len = Math.max(pa.length, pb.length);
+    for (let i = 0; i < len; i++) {
+        const diff = (pa[i] || 0) - (pb[i] || 0);
+        if (diff !== 0) return diff > 0 ? 1 : -1;
+    }
+    return 0;
+}
+
+function parseGitHubSlug(remoteUrl) {
+    const m = String(remoteUrl || '').trim().match(/github\.com[:/]([^/\s]+\/[^/\s.]+?)(?:\.git)?\/?$/i);
+    return m ? m[1] : REPO_SLUG;
+}
+
+async function getApiHeaders(isJson = true) {
+    const ctx = getContext();
+    if (typeof ctx?.getRequestHeaders === 'function') {
+        const headers = { ...ctx.getRequestHeaders() };
+        if (isJson && !headers['Content-Type'] && !headers['content-type']) {
+            headers['Content-Type'] = 'application/json';
+        }
+        return headers;
+    }
+    const headers = isJson ? { 'Content-Type': 'application/json' } : {};
+    try {
+        const res = await fetch('/csrf-token', { cache: 'no-store' });
+        if (res.ok) {
+            const data = await res.json();
+            if (data?.token) headers['X-CSRF-Token'] = data.token;
+        }
+    } catch {}
+    return headers;
+}
+
+async function resolveExtensionTarget(signal) {
+    const folderName = getExtensionFolderName();
+    if (!folderName) return { folderName: '', global: false, isSystem: false, discovered: false };
+    try {
+        const headers = await getApiHeaders(false);
+        const res = await fetch('/api/extensions/discover', { headers, cache: 'no-store', signal });
+        if (res.ok) {
+            const list = await res.json();
+            if (Array.isArray(list)) {
+                const match = list.find(e => e?.name === `third-party/${folderName}` || e?.name === folderName);
+                if (match) {
+                    return {
+                        folderName,
+                        global: match.type === 'global',
+                        isSystem: match.type === 'system',
+                        discovered: true
+                    };
+                }
+            }
+        }
+    } catch (err) {
+        if (err?.name === 'AbortError') throw err;
+    }
+    return { folderName, global: false, isSystem: false, discovered: false };
+}
+
+async function fetchRemoteManifestVersion(slug, branch, signal, allowCdnFallback = false) {
+    const safeBranch = encodeURIComponent(branch || 'main');
+    const urls = [`https://raw.githubusercontent.com/${slug}/${safeBranch}/manifest.json`];
+    if (allowCdnFallback) {
+        urls.push(`https://cdn.jsdelivr.net/gh/${slug}@${safeBranch}/manifest.json`);
+    }
+    for (const url of urls) {
+        const ctrl = new AbortController();
+        const timer = window.setTimeout(() => ctrl.abort(), 3000);
+        const onParentAbort = () => ctrl.abort();
+        signal?.addEventListener('abort', onParentAbort, { once: true });
+        try {
+            const res = await fetch(url, { cache: 'no-store', signal: ctrl.signal });
+            if (res.ok) {
+                const data = await res.json();
+                if (typeof data?.version === 'string' && data.version.trim()) {
+                    return data.version.trim();
+                }
+            }
+        } catch {} finally {
+            window.clearTimeout(timer);
+            signal?.removeEventListener('abort', onParentAbort);
+        }
+        if (signal?.aborted) break;
+    }
+    return '';
+}
+
+async function fetchLocalManifestVersion() {
+    try {
+        const url = new URL('manifest.json', BASE_URL);
+        url.searchParams.set('t', String(Date.now()));
+        const res = await fetch(url.href, { cache: 'no-store' });
+        if (res.ok) {
+            const data = await res.json();
+            if (typeof data?.version === 'string' && data.version.trim()) {
+                return data.version.trim();
+            }
+        }
+    } catch {}
+    return '';
+}
+
 function mountExtensionPanelCard() {
     if (document.getElementById('virgo-ext-card')) return true;
     const host = document.getElementById('extensions_settings2') || document.getElementById('extensions_settings');
@@ -290,15 +408,22 @@ function mountExtensionPanelCard() {
     card.className = 'inline-drawer';
     card.innerHTML = `
         <div class="inline-drawer-toggle inline-drawer-header">
-            <b>处女座 · Virgo UI <small style="font-weight:400;opacity:0.62;margin-left:4px;">v${VERSION}</small></b>
+            <b>处女座 · Virgo UI <small class="virgo-card-version" style="font-weight:400;opacity:0.62;margin-left:4px;">v${VERSION}</small></b>
             <div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div>
         </div>
         <div class="inline-drawer-content">
-            <label class="checkbox_label" for="virgo_ui_enable_checkbox" style="display:flex;align-items:center;gap:8px;cursor:pointer;">
-                <input id="virgo_ui_enable_checkbox" type="checkbox" ${readEnabledSetting() ? 'checked' : ''} />
-                <span>启用 处女座 · Virgo UI</span>
-            </label>
-            <small style="display:block;margin-top:6px;opacity:0.76;line-height:1.5;">
+            <div class="virgo-card-top-row" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+                <label class="checkbox_label" for="virgo_ui_enable_checkbox" style="display:flex;align-items:center;gap:8px;cursor:pointer;margin:0;">
+                    <input id="virgo_ui_enable_checkbox" type="checkbox" ${readEnabledSetting() ? 'checked' : ''} />
+                    <span>启用 处女座 · Virgo UI</span>
+                </label>
+                <button type="button" id="virgo_ui_update_btn" class="menu_button virgo-update-btn" data-state="idle">
+                    <i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i>
+                    <span class="virgo-update-label">检查更新</span>
+                </button>
+            </div>
+            <div id="virgo_ui_update_status" class="virgo-update-status" role="status" aria-live="polite" hidden></div>
+            <small class="virgo-card-desc" style="display:block;margin-top:8px;opacity:0.76;line-height:1.5;">
                 桌面端移至屏幕顶部唤出悬浮顶栏（快捷键 <code>Alt + T</code> 固定），手机端轻点顶部微光横条唤出；
                 取消勾选或在地址栏附加 <code>?classic</code> 可即时无痕恢复原生界面。
             </small>
@@ -310,6 +435,198 @@ function mountExtensionPanelCard() {
     checkbox?.addEventListener('change', () => {
         writeEnabledSetting(checkbox.checked);
         syncVirgo();
+    });
+
+    const updateBtn = card.querySelector('#virgo_ui_update_btn');
+    const updateIcon = updateBtn?.querySelector('i');
+    const updateLabel = updateBtn?.querySelector('.virgo-update-label');
+    const updateStatus = card.querySelector('#virgo_ui_update_status');
+
+    let updateState = 'idle';
+    let cachedTarget = null;
+
+    const setStatus = (text, tone = 'muted') => {
+        if (!updateStatus) return;
+        if (!text) {
+            updateStatus.textContent = '';
+            updateStatus.hidden = true;
+            updateStatus.removeAttribute('data-tone');
+            return;
+        }
+        updateStatus.textContent = text;
+        updateStatus.dataset.tone = tone;
+        updateStatus.hidden = false;
+    };
+
+    const setButtonState = (nextState, labelText, iconClass, disabled = false) => {
+        updateState = nextState;
+        if (!updateBtn) return;
+        updateBtn.dataset.state = nextState;
+        updateBtn.disabled = disabled;
+        if (updateLabel) updateLabel.textContent = labelText;
+        if (updateIcon) updateIcon.className = iconClass;
+    };
+
+    const clearResetTimer = () => {
+        if (updateResetTimer) {
+            window.clearTimeout(updateResetTimer);
+            updateResetTimer = 0;
+        }
+    };
+
+    const startNewRequest = () => {
+        clearResetTimer();
+        updateAbortController?.abort();
+        updateAbortController = new AbortController();
+        return updateAbortController.signal;
+    };
+
+    const handleCheckUpdate = async () => {
+        const signal = startNewRequest();
+        setButtonState('checking', '检查中…', 'fa-solid fa-arrows-rotate fa-spin', true);
+        setStatus('');
+
+        try {
+            const target = await resolveExtensionTarget(signal);
+            if (!target.folderName || target.isSystem) {
+                setButtonState('idle', '检查更新', 'fa-solid fa-arrows-rotate', false);
+                setStatus('当前为本地/系统目录加载，请通过酒馆扩展链接安装后使用一键更新。', 'warning');
+                return;
+            }
+
+            const headers = await getApiHeaders(true);
+            let res = await fetch('/api/extensions/version', {
+                method: 'POST',
+                headers,
+                body: JSON.stringify({ extensionName: target.folderName, global: target.global }),
+                signal
+            });
+
+            if (res.status === 404 && !target.discovered && !target.global) {
+                target.global = true;
+                res = await fetch('/api/extensions/version', {
+                    method: 'POST',
+                    headers,
+                    body: JSON.stringify({ extensionName: target.folderName, global: true }),
+                    signal
+                });
+            }
+
+            if (!res.ok) {
+                if (res.status === 403) {
+                    setStatus('没有权限检查全局扩展，请使用管理员账号操作。', 'danger');
+                } else if (res.status === 404) {
+                    setStatus('未定位到扩展目录，请确认是否通过酒馆扩展正常安装。', 'warning');
+                } else {
+                    setStatus('检查更新失败，请确认网络或代理可访问 GitHub 后重试。', 'danger');
+                }
+                setButtonState('idle', '重试检查', 'fa-solid fa-arrows-rotate', false);
+                return;
+            }
+
+            const data = await res.json();
+            cachedTarget = target;
+
+            // 酒馆后端对非 Git 目录会返回 200 且 currentCommitHash 为空（立即反馈，远端版本号非阻塞补充）
+            if (!data?.currentCommitHash) {
+                setButtonState('idle', '检查更新', 'fa-solid fa-arrows-rotate', false);
+                setStatus('当前非 Git 链接安装，无法一键拉取更新（请通过扩展链接安装）。', 'warning');
+                fetchRemoteManifestVersion(REPO_SLUG, 'main', signal, true).then(remoteVer => {
+                    if (signal.aborted || updateState !== 'idle') return;
+                    if (remoteVer && compareVersions(remoteVer, VERSION) > 0) {
+                        setStatus(`发现新版 v${remoteVer}（当前非 Git 链接安装，请删除后通过扩展链接重装）。`, 'warning');
+                    }
+                });
+                return;
+            }
+
+            if (data.isUpToDate) {
+                setButtonState('up-to-date', '已是最新', 'fa-solid fa-check', false);
+                setStatus(`当前已是最新版本（v${VERSION}）。`, 'success');
+                updateResetTimer = window.setTimeout(() => {
+                    updateResetTimer = 0;
+                    if (updateState === 'up-to-date') {
+                        setButtonState('idle', '检查更新', 'fa-solid fa-arrows-rotate', false);
+                        setStatus('');
+                    }
+                }, 4200);
+                return;
+            }
+
+            setButtonState('available', '立即更新', 'fa-solid fa-cloud-arrow-down', false);
+            setStatus('检测到新版本，点击右侧按钮即可一键更新。', 'accent');
+
+            // 非阻塞补充远端版本号（不阻塞立即更新按钮，失败则静默保持「立即更新」）
+            const slug = parseGitHubSlug(data.remoteUrl);
+            fetchRemoteManifestVersion(slug, data.currentBranchName || 'main', signal, false).then(remoteVer => {
+                if (signal.aborted || updateState !== 'available') return;
+                if (remoteVer && compareVersions(remoteVer, VERSION) > 0) {
+                    setButtonState('available', `更新至 v${remoteVer}`, 'fa-solid fa-cloud-arrow-down', false);
+                    setStatus(`发现新版 v${remoteVer}（当前 v${VERSION}），点击右侧按钮一键更新。`, 'accent');
+                }
+            });
+        } catch (err) {
+            if (err?.name === 'AbortError') return;
+            setButtonState('idle', '重试检查', 'fa-solid fa-arrows-rotate', false);
+            setStatus('检查更新失败，请确认网络或代理状态后重试。', 'danger');
+        }
+    };
+
+    const handlePerformUpdate = async () => {
+        const signal = startNewRequest();
+        setButtonState('updating', '更新中…', 'fa-solid fa-arrows-rotate fa-spin', true);
+        setStatus('正在拉取最新版本，请稍候…', 'muted');
+
+        try {
+            const target = cachedTarget || await resolveExtensionTarget(signal);
+            const headers = await getApiHeaders(true);
+            const res = await fetch('/api/extensions/update', {
+                method: 'POST',
+                headers,
+                body: JSON.stringify({ extensionName: target.folderName, global: target.global }),
+                signal
+            });
+
+            if (!res.ok) {
+                if (res.status === 403) {
+                    setStatus('没有管理员权限，无法更新全局安装的扩展。', 'danger');
+                } else {
+                    setStatus('更新失败，请检查网络或前往「管理扩展」重试。', 'danger');
+                }
+                setButtonState('available', '重试更新', 'fa-solid fa-cloud-arrow-down', false);
+                return;
+            }
+
+            const data = await res.json();
+            if (data?.isUpToDate) {
+                setButtonState('up-to-date', '已是最新', 'fa-solid fa-check', false);
+                setStatus(`当前已是最新版本（v${VERSION}）。`, 'success');
+                return;
+            }
+
+            const pulledVer = await fetchLocalManifestVersion();
+            if (signal.aborted) return;
+            const verNote = pulledVer && pulledVer !== VERSION
+                ? `v${pulledVer}`
+                : (data?.shortCommitHash ? `#${data.shortCommitHash}` : '最新版本');
+            setButtonState('updated', '刷新生效', 'fa-solid fa-rotate-right', false);
+            setStatus(`已更新至 ${verNote}，点击「刷新生效」立即应用。`, 'success');
+        } catch (err) {
+            if (err?.name === 'AbortError') return;
+            setButtonState('available', '重试更新', 'fa-solid fa-cloud-arrow-down', false);
+            setStatus('更新过程出现异常，请检查网络后重试。', 'danger');
+        }
+    };
+
+    updateBtn?.addEventListener('click', () => {
+        if (updateState === 'checking' || updateState === 'updating') return;
+        if (updateState === 'available') {
+            void handlePerformUpdate();
+        } else if (updateState === 'updated') {
+            window.location.reload();
+        } else {
+            void handleCheckUpdate();
+        }
     });
 
     return true;
@@ -379,6 +696,12 @@ function boot() {
             runtime: runtime?.getState?.() || null
         }),
         destroy: () => {
+            if (updateResetTimer) {
+                window.clearTimeout(updateResetTimer);
+                updateResetTimer = 0;
+            }
+            updateAbortController?.abort();
+            updateAbortController = null;
             panelObserver?.disconnect();
             panelObserver = null;
             if (ctx?.eventSource && ctx?.eventTypes) {
