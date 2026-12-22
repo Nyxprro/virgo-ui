@@ -1,5 +1,5 @@
 /*
- * 处女座 · Virgo UI — 底部通透悬浮输入舱 & 可折叠扩展胶囊栏模块
+ * Virgo UI — 底部通透悬浮输入舱 & 可折叠扩展胶囊栏模块
  * 职责：
  * 1. 在 `#leftSendForm` 原生两个按钮右侧追加「展开/收起扩展胶囊」按钮，默认收起并持久化到 localStorage。
  * 2. 自动识别 `#send_form` 中除 `#nonQRFormItems` 与 `#file_form` 外的 `#qr--bar` 及第三方扩展按钮容器（如 RUBY/双马尾/TRANS-AM），

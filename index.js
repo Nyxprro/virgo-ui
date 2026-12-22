@@ -1,5 +1,5 @@
 /*
- * 处女座 · Virgo UI — SillyTavern / TauriTavern 纯原生扩展入口
+ * Virgo UI — SillyTavern / TauriTavern 纯原生扩展入口
  * - 免导入主题 JSON，通过 GitHub 链接安装扩展即刻生效
  * - 自动无损隔离旧主题 #custom-style 并执行 body:has() 流式性能优化
  * - 支持扩展面板一键开关及 URL 附加 `?classic` 逃生还原原生界面
@@ -10,7 +10,7 @@ import { createVirgoRuntime } from './core/topbar.js';
 import { createWelcomeManager } from './core/welcome.js';
 import { createComposerManager } from './core/composer.js';
 
-const VERSION = '1.0.55';
+const VERSION = '1.0.56';
 const REPO_SLUG = 'Nyxprro/virgo-ui';
 const SETTINGS_KEY = 'virgoUI';
 const ENABLED_STORAGE_KEY = 'virgo-ui-enabled';
@@ -256,7 +256,7 @@ function enableVirgo() {
         welcomeManager = createWelcomeManager();
         composerManager = createComposerManager();
     } catch (err) {
-        console.error('[处女座] 启用失败，已自动回滚还原:', err);
+        console.error('[Virgo UI] 启用失败，已自动回滚还原:', err);
         disableVirgo();
     }
 }
@@ -408,14 +408,14 @@ function mountExtensionPanelCard() {
     card.className = 'inline-drawer';
     card.innerHTML = `
         <div class="inline-drawer-toggle inline-drawer-header">
-            <b>处女座 · Virgo UI <small class="virgo-card-version" style="font-weight:400;opacity:0.62;margin-left:4px;">v${VERSION}</small></b>
+            <b>Virgo UI <small class="virgo-card-version" style="font-weight:400;opacity:0.62;margin-left:4px;">v${VERSION}</small></b>
             <div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div>
         </div>
         <div class="inline-drawer-content">
             <div class="virgo-card-top-row" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
                 <label class="checkbox_label" for="virgo_ui_enable_checkbox" style="display:flex;align-items:center;gap:8px;cursor:pointer;margin:0;">
                     <input id="virgo_ui_enable_checkbox" type="checkbox" ${readEnabledSetting() ? 'checked' : ''} />
-                    <span>启用 处女座 · Virgo UI</span>
+                    <span>启用 Virgo UI</span>
                 </label>
                 <button type="button" id="virgo_ui_update_btn" class="menu_button virgo-update-btn" data-state="idle">
                     <i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i>

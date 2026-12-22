@@ -1,5 +1,5 @@
 /*
- * 处女座 · Virgo UI — 桌面端顶栏自动隐藏、日夜配色与零 :has() 状态管理模块
+ * Virgo UI — 桌面端顶栏自动隐藏、日夜配色与零 :has() 状态管理模块
  * 特性：
  * - Windows 任务栏式自动隐藏悬浮毛玻璃顶栏（顶部热区唤出、连续边界防抽搐、420ms 宽容延迟收起）
  * - 打开任意非固定抽屉自动锁定常驻，并同步 `data-virgo-center-drawer` 替代原生 `body:has()` 提层
@@ -50,7 +50,7 @@ export function createVirgoRuntime() {
             try {
                 cleanups[i]();
             } catch (err) {
-                console.error('[处女座] 清理资源失败:', err);
+                console.error('[Virgo UI] 清理资源失败:', err);
             }
         }
         cleanups.length = 0;
@@ -129,14 +129,14 @@ export function createVirgoRuntime() {
             root.setAttribute('data-virgo-scheme', current.mode);
             const iconEl = schemeBtn.querySelector('i');
             if (iconEl) iconEl.className = 'fa-solid ' + current.icon;
-            const tip = `处女座配色：${current.label}（点击切换）`;
+            const tip = `Virgo UI 配色：${current.label}（点击切换）`;
             schemeBtn.title = tip;
             schemeBtn.setAttribute('aria-label', tip);
             syncThemeColorMeta();
             if (notify) {
                 writePref(SCHEME_STORAGE_KEY, current.mode);
                 dismissToast();
-                activeToast = window.toastr?.info(`已切换至 ${current.label}`, '处女座', {
+                activeToast = window.toastr?.info(`已切换至 ${current.label}`, 'Virgo UI', {
                     timeOut: 1400,
                     extendedTimeOut: 300,
                     progressBar: false
@@ -322,7 +322,7 @@ export function createVirgoRuntime() {
                 dismissToast();
                 activeToast = window.toastr?.info(
                     pinned ? '顶栏已固定常驻' : '顶栏已恢复自动隐藏',
-                    '处女座',
+                    'Virgo UI',
                     { timeOut: 1400, extendedTimeOut: 300, progressBar: false }
                 );
             }

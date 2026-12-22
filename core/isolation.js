@@ -1,5 +1,5 @@
 /*
- * 处女座 · Virgo UI — Core Isolation & Performance Module
+ * Virgo UI — Core Isolation & Performance Module
  * 1. 无损隔离酒馆原主题的 <style id="custom-style"> / <style id="custom-theme-style">，停用扩展 100% 恢复。
  * 2. 消除 SillyTavern 原生全局 `body:has(...) #top-settings-holder:has(...)` 在 AI 流式吐字时的整页样式重算瓶颈，
  *    改由零开销的 `:root[data-virgo-center-drawer="1"]` 属性接管层级提升；

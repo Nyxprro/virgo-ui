@@ -1,5 +1,5 @@
 /*
- * 处女座 · Virgo UI v1.0 — Apple 极简温润风纯原生桌面美化扩展
+ * Virgo UI v1.0 — Apple 极简温润风纯原生双端美化扩展
  * 全样式表作用域限定在 `html[data-virgo-active="1"]`，停用扩展即刻无痕还原；
  * 全样式表零 `:has()` 选择器，杜绝 AI 流式输出时的全局样式失效与掉帧。
  */
@@ -3396,7 +3396,7 @@ html[data-virgo-active="1"] #rm_api_block #viewSecrets:hover {
   color: var(--v-accent) !important;
 }
 
-/* 8.12 用户设置抽屉（#user-settings-block）专项精修：一体连贯背景 + 1px 发丝竖线 + 处女座秩序对齐 */
+/* 8.12 用户设置抽屉（#user-settings-block）专项精修：一体连贯背景 + 1px 发丝竖线 + 极简秩序对齐 */
 html[data-virgo-active="1"] #user-settings-block [name="userSettingsRowOne"] {
   margin-bottom: 10px;
   gap: 12px;
@@ -5119,7 +5119,7 @@ html[data-virgo-active="1"] #rm_extensions_block .inline-drawer:where(:not(.inli
   border-top: 1px solid var(--v-hairline) !important;
 }
 
-/* 处女座扩展卡片内：同行右侧轻量「检查更新 / 立即更新 / 刷新生效」胶囊与状态微提示 */
+/* Virgo UI 扩展卡片内：同行右侧轻量「检查更新 / 立即更新 / 刷新生效」胶囊与状态微提示 */
 html[data-virgo-active="1"] #virgo-ext-card .virgo-card-top-row {
   display: flex;
   align-items: center;
