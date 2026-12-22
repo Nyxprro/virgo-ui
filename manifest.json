@@ -1,0 +1,13 @@
+{
+    "display_name": "处女座 · Virgo UI",
+    "description": "面向电脑与手机双端 SillyTavern / TauriTavern 的 Apple 极简温润风纯原生美化扩展：任务栏式自动隐藏悬浮顶栏、非对称轻卡片阅读、零冗余秩序美学。",
+    "loading_order": -1000,
+    "requires": [],
+    "optional": [],
+    "js": "index.js",
+    "css": "styles/virgo.css",
+    "author": "Nyx",
+    "version": "1.0.52",
+    "homePage": "https://github.com/Nyxprro/virgo-ui",
+    "auto_update": true
+}

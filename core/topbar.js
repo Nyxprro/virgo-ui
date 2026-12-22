@@ -1,0 +1,739 @@
+/*
+ * 处女座 · Virgo UI — 桌面端顶栏自动隐藏、日夜配色与零 :has() 状态管理模块
+ * 特性：
+ * - Windows 任务栏式自动隐藏悬浮毛玻璃顶栏（顶部热区唤出、连续边界防抽搐、420ms 宽容延迟收起）
+ * - 打开任意非固定抽屉自动锁定常驻，并同步 `data-virgo-center-drawer` 替代原生 `body:has()` 提层
+ * - 顶栏右侧两枚克制图标：日夜配色切换（默认暮夜灰深色 / 晴空冰雾浅色 / 跟随系统）与图钉固定（Alt+T）
+ * - 底部输入胶囊聚焦态与消息操作区状态均以轻量类/属性驱动，全样式表零 `:has()` 开销
+ */
+
+const SCHEME_STORAGE_KEY = 'virgo-color-scheme';
+const PIN_STORAGE_KEY = 'virgo-bar-pinned';
+const HIDE_DELAY_MS = 420;
+const EDGE_TRIGGER_PX = 14;
+const DOCK_CUSHION_PX = 12;
+
+const SCHEMES = [
+    { mode: 'dark', icon: 'fa-moon', label: '暮夜灰（深色）' },
+    { mode: 'light', icon: 'fa-sun', label: '晴空冰雾（浅色）' },
+    { mode: 'system', icon: 'fa-circle-half-stroke', label: '跟随系统' }
+];
+
+function readPref(key, fallback = null) {
+    try {
+        const val = window.localStorage.getItem(key);
+        return val === null ? fallback : val;
+    } catch {
+        return fallback;
+    }
+}
+
+function writePref(key, value) {
+    try {
+        if (value === null || value === undefined) window.localStorage.removeItem(key);
+        else window.localStorage.setItem(key, String(value));
+    } catch {}
+}
+
+export function createVirgoRuntime() {
+    const doc = document;
+    const root = doc.documentElement;
+    const cleanups = [];
+    let active = true;
+
+    const onCleanup = (fn) => cleanups.push(fn);
+
+    const destroy = () => {
+        if (!active) return;
+        active = false;
+        for (let i = cleanups.length - 1; i >= 0; i--) {
+            try {
+                cleanups[i]();
+            } catch (err) {
+                console.error('[处女座] 清理资源失败:', err);
+            }
+        }
+        cleanups.length = 0;
+    };
+
+    try {
+        // 1. 配色模式（默认：暮夜灰深色）
+        const savedScheme = readPref(SCHEME_STORAGE_KEY, 'dark');
+        let schemeIndex = SCHEMES.findIndex((item) => item.mode === savedScheme);
+        if (schemeIndex < 0) schemeIndex = 0;
+
+        const systemLightMedia = window.matchMedia('(prefers-color-scheme: light)');
+        const narrowScreenMedia = window.matchMedia('(max-width: 768px)');
+        const coarseTouchMedia = window.matchMedia('(hover: none) and (pointer: coarse)');
+        const isMobileTouchMode = () => narrowScreenMedia.matches || coarseTouchMedia.matches;
+        let activeToast = null;
+
+        const dismissToast = () => {
+            try {
+                activeToast?.remove?.();
+            } catch {}
+            activeToast = null;
+        };
+        onCleanup(dismissToast);
+
+        const origThemeMeta = doc.head?.querySelector('meta[name="theme-color"]')?.getAttribute('content') ?? null;
+        const syncThemeColorMeta = () => {
+            const meta = doc.head?.querySelector('meta[name="theme-color"]');
+            if (!meta) return;
+            const canvas = window.getComputedStyle(root).getPropertyValue('--v-canvas').trim();
+            if (canvas) meta.setAttribute('content', canvas);
+        };
+        onCleanup(() => {
+            const meta = doc.head?.querySelector('meta[name="theme-color"]');
+            if (meta && origThemeMeta !== null) meta.setAttribute('content', origThemeMeta);
+            root.removeAttribute('data-virgo-scheme');
+        });
+
+        // 2. 顶栏右侧两枚克制工具图标（日夜切换 + 图钉固定）
+        const utilsWrap = doc.createElement('div');
+        utilsWrap.id = 'virgo-bar-utils';
+
+        const divider = doc.createElement('span');
+        divider.className = 'virgo-dock-divider';
+        divider.setAttribute('aria-hidden', 'true');
+
+        const makeDockBtn = (id, iconClass, title, onClick) => {
+            const btn = doc.createElement('div');
+            btn.id = id;
+            btn.setAttribute('role', 'button');
+            btn.tabIndex = 0;
+            btn.className = 'virgo-dock-btn interactable';
+            btn.title = title;
+            btn.setAttribute('aria-label', title);
+            const icon = doc.createElement('i');
+            icon.className = 'fa-solid ' + iconClass;
+            icon.setAttribute('aria-hidden', 'true');
+            btn.appendChild(icon);
+            btn.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                onClick();
+            });
+            btn.addEventListener('keydown', (e) => {
+                e.stopPropagation();
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onClick();
+                }
+            });
+            return btn;
+        };
+
+        const applyScheme = (notify = false) => {
+            const current = SCHEMES[schemeIndex];
+            root.setAttribute('data-virgo-scheme', current.mode);
+            const iconEl = schemeBtn.querySelector('i');
+            if (iconEl) iconEl.className = 'fa-solid ' + current.icon;
+            const tip = `处女座配色：${current.label}（点击切换）`;
+            schemeBtn.title = tip;
+            schemeBtn.setAttribute('aria-label', tip);
+            syncThemeColorMeta();
+            if (notify) {
+                writePref(SCHEME_STORAGE_KEY, current.mode);
+                dismissToast();
+                activeToast = window.toastr?.info(`已切换至 ${current.label}`, '处女座', {
+                    timeOut: 1400,
+                    extendedTimeOut: 300,
+                    progressBar: false
+                });
+            }
+        };
+
+        const schemeBtn = makeDockBtn('virgo-scheme-btn', SCHEMES[schemeIndex].icon, '切换深浅配色', () => {
+            schemeIndex = (schemeIndex + 1) % SCHEMES.length;
+            applyScheme(true);
+        });
+
+        // 3. 顶栏自动隐藏状态机
+        let pinned = readPref(PIN_STORAGE_KEY, '0') === '1';
+        let barOpen = pinned;
+        let hideTimer = 0;
+        let currentDockWidth = 520;
+        let lastPointerX = -9999;
+        let lastPointerY = -9999;
+
+        const clearHideTimer = () => {
+            if (hideTimer) {
+                window.clearTimeout(hideTimer);
+                hideTimer = 0;
+            }
+        };
+        onCleanup(clearHideTimer);
+
+        const isSidePanelPinned = (panel) => {
+            if (!panel) return false;
+            if (panel.classList.contains('pinnedOpen')) return true;
+            if (panel.id === 'left-nav-panel') return Boolean(doc.querySelector('#lm_button_panel_pin:checked'));
+            if (panel.id === 'right-nav-panel') return Boolean(doc.querySelector('#rm_button_panel_pin:checked'));
+            if (panel.id === 'WorldInfo') return Boolean(doc.querySelector('#WI_panel_pin:checked'));
+            return false;
+        };
+
+        const inspectDrawers = () => {
+            const holder = doc.getElementById('top-settings-holder');
+            if (!holder) return { hasBlocking: false, hasCenter: false };
+            let hasBlocking = false;
+            let hasCenter = false;
+            const openDrawers = holder.querySelectorAll('.drawer-content.openDrawer');
+            for (const drawer of openDrawers) {
+                if (!drawer.classList.contains('fillLeft') && !drawer.classList.contains('fillRight')) {
+                    hasCenter = true;
+                }
+                if (!isSidePanelPinned(drawer)) {
+                    hasBlocking = true;
+                }
+            }
+            return { hasBlocking, hasCenter };
+        };
+
+        const syncCenterDrawerAttr = (hasCenter) => {
+            if (hasCenter) root.setAttribute('data-virgo-center-drawer', '1');
+            else root.removeAttribute('data-virgo-center-drawer');
+        };
+
+        const setBarState = (open) => {
+            if (!active) return;
+            barOpen = Boolean(open);
+            if (barOpen) root.setAttribute('data-virgo-bar', 'open');
+            else root.removeAttribute('data-virgo-bar');
+        };
+
+        const isPointInBarZone = (clientX, clientY) => {
+            const vw = window.innerWidth || 1280;
+            // 留出左右顶角 48px 安全区，避免点击右侧/左侧悬浮边条顶部按钮或窗口控制钮时误唤出顶栏
+            if (clientY >= 0 && clientY <= EDGE_TRIGGER_PX && clientX >= 48 && clientX <= vw - 48) {
+                return true;
+            }
+            if (!barOpen) return false;
+            const half = currentDockWidth / 2;
+            const left = vw / 2 - half - DOCK_CUSHION_PX;
+            const right = vw / 2 + half + DOCK_CUSHION_PX;
+            const bottom = 10 + 44 + DOCK_CUSHION_PX + 2;
+            return clientX >= left && clientX <= right && clientY >= 0 && clientY <= bottom;
+        };
+
+        let widthRaf = 0;
+        const syncDockWidth = () => {
+            widthRaf = 0;
+            const holder = doc.getElementById('top-settings-holder');
+            if (!holder) return;
+
+            let totalWidth = 0;
+            let visibleCount = 0;
+            for (const child of holder.children) {
+                if (!(child instanceof HTMLElement)) continue;
+                const tag = child.tagName;
+                if (
+                    tag === 'STYLE' ||
+                    tag === 'SCRIPT' ||
+                    tag === 'LINK' ||
+                    tag === 'TEMPLATE' ||
+                    child.classList.contains('drawer-content')
+                ) continue;
+                if (child.hidden || child.classList.contains('displayNone') || child.classList.contains('hidden')) continue;
+                const childStyle = window.getComputedStyle(child);
+                if (childStyle.display === 'none') continue;
+
+                if (child.classList.contains('drawer')) {
+                    const toggle = child.querySelector(':scope > .drawer-toggle');
+                    if (!toggle) continue;
+                    if (window.getComputedStyle(toggle).display === 'none') continue;
+                    const w = toggle.offsetWidth;
+                    if (w > 0) {
+                        totalWidth += w;
+                        visibleCount++;
+                    }
+                } else {
+                    const w = child.offsetWidth;
+                    if (w > 0) {
+                        totalWidth += w;
+                        visibleCount++;
+                    }
+                }
+            }
+
+            if (totalWidth > 0) {
+                const isNarrow = narrowScreenMedia.matches;
+                const gap = Math.max(0, visibleCount - 1) * (isNarrow ? 1 : 2);
+                const horizontalPad = isNarrow ? 16 : 24;
+                const maxAllowed = isNarrow
+                    ? Math.max(240, window.innerWidth - 16)
+                    : Math.max(320, window.innerWidth - 24);
+                const dockWidth = Math.min(Math.ceil(totalWidth + gap + horizontalPad), maxAllowed);
+                currentDockWidth = dockWidth;
+                root.style.setProperty('--virgo-dock-width', `${dockWidth}px`);
+            }
+        };
+
+        const scheduleDockWidth = () => {
+            if (widthRaf) return;
+            widthRaf = window.requestAnimationFrame(syncDockWidth);
+        };
+        onCleanup(() => {
+            if (widthRaf) window.cancelAnimationFrame(widthRaf);
+            root.style.removeProperty('--virgo-dock-width');
+        });
+
+        const revealBar = () => {
+            clearHideTimer();
+            if (!barOpen) {
+                syncDockWidth();
+                setBarState(true);
+            }
+        };
+
+        const scheduleHideBar = (delay = HIDE_DELAY_MS) => {
+            clearHideTimer();
+            const { hasBlocking } = inspectDrawers();
+            if (pinned || hasBlocking) {
+                setBarState(true);
+                return;
+            }
+            hideTimer = window.setTimeout(() => {
+                hideTimer = 0;
+                if (!active || pinned || inspectDrawers().hasBlocking) return;
+                setBarState(false);
+            }, delay);
+        };
+
+        const syncPinUI = (notify = false) => {
+            pinBtn.setAttribute('aria-pressed', String(pinned));
+            const tip = pinned
+                ? '顶栏已固定（点击恢复自动隐藏 · Alt+T）'
+                : '顶栏自动隐藏中（点击固定常驻 · Alt+T）';
+            pinBtn.title = tip;
+            pinBtn.setAttribute('aria-label', tip);
+            if (pinned) {
+                root.setAttribute('data-virgo-pinned', '1');
+                revealBar();
+            } else {
+                root.removeAttribute('data-virgo-pinned');
+                if (!inspectDrawers().hasBlocking && !isPointInBarZone(lastPointerX, lastPointerY)) {
+                    scheduleHideBar(260);
+                }
+            }
+            if (notify) {
+                writePref(PIN_STORAGE_KEY, pinned ? '1' : '0');
+                dismissToast();
+                activeToast = window.toastr?.info(
+                    pinned ? '顶栏已固定常驻' : '顶栏已恢复自动隐藏',
+                    '处女座',
+                    { timeOut: 1400, extendedTimeOut: 300, progressBar: false }
+                );
+            }
+        };
+
+        const togglePin = () => {
+            pinned = !pinned;
+            syncPinUI(true);
+        };
+
+        const pinBtn = makeDockBtn('virgo-pin-btn', 'fa-thumbtack', '固定/自动隐藏顶栏', togglePin);
+        utilsWrap.append(divider, schemeBtn, pinBtn);
+
+        // 4. 顶部隐形感应热区 + Apple 微光小白条
+        const sensor = doc.createElement('div');
+        sensor.id = 'virgo-top-sensor';
+        sensor.title = '移至此处或点击唤出顶栏（Alt+T 固定）';
+        sensor.setAttribute('aria-label', '唤出顶栏');
+        doc.body.appendChild(sensor);
+        onCleanup(() => sensor.remove());
+
+        sensor.addEventListener('pointerenter', (e) => {
+            if (!e.pointerType || e.pointerType === 'mouse' || e.pointerType === 'pen') {
+                revealBar();
+            }
+        });
+        sensor.addEventListener('click', (e) => {
+            e.stopPropagation();
+            revealBar();
+        });
+
+        // 5. 挂载顶栏工具按钮与监听（始终保持 #virgo-bar-utils 位于顶栏最右侧，防止后加载第三方图标将其挤入中间）
+        const mountToTopBar = () => {
+            const holder = doc.getElementById('top-settings-holder');
+            if (!holder) return false;
+            if (holder.lastElementChild !== utilsWrap) {
+                holder.appendChild(utilsWrap);
+            }
+            scheduleDockWidth();
+            return true;
+        };
+        onCleanup(() => utilsWrap.remove());
+
+        const onPointerMove = (e) => {
+            if (!active) return;
+            if (e.pointerType && e.pointerType !== 'mouse' && e.pointerType !== 'pen') return;
+            lastPointerX = e.clientX;
+            lastPointerY = e.clientY;
+            if (isPointInBarZone(lastPointerX, lastPointerY)) {
+                revealBar();
+            } else if (barOpen && !pinned && !inspectDrawers().hasBlocking) {
+                if (!hideTimer) scheduleHideBar(HIDE_DELAY_MS);
+            }
+        };
+
+        const onDocLeave = () => {
+            lastPointerX = -9999;
+            lastPointerY = -9999;
+            if (!active || pinned || inspectDrawers().hasBlocking) return;
+            scheduleHideBar(HIDE_DELAY_MS);
+        };
+
+        const onKeyDown = (e) => {
+            if (!active) return;
+            if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.key.toLowerCase() === 't') {
+                e.preventDefault();
+                togglePin();
+            }
+        };
+
+        const onResize = () => scheduleDockWidth();
+
+        // 移动端/纯触屏：点击顶栏与抽屉以外的空白区自动收起顶栏（抽屉打开或图钉固定时保持锁定）
+        const onOutsidePointerDown = (e) => {
+            if (!active || !barOpen || !isMobileTouchMode()) return;
+            if (pinned || inspectDrawers().hasBlocking) return;
+            const target = e.target;
+            if (
+                target instanceof Element &&
+                target.closest('#top-bar, #top-settings-holder, #virgo-top-sensor, .drawer-content, .select2-container, .popup')
+            ) {
+                return;
+            }
+            clearHideTimer();
+            setBarState(false);
+        };
+
+        window.addEventListener('pointermove', onPointerMove, { passive: true });
+        doc.addEventListener('pointerdown', onOutsidePointerDown, true);
+        doc.addEventListener('mouseleave', onDocLeave);
+        window.addEventListener('blur', onDocLeave);
+        window.addEventListener('keydown', onKeyDown, true);
+        window.addEventListener('resize', onResize, { passive: true });
+        narrowScreenMedia.addEventListener('change', onResize);
+
+        onCleanup(() => {
+            window.removeEventListener('pointermove', onPointerMove);
+            doc.removeEventListener('pointerdown', onOutsidePointerDown, true);
+            doc.removeEventListener('mouseleave', onDocLeave);
+            window.removeEventListener('blur', onDocLeave);
+            window.removeEventListener('keydown', onKeyDown, true);
+            window.removeEventListener('resize', onResize);
+            narrowScreenMedia.removeEventListener('change', onResize);
+        });
+
+        // 5.5 零 :has() 识别各抽屉工具栏纯图标按钮并轻量化为幽灵图标（卸载时无痕清除）
+        const isDangerIconButton = (btn) =>
+            btn.classList.contains('red_button') ||
+            btn.classList.contains('redWarningBG') ||
+            btn.classList.contains('fa-trash') ||
+            btn.classList.contains('fa-trash-can') ||
+            Boolean(btn.querySelector('.fa-trash, .fa-trash-can'));
+
+        const tagGhostIconButtons = (scope = doc) => {
+            if (!active || !scope) return;
+            const buttons = scope.classList?.contains('drawer-content')
+                ? scope.querySelectorAll('.menu_button')
+                : scope.querySelectorAll('.drawer-content .menu_button');
+            for (const btn of buttons) {
+                if (btn.classList.contains('virgo-ghost-icon-btn')) continue;
+                if (btn.classList.contains('mes_edit_done') || btn.classList.contains('mes_edit_cancel')) continue;
+                if ((btn.textContent || '').trim().length > 0) continue;
+                const hasIcon =
+                    btn.matches('.fa-solid, .fa-regular, .fa-brands, .fas, .far, .fab') ||
+                    Boolean(btn.querySelector('i, svg, .fa-solid, .fa-regular, .fa-brands'));
+                if (!hasIcon) continue;
+                btn.classList.add('virgo-ghost-icon-btn');
+                if (isDangerIconButton(btn)) btn.classList.add('virgo-ghost-icon-danger');
+            }
+        };
+
+        let ghostTagRaf = 0;
+        const pendingGhostScopes = new Set();
+        const scheduleTagGhostButtons = (scope) => {
+            if (!active || !scope) return;
+            pendingGhostScopes.add(scope);
+            if (ghostTagRaf) return;
+            ghostTagRaf = window.requestAnimationFrame(() => {
+                ghostTagRaf = 0;
+                if (!active) {
+                    pendingGhostScopes.clear();
+                    return;
+                }
+                const scopes = Array.from(pendingGhostScopes);
+                pendingGhostScopes.clear();
+                for (const s of scopes) {
+                    if (s === doc || s.isConnected) tagGhostIconButtons(s);
+                }
+            });
+        };
+
+        onCleanup(() => {
+            if (ghostTagRaf) {
+                window.cancelAnimationFrame(ghostTagRaf);
+                ghostTagRaf = 0;
+            }
+            pendingGhostScopes.clear();
+            doc.querySelectorAll('.virgo-ghost-icon-btn').forEach((el) =>
+                el.classList.remove('virgo-ghost-icon-btn', 'virgo-ghost-icon-danger')
+            );
+        });
+
+        const syncDrawerLock = () => {
+            if (!active) return;
+            const { hasBlocking, hasCenter } = inspectDrawers();
+            syncCenterDrawerAttr(hasCenter);
+            if (hasBlocking || hasCenter) {
+                const holder = doc.getElementById('top-settings-holder');
+                holder?.querySelectorAll('.drawer-content.openDrawer').forEach((d) => scheduleTagGhostButtons(d));
+            }
+            if (pinned || hasBlocking) {
+                revealBar();
+            } else if (barOpen && !isPointInBarZone(lastPointerX, lastPointerY)) {
+                scheduleHideBar(300);
+            }
+        };
+
+        const setupHolderObservers = () => {
+            const holder = doc.getElementById('top-settings-holder');
+            if (!holder) return false;
+
+            mountToTopBar();
+            tagGhostIconButtons(holder);
+            const drawerObserver = new MutationObserver((mutations) => {
+                let topbarLayoutChanged = false;
+                let drawerStateChanged = false;
+                for (const m of mutations) {
+                    const target = m.target;
+                    if (!(target instanceof Element)) continue;
+                    if (m.type === 'childList') {
+                        if (target === holder) {
+                            const onlyUtilsMove = [...m.addedNodes, ...m.removedNodes].every((n) => n === utilsWrap);
+                            if (!onlyUtilsMove) {
+                                topbarLayoutChanged = true;
+                                scheduleTagGhostButtons(holder);
+                            }
+                            continue;
+                        }
+                        if (target.parentElement === holder) {
+                            topbarLayoutChanged = true;
+                        }
+                        if (m.addedNodes.length > 0) {
+                            const drawerContent = target.closest('.drawer-content');
+                            if (drawerContent) {
+                                for (const n of m.addedNodes) {
+                                    if (n instanceof Element) {
+                                        scheduleTagGhostButtons(drawerContent);
+                                        break;
+                                    }
+                                }
+                            }
+                        }
+                    } else if (m.type === 'attributes') {
+                        if (target.classList.contains('drawer-content')) {
+                            drawerStateChanged = true;
+                        } else if (target.parentElement === holder || target.classList.contains('drawer-toggle')) {
+                            topbarLayoutChanged = true;
+                        }
+                    }
+                }
+                if (topbarLayoutChanged) {
+                    mountToTopBar();
+                    scheduleDockWidth();
+                }
+                if (drawerStateChanged) syncDrawerLock();
+            });
+
+            drawerObserver.observe(holder, {
+                childList: true,
+                subtree: true,
+                attributes: true,
+                attributeFilter: ['class', 'style', 'hidden']
+            });
+
+            const resizeObserver = new ResizeObserver(() => scheduleDockWidth());
+            resizeObserver.observe(holder);
+
+            onCleanup(() => {
+                drawerObserver.disconnect();
+                resizeObserver.disconnect();
+            });
+            return true;
+        };
+
+        if (!setupHolderObservers()) {
+            const bodyObs = new MutationObserver(() => {
+                if (setupHolderObservers()) bodyObs.disconnect();
+            });
+            bodyObs.observe(doc.body, { childList: true, subtree: true });
+            onCleanup(() => bodyObs.disconnect());
+        }
+
+        let pinSyncTimer = 0;
+        const onPinCheckboxChange = (e) => {
+            const id = e.target?.id;
+            if (id === 'lm_button_panel_pin' || id === 'rm_button_panel_pin' || id === 'WI_panel_pin') {
+                if (pinSyncTimer) window.clearTimeout(pinSyncTimer);
+                pinSyncTimer = window.setTimeout(() => {
+                    pinSyncTimer = 0;
+                    if (active) syncDrawerLock();
+                }, 60);
+            }
+        };
+        doc.addEventListener('change', onPinCheckboxChange, true);
+        onCleanup(() => {
+            if (pinSyncTimer) {
+                window.clearTimeout(pinSyncTimer);
+                pinSyncTimer = 0;
+            }
+            doc.removeEventListener('change', onPinCheckboxChange, true);
+        });
+
+        // 6. 轻量同步“展开更多消息按钮 / 编辑态”，避免使用高开销的 .mes:has()
+        const MES_ACTION_TRIGGER_SEL =
+            '.extraMesButtonsHint, .mes_edit, .mes_edit_done, .mes_edit_cancel, .mes_reasoning_edit, .mes_reasoning_edit_done, .mes_reasoning_edit_cancel';
+        const MES_ACTION_OPEN_SEL = '.extraMesButtons.visible, .edit_textarea, .reasoning_edit_textarea';
+        let mesActionsRaf = 0;
+        let mesActionsTimer = 0;
+
+        const syncMesActionsState = (focusMes = null) => {
+            if (!active) return;
+            doc.querySelectorAll('.mes.virgo-mes-actions-open').forEach((el) => {
+                if (!el.isConnected || !el.querySelector(MES_ACTION_OPEN_SEL)) {
+                    el.classList.remove('virgo-mes-actions-open');
+                }
+            });
+            if (focusMes && focusMes.isConnected) {
+                const keepOpen = Boolean(focusMes.querySelector(MES_ACTION_OPEN_SEL));
+                focusMes.classList.toggle('virgo-mes-actions-open', keepOpen);
+            }
+        };
+
+        const scheduleMesActionsSync = (focusMes = null) => {
+            if (mesActionsRaf) window.cancelAnimationFrame(mesActionsRaf);
+            mesActionsRaf = window.requestAnimationFrame(() => {
+                mesActionsRaf = 0;
+                syncMesActionsState(focusMes);
+            });
+            if (mesActionsTimer) window.clearTimeout(mesActionsTimer);
+            mesActionsTimer = window.setTimeout(() => {
+                mesActionsTimer = 0;
+                syncMesActionsState(focusMes);
+            }, 260);
+        };
+
+        const onChatClick = (e) => {
+            const target = e.target;
+            if (!(target instanceof Element)) return;
+            const hint = target.closest(MES_ACTION_TRIGGER_SEL);
+            const hasOpenMes = Boolean(doc.querySelector('.mes.virgo-mes-actions-open'));
+            if (!hint && !hasOpenMes) return;
+            const mes = hint ? hint.closest('.mes') : null;
+            scheduleMesActionsSync(mes);
+        };
+        const onChatEscape = (e) => {
+            if (e.key !== 'Escape') return;
+            if (!doc.querySelector('.mes.virgo-mes-actions-open')) return;
+            scheduleMesActionsSync(null);
+        };
+        doc.addEventListener('click', onChatClick, true);
+        doc.addEventListener('keydown', onChatEscape, true);
+        onCleanup(() => {
+            if (mesActionsRaf) {
+                window.cancelAnimationFrame(mesActionsRaf);
+                mesActionsRaf = 0;
+            }
+            if (mesActionsTimer) {
+                window.clearTimeout(mesActionsTimer);
+                mesActionsTimer = 0;
+            }
+            doc.removeEventListener('click', onChatClick, true);
+            doc.removeEventListener('keydown', onChatEscape, true);
+            doc.querySelectorAll('.mes.virgo-mes-actions-open').forEach((el) =>
+                el.classList.remove('virgo-mes-actions-open')
+            );
+        });
+
+        // 7. 监听系统深浅色切换
+        const onSystemSchemeChange = () => {
+            if (SCHEMES[schemeIndex].mode === 'system') syncThemeColorMeta();
+        };
+        systemLightMedia.addEventListener('change', onSystemSchemeChange);
+        onCleanup(() => systemLightMedia.removeEventListener('change', onSystemSchemeChange));
+
+        // 8. 保护角色卡自绘透明 iframe（CSS 默认 color-scheme: normal 防首帧白闪与 sandbox 失效，仅对显式声明深浅色的同源 iframe 放行）
+        const iframeSelector = '#chat .mes iframe';
+        const markIframe = (iframe) => {
+            try {
+                const childDoc = iframe.contentDocument;
+                if (!childDoc?.documentElement) {
+                    iframe.removeAttribute('data-virgo-scheme-declared');
+                    return;
+                }
+                const meta = childDoc.querySelector('meta[name="color-scheme" i]')?.content || '';
+                const computedScheme =
+                    childDoc.defaultView?.getComputedStyle(childDoc.documentElement)?.colorScheme || 'normal';
+                const hasDeclared =
+                    /(?:^|\s)(?:light|dark)(?:\s|$)/i.test(meta) ||
+                    (computedScheme !== 'normal' && computedScheme !== '');
+                iframe.toggleAttribute('data-virgo-scheme-declared', hasDeclared);
+            } catch {
+                iframe.removeAttribute('data-virgo-scheme-declared');
+            }
+        };
+        const onIframeLoad = (e) => {
+            if (e.target instanceof Element && e.target.tagName === 'IFRAME' && e.target.matches(iframeSelector)) {
+                markIframe(e.target);
+            }
+        };
+        doc.addEventListener('load', onIframeLoad, true);
+        doc.querySelectorAll(iframeSelector).forEach(markIframe);
+        onCleanup(() => {
+            doc.removeEventListener('load', onIframeLoad, true);
+            doc.querySelectorAll('iframe[data-virgo-scheme-declared]').forEach((el) =>
+                el.removeAttribute('data-virgo-scheme-declared')
+            );
+        });
+
+        // 9. 初始化完成，激活所有样式与隐藏态
+        applyScheme(false);
+        syncPinUI(false);
+        const initialDrawers = inspectDrawers();
+        syncCenterDrawerAttr(initialDrawers.hasCenter);
+        root.setAttribute('data-virgo-ready', '1');
+        if (pinned || initialDrawers.hasBlocking) setBarState(true);
+        else setBarState(false);
+
+        onCleanup(() => {
+            root.removeAttribute('data-virgo-ready');
+            root.removeAttribute('data-virgo-bar');
+            root.removeAttribute('data-virgo-pinned');
+            root.removeAttribute('data-virgo-center-drawer');
+        });
+
+        return {
+            destroy,
+            getState: () => ({
+                scheme: SCHEMES[schemeIndex].mode,
+                pinned,
+                barOpen,
+                dockWidth: currentDockWidth
+            }),
+            refresh: () => {
+                syncThemeColorMeta();
+                scheduleDockWidth();
+                tagGhostIconButtons();
+                syncDrawerLock();
+            }
+        };
+    } catch (err) {
+        destroy();
+        throw err;
+    }
+}
