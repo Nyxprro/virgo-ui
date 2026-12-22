@@ -312,7 +312,7 @@ export function createWelcomeManager() {
         const ensureCardActionToggles = () => {
             if (!active) return;
             for (const card of getCards()) {
-                if (!card.querySelector(':scope > .chatActions')) continue;
+                if (!card.querySelector('.chatActions')) continue;
                 if (card.querySelector(':scope > .virgo-card-more-btn')) continue;
                 const moreBtn = doc.createElement('div');
                 moreBtn.className = 'virgo-card-more-btn interactable';
