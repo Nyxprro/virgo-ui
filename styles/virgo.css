@@ -295,9 +295,15 @@ html[data-virgo-active="1"][data-virgo-scheme="light"] {
     var(--v-glass-shadow), var(--v-liquid-rim);
   --v-composer-icon: #7d8797;
   --v-composer-icon-hover-bg: var(--v-surface-hover);
-  --v-pill-bg: rgba(255, 255, 255, 0.84);
-  --v-pill-hover-bg: #ffffff;
-  --v-pill-sheen: var(--v-liquid-sheen);
+  --v-pill-bg: rgba(255, 255, 255, 0.64);
+  --v-pill-hover-bg: rgba(255, 255, 255, 0.88);
+  --v-pill-sheen: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.28) 0%,
+    rgba(255, 255, 255, 0.04) 48%,
+    rgba(205, 224, 250, 0.05) 78%,
+    rgba(255, 255, 255, 0.16) 100%
+  );
   --v-pill-border: var(--v-liquid-border);
   --v-pill-hover-border: var(--v-border-strong);
   --v-pill-rim: var(--v-liquid-pill-rim);
@@ -471,9 +477,15 @@ html[data-virgo-active="1"][data-virgo-scheme="light"] {
       var(--v-glass-shadow), var(--v-liquid-rim);
     --v-composer-icon: #7d8797;
     --v-composer-icon-hover-bg: var(--v-surface-hover);
-    --v-pill-bg: rgba(255, 255, 255, 0.84);
-    --v-pill-hover-bg: #ffffff;
-    --v-pill-sheen: var(--v-liquid-sheen);
+    --v-pill-bg: rgba(255, 255, 255, 0.64);
+    --v-pill-hover-bg: rgba(255, 255, 255, 0.88);
+    --v-pill-sheen: linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.28) 0%,
+      rgba(255, 255, 255, 0.04) 48%,
+      rgba(205, 224, 250, 0.05) 78%,
+      rgba(255, 255, 255, 0.16) 100%
+    );
     --v-pill-border: var(--v-liquid-border);
     --v-pill-hover-border: var(--v-border-strong);
     --v-pill-rim: var(--v-liquid-pill-rim);
@@ -1594,6 +1606,7 @@ html[data-virgo-active="1"]:not([data-virgo-ext-dock="open"]):not([data-virgo-we
 html[data-virgo-active="1"]:is([data-virgo-ext-dock="open"], [data-virgo-welcome-dock="open"]) #send_form > #qr--bar.virgo-ext-tray-item:not(.displayNone):not([hidden]):not(.hidden):not(.qrq-hidden-by-plugin),
 html[data-virgo-active="1"]:is([data-virgo-ext-dock="open"], [data-virgo-welcome-dock="open"]) #send_form > #qr--bar.virgo-ext-tray-item:not(.displayNone):not([hidden]):not(.hidden):not(.qrq-hidden-by-plugin) > .qr--buttons:not(.displayNone):not([hidden]):not(.hidden):not(.qrq-hidden-by-plugin) {
   display: contents;
+  opacity: 1 !important;
 }
 
 /* 恢复 #qr--bar 内第三方非 .qr--button 自定义控件/浮层（如收纳分组钮、独立快捷栏）的可点击性，防止继承 #send_form 的 pointer-events: none */
@@ -7347,6 +7360,7 @@ html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomePanel .recentChatLis
     padding: 0 !important;
     margin: 0 6px 8px 0 !important;
     overflow: visible !important;
+    opacity: 1 !important;
     pointer-events: auto !important;
   }
 
