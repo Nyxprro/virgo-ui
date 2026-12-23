@@ -864,6 +864,273 @@ export function createVirgoRuntime({ onBackdropChange } = {}) {
             );
         });
 
+        // 8.5 “其他开场”弹窗触控滚动与拖拽隔离修复（零流式开销：仅监听 document.body 直接子节点的弹窗挂载/卸载）
+        const enhancedGreetingLists = new Map();
+
+        const isLiveGreetingList = (el) =>
+            el instanceof HTMLElement &&
+            el.classList.contains('alternate_greetings_list') &&
+            Boolean(el.closest('.popup')) &&
+            !el.closest('.template_element, #alternate_greetings_template');
+
+        const ensureGreetingHandle = (item) => {
+            if (!(item instanceof HTMLElement) || !item.classList.contains('alternate_greeting')) return;
+            const actions = item.querySelector('.alternate_greeting_actions');
+            if (!actions || actions.querySelector(':scope > .virgo-greeting-handle')) return;
+            const handle = doc.createElement('span');
+            handle.className = 'virgo-greeting-handle interactable';
+            handle.setAttribute('role', 'button');
+            handle.tabIndex = 0;
+            handle.title = '按住此处拖拽排序';
+            handle.setAttribute('aria-label', '按住此处拖拽排序');
+            const gripIcon = doc.createElement('i');
+            gripIcon.className = 'fa-solid fa-grip-vertical';
+            gripIcon.setAttribute('aria-hidden', 'true');
+            const gripLabel = doc.createElement('span');
+            gripLabel.className = 'virgo-greeting-handle-label';
+            gripLabel.textContent = '排序';
+            handle.append(gripIcon, gripLabel);
+            actions.prepend(handle);
+        };
+
+        const teardownGreetingList = (list) => {
+            const state = enhancedGreetingLists.get(list);
+            if (!state) return;
+            enhancedGreetingLists.delete(list);
+            if (state.retryRaf) {
+                window.cancelAnimationFrame(state.retryRaf);
+                state.retryRaf = 0;
+            }
+            state.listObserver?.disconnect();
+            list.removeEventListener('touchstart', state.onTouchStart);
+            list.removeEventListener('touchmove', state.onTouchMove);
+            list.removeEventListener('touchend', state.onTouchEnd);
+            list.removeEventListener('touchcancel', state.onTouchEnd);
+            list.removeEventListener('click', state.onClickCapture, true);
+            list.removeEventListener('toggle', state.syncToggleAllBtn, true);
+            state.toggleAllBtn?.remove();
+            if (state.popup) state.popup.classList.remove('virgo-alt-greetings-popup');
+            if (list.isConnected) {
+                list.querySelectorAll('.virgo-greeting-handle').forEach((el) => el.remove());
+                if (state.handleApplied) {
+                    try {
+                        const $ = window.jQuery;
+                        if (typeof $ === 'function') {
+                            const $list = $(list);
+                            if ($list.data('ui-sortable') || $list.data('uiSortable') || $list.hasClass('ui-sortable')) {
+                                $list.sortable('option', 'handle', state.origHandle ?? false);
+                            }
+                        }
+                    } catch {}
+                }
+            }
+        };
+
+        const enhanceGreetingList = (list) => {
+            if (!active || !isLiveGreetingList(list) || enhancedGreetingLists.has(list)) return;
+            const popup = list.closest('.popup');
+            if (!popup) return;
+            popup.classList.add('virgo-alt-greetings-popup');
+
+            const container = list.closest('.alternate_grettings');
+            const titleRow = container?.querySelector(':scope > .title_restorable') || null;
+            const addBtn = titleRow?.querySelector('.add_alternate_greeting') || null;
+
+            let toggleAllBtn = null;
+            if (titleRow && !titleRow.querySelector('.virgo-greetings-toggle-all')) {
+                toggleAllBtn = doc.createElement('button');
+                toggleAllBtn.type = 'button';
+                toggleAllBtn.className = 'menu_button menu_button_icon virgo-greetings-toggle-all';
+                toggleAllBtn.hidden = true;
+                const toggleIcon = doc.createElement('i');
+                toggleIcon.className = 'fa-solid fa-angles-up';
+                toggleIcon.setAttribute('aria-hidden', 'true');
+                const toggleLabel = doc.createElement('span');
+                toggleLabel.textContent = '全部折叠';
+                toggleAllBtn.append(toggleIcon, toggleLabel);
+                if (addBtn) titleRow.insertBefore(toggleAllBtn, addBtn);
+                else titleRow.appendChild(toggleAllBtn);
+            }
+
+            const syncToggleAllBtn = () => {
+                if (!toggleAllBtn) return;
+                const detailsList = list.querySelectorAll('.alternate_greeting > details');
+                toggleAllBtn.hidden = detailsList.length < 2;
+                if (detailsList.length < 2) return;
+                const anyOpen = Array.from(detailsList).some((d) => d.open);
+                const icon = toggleAllBtn.querySelector('i');
+                const label = toggleAllBtn.querySelector('span');
+                if (icon) icon.className = anyOpen ? 'fa-solid fa-angles-up' : 'fa-solid fa-angles-down';
+                if (label) label.textContent = anyOpen ? '全部折叠' : '全部展开';
+                toggleAllBtn.title = anyOpen ? '折叠全部开场白以便浏览或拖拽排序' : '展开全部开场白';
+                toggleAllBtn.setAttribute('aria-label', toggleAllBtn.title);
+            };
+
+            if (toggleAllBtn) {
+                toggleAllBtn.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const detailsList = list.querySelectorAll('.alternate_greeting > details');
+                    const anyOpen = Array.from(detailsList).some((d) => d.open);
+                    detailsList.forEach((d) => {
+                        d.open = !anyOpen;
+                    });
+                    syncToggleAllBtn();
+                });
+            }
+
+            // 垂直滑动防误触守卫（双保险：在限制 sortable handle 基础上，再拦截滑动刚结束时浏览器偶发派发给 <summary> 的残留 click）
+            let touchTracking = false;
+            let touchStartX = 0;
+            let touchStartY = 0;
+            let touchMoved = false;
+            let suppressSummaryClickUntil = 0;
+
+            const onTouchStart = (e) => {
+                if (!e.touches || e.touches.length !== 1) {
+                    touchTracking = false;
+                    return;
+                }
+                const target = e.target;
+                if (target instanceof Element && target.closest('.virgo-greeting-handle')) {
+                    touchTracking = false;
+                    return;
+                }
+                touchTracking = true;
+                touchMoved = false;
+                touchStartX = e.touches[0].clientX;
+                touchStartY = e.touches[0].clientY;
+            };
+
+            const onTouchMove = (e) => {
+                if (!touchTracking || touchMoved || !e.touches || e.touches.length !== 1) return;
+                const dx = Math.abs(e.touches[0].clientX - touchStartX);
+                const dy = Math.abs(e.touches[0].clientY - touchStartY);
+                if (dy > 8 || dx > 8) {
+                    touchMoved = true;
+                }
+            };
+
+            const onTouchEnd = () => {
+                if (touchTracking && touchMoved) {
+                    suppressSummaryClickUntil = performance.now() + 450;
+                }
+                touchTracking = false;
+                touchMoved = false;
+            };
+
+            const onClickCapture = (e) => {
+                if (suppressSummaryClickUntil <= 0) return;
+                if (performance.now() < suppressSummaryClickUntil) {
+                    const target = e.target;
+                    if (target instanceof Element && target.closest('summary')) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        suppressSummaryClickUntil = 0;
+                    }
+                } else {
+                    suppressSummaryClickUntil = 0;
+                }
+            };
+
+            list.addEventListener('touchstart', onTouchStart, { passive: true });
+            list.addEventListener('touchmove', onTouchMove, { passive: true });
+            list.addEventListener('touchend', onTouchEnd, { passive: true });
+            list.addEventListener('touchcancel', onTouchEnd, { passive: true });
+            list.addEventListener('click', onClickCapture, true);
+            list.addEventListener('toggle', syncToggleAllBtn, true);
+
+            const state = {
+                popup,
+                toggleAllBtn,
+                syncToggleAllBtn,
+                onTouchStart,
+                onTouchMove,
+                onTouchEnd,
+                onClickCapture,
+                listObserver: null,
+                handleApplied: false,
+                origHandle: false,
+                retryRaf: 0
+            };
+            enhancedGreetingLists.set(list, state);
+
+            const applySortableHandle = (retriesLeft = 2) => {
+                if (!active || !list.isConnected || !enhancedGreetingLists.has(list)) return;
+                try {
+                    const $ = window.jQuery;
+                    if (typeof $ === 'function') {
+                        const $list = $(list);
+                        if ($list.data('ui-sortable') || $list.data('uiSortable') || $list.hasClass('ui-sortable')) {
+                            if (!state.handleApplied) {
+                                state.origHandle = $list.sortable('option', 'handle');
+                            }
+                            $list.sortable('option', 'handle', '.virgo-greeting-handle');
+                            state.handleApplied = true;
+                            return;
+                        }
+                    }
+                } catch {}
+                if (retriesLeft > 0) {
+                    state.retryRaf = window.requestAnimationFrame(() => {
+                        state.retryRaf = 0;
+                        applySortableHandle(retriesLeft - 1);
+                    });
+                }
+            };
+
+            const syncItems = () => {
+                for (const child of list.children) {
+                    ensureGreetingHandle(child);
+                }
+                syncToggleAllBtn();
+            };
+
+            syncItems();
+            applySortableHandle(2);
+
+            const listObserver = new MutationObserver(() => {
+                if (!active) return;
+                syncItems();
+                if (!state.handleApplied) applySortableHandle(0);
+            });
+            listObserver.observe(list, { childList: true });
+            state.listObserver = listObserver;
+        };
+
+        const scanGreetingPopupsInNode = (node) => {
+            if (!(node instanceof Element)) return;
+            if (isLiveGreetingList(node)) {
+                enhanceGreetingList(node);
+                return;
+            }
+            if (!node.classList.contains('popup') && node.tagName !== 'DIALOG') return;
+            node.querySelectorAll('.alternate_greetings_list').forEach(enhanceGreetingList);
+        };
+
+        doc.querySelectorAll('.popup .alternate_greetings_list').forEach(enhanceGreetingList);
+
+        const popupBodyObserver = new MutationObserver((mutations) => {
+            if (!active) return;
+            for (const m of mutations) {
+                for (const added of m.addedNodes) {
+                    scanGreetingPopupsInNode(added);
+                }
+                if (m.removedNodes.length > 0 && enhancedGreetingLists.size > 0) {
+                    for (const list of Array.from(enhancedGreetingLists.keys())) {
+                        if (!list.isConnected) teardownGreetingList(list);
+                    }
+                }
+            }
+        });
+        popupBodyObserver.observe(doc.body, { childList: true });
+        onCleanup(() => {
+            popupBodyObserver.disconnect();
+            for (const list of Array.from(enhancedGreetingLists.keys())) {
+                teardownGreetingList(list);
+            }
+        });
+
         // 9. 初始化完成，激活所有样式与隐藏态
         applyScheme(false);
         syncPinUI(false);

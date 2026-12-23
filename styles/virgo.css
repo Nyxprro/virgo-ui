@@ -6395,6 +6395,287 @@ html[data-virgo-active="1"] body #toast-container > .toast-success { border-inli
 html[data-virgo-active="1"] body #toast-container > .toast-warning { border-inline-start: 3px solid var(--v-warning) !important; }
 html[data-virgo-active="1"] body #toast-container > .toast-error { border-inline-start: 3px solid var(--v-danger) !important; }
 
+/* 8.19 “其他开场”弹窗（Alternate Greetings）：单滚动容器 + 专属拖拽手柄 + 卡片秩序化 */
+html[data-virgo-active="1"] .popup.virgo-alt-greetings-popup .popup-body {
+  min-height: 0 !important;
+}
+
+html[data-virgo-active="1"] .popup.virgo-alt-greetings-popup .popup-content {
+  display: flex !important;
+  flex-direction: column !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+  text-align: left !important;
+}
+
+html[data-virgo-active="1"] .popup .alternate_grettings {
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 1 1 auto !important;
+  height: 100% !important;
+  max-height: 100% !important;
+  min-height: 0 !important;
+  gap: 0 !important;
+  overflow: hidden !important;
+  touch-action: pan-y !important;
+}
+
+html[data-virgo-active="1"] .popup .alternate_grettings > :is(.title_restorable, .alternate_greetings_description, hr, .alternate_grettings_hint) {
+  flex: 0 0 auto !important;
+}
+
+html[data-virgo-active="1"] .popup .alternate_grettings > .title_restorable {
+  display: flex !important;
+  align-items: center !important;
+  flex-wrap: wrap !important;
+  gap: 8px !important;
+  margin-bottom: 6px !important;
+}
+
+html[data-virgo-active="1"] .popup.tt-tauritavern-panel-popup .alternate_grettings > .title_restorable {
+  padding-right: 34px !important;
+}
+
+html[data-virgo-active="1"] .popup .alternate_grettings > .title_restorable > h3 {
+  margin: 0 auto 0 0 !important;
+  font-size: 16.5px !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.02em;
+  color: var(--v-text-ui) !important;
+  text-align: left !important;
+}
+
+html[data-virgo-active="1"] .popup .alternate_grettings > .title_restorable .menu_button:not([hidden]) {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  min-height: 30px !important;
+  padding: 0 11px !important;
+  margin: 0 !important;
+  border-radius: 9px !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  white-space: nowrap !important;
+}
+
+html[data-virgo-active="1"] .popup .virgo-greetings-toggle-all:not([hidden]) {
+  background-color: transparent !important;
+  border: 1px solid var(--v-hairline) !important;
+  color: var(--v-text-muted) !important;
+  box-shadow: none !important;
+}
+
+html[data-virgo-active="1"] .popup .virgo-greetings-toggle-all:not([hidden]):hover {
+  background-color: var(--v-tint-hover) !important;
+  border-color: var(--v-edge-subtle) !important;
+  color: var(--v-text-ui) !important;
+}
+
+html[data-virgo-active="1"] .popup .alternate_greetings_description {
+  color: var(--v-text-muted) !important;
+  font-size: 12.5px !important;
+  line-height: 1.5 !important;
+  text-align: left !important;
+}
+
+html[data-virgo-active="1"] .popup .alternate_grettings > hr {
+  background: none !important;
+  border: none !important;
+  border-top: 1px solid var(--v-hairline) !important;
+  height: 1px !important;
+  width: 100% !important;
+  margin: 10px 0 !important;
+  opacity: 1 !important;
+}
+
+html[data-virgo-active="1"] .popup .alternate_grettings_hint {
+  padding: 20px 12px !important;
+  text-align: center !important;
+  color: var(--v-text-muted) !important;
+  font-weight: 500 !important;
+}
+
+html[data-virgo-active="1"] .popup .alternate_greetings_list {
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  gap: 10px !important;
+  padding: 2px 6px 10px 0 !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  overscroll-behavior-y: contain !important;
+  touch-action: pan-y !important;
+}
+
+html[data-virgo-active="1"] .popup .alternate_greeting {
+  flex: 0 0 auto !important;
+  background-color: var(--v-tint-subtle) !important;
+  border: 1px solid var(--v-hairline) !important;
+  border-radius: 12px !important;
+  padding: 10px 12px !important;
+  touch-action: pan-y !important;
+  transition: border-color 150ms ease, box-shadow 150ms ease !important;
+}
+
+html[data-virgo-active="1"] .popup .alternate_greeting.ui-sortable-helper {
+  background-color: var(--v-panel-solid) !important;
+  border-color: color-mix(in srgb, var(--v-accent) 48%, transparent) !important;
+  box-shadow: var(--v-glass-shadow) !important;
+  opacity: 0.96 !important;
+}
+
+html[data-virgo-active="1"] .popup .alternate_greetings_list > .ui-sortable-placeholder {
+  visibility: visible !important;
+  flex: 0 0 auto !important;
+  min-height: 54px !important;
+  border-radius: 12px !important;
+  border: 1.5px dashed color-mix(in srgb, var(--v-accent) 42%, transparent) !important;
+  background-color: var(--v-accent-soft) !important;
+}
+
+html[data-virgo-active="1"] .popup .alternate_greeting > details {
+  padding: 0 !important;
+  margin: 0 !important;
+  touch-action: pan-y !important;
+}
+
+html[data-virgo-active="1"] .popup .alternate_greeting > details > summary {
+  list-style-position: inside !important;
+  margin: 0 !important;
+  padding: 4px 2px !important;
+  min-height: 28px !important;
+  font-size: 13.5px !important;
+  line-height: 1.45 !important;
+  color: var(--v-text-ui) !important;
+  text-align: left !important;
+  cursor: pointer !important;
+  user-select: none !important;
+  -webkit-user-select: none !important;
+  touch-action: pan-y !important;
+}
+
+html[data-virgo-active="1"] .popup .alternate_greeting > details > summary strong {
+  font-weight: 600 !important;
+  color: var(--v-text-ui) !important;
+}
+
+html[data-virgo-active="1"] .popup .alternate_greeting textarea.alternate_greeting_text {
+  width: 100% !important;
+  margin: 8px 0 0 0 !important;
+  padding: 10px 12px !important;
+  border-radius: 10px !important;
+  line-height: 1.6 !important;
+  max-height: 44dvh !important;
+  resize: vertical !important;
+  overscroll-behavior-y: auto !important;
+  touch-action: pan-y !important;
+}
+
+html[data-virgo-active="1"] .popup .alternate_greeting_actions {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  flex-wrap: nowrap !important;
+  gap: 6px !important;
+  margin-top: 8px !important;
+  padding-top: 8px !important;
+  border-top: 1px solid var(--v-hairline) !important;
+  touch-action: pan-y !important;
+}
+
+html[data-virgo-active="1"] .popup .virgo-greeting-handle {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  margin-right: auto !important;
+  height: 30px !important;
+  min-height: 30px !important;
+  padding: 0 9px !important;
+  border-radius: 8px !important;
+  border: 1px solid transparent !important;
+  background-color: transparent !important;
+  color: var(--v-text-muted) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+  cursor: grab !important;
+  user-select: none !important;
+  -webkit-user-select: none !important;
+  touch-action: none !important;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease !important;
+}
+
+html[data-virgo-active="1"] .popup .virgo-greeting-handle:hover {
+  background-color: var(--v-tint-hover) !important;
+  color: var(--v-text-ui) !important;
+}
+
+html[data-virgo-active="1"] .popup .virgo-greeting-handle:active {
+  cursor: grabbing !important;
+  background-color: var(--v-accent-soft) !important;
+  border-color: color-mix(in srgb, var(--v-accent) 34%, transparent) !important;
+  color: var(--v-accent) !important;
+}
+
+html[data-virgo-active="1"] .popup .alternate_greeting_actions > .right_menu_button {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 30px !important;
+  height: 30px !important;
+  min-width: 30px !important;
+  min-height: 30px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 1px solid transparent !important;
+  border-radius: 8px !important;
+  background-color: transparent !important;
+  color: var(--v-text-muted) !important;
+  font-size: 13px !important;
+  filter: none !important;
+  cursor: pointer !important;
+  flex: 0 0 auto !important;
+  transition: background-color 140ms ease, color 140ms ease !important;
+}
+
+html[data-virgo-active="1"] .popup .alternate_greeting_actions > .right_menu_button:hover:not(:disabled) {
+  background-color: var(--v-tint-hover) !important;
+  color: var(--v-text-ui) !important;
+}
+
+html[data-virgo-active="1"] .popup .alternate_greeting_actions > .right_menu_button:disabled {
+  opacity: 0.32 !important;
+  pointer-events: none !important;
+}
+
+html[data-virgo-active="1"] .popup .alternate_greeting_actions > .delete_alternate_greeting {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  height: 30px !important;
+  min-height: 30px !important;
+  margin: 0 !important;
+  padding: 0 10px !important;
+  border-radius: 8px !important;
+  border: 1px solid transparent !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+  color: var(--v-text-muted) !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  white-space: nowrap !important;
+  flex: 0 0 auto !important;
+  transition: background-color 140ms ease, color 140ms ease !important;
+}
+
+html[data-virgo-active="1"] .popup .alternate_greeting_actions > .delete_alternate_greeting:hover {
+  background-color: var(--v-danger-bg) !important;
+  color: var(--v-danger) !important;
+}
+
 /* ==========================================================================
    9. 主页画廊重构（方案 B）：Apple TV 单排横向画廊 · 仅留角色名 · 零滚动条 · 无主页输入框
    ========================================================================== */
@@ -8076,6 +8357,66 @@ html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomePanel .recentChatLis
     height: 26px !important;
     min-width: 26px !important;
     min-height: 26px !important;
+  }
+
+  /* “其他开场”弹窗窄屏触控强化：大安全幅宽、舒适触控目标、textarea 限高防单卡霸屏 */
+  html[data-virgo-active="1"] .popup.virgo-alt-greetings-popup {
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  html[data-virgo-active="1"] .popup.virgo-alt-greetings-popup:not(.tt-tauritavern-panel-popup) {
+    width: calc(100vw - 16px) !important;
+    max-width: calc(100dvw - 16px) !important;
+    padding: 10px 10px 12px 10px !important;
+  }
+
+  html[data-virgo-active="1"] .popup.tt-tauritavern-panel-popup.virgo-alt-greetings-popup {
+    max-width: 100vw !important;
+    max-width: 100dvw !important;
+  }
+
+  html[data-virgo-active="1"] .popup.virgo-alt-greetings-popup:not(.tt-tauritavern-panel-popup) .popup-content {
+    padding: 0 2px !important;
+  }
+
+  html[data-virgo-active="1"] .popup.tt-tauritavern-panel-popup.virgo-alt-greetings-popup .popup-content {
+    padding: 12px 10px 8px 10px !important;
+  }
+
+  html[data-virgo-active="1"] .popup .alternate_greeting {
+    padding: 10px !important;
+  }
+
+  html[data-virgo-active="1"] .popup .alternate_greeting > details > summary {
+    min-height: 34px !important;
+    padding: 6px 2px !important;
+  }
+
+  html[data-virgo-active="1"] .popup .alternate_greeting textarea.alternate_greeting_text {
+    max-height: 36dvh !important;
+    font-size: max(16px, calc(var(--v-reading-size) * 0.94)) !important;
+  }
+
+  html[data-virgo-active="1"] .popup .virgo-greeting-handle {
+    height: 34px !important;
+    min-height: 34px !important;
+    padding: 0 10px !important;
+    font-size: 12.5px !important;
+  }
+
+  html[data-virgo-active="1"] .popup .alternate_greeting_actions > .right_menu_button {
+    width: 34px !important;
+    height: 34px !important;
+    min-width: 34px !important;
+    min-height: 34px !important;
+    font-size: 14px !important;
+  }
+
+  html[data-virgo-active="1"] .popup .alternate_greeting_actions > .delete_alternate_greeting {
+    height: 34px !important;
+    min-height: 34px !important;
+    padding: 0 10px !important;
   }
 }
 
