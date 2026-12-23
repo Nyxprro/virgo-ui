@@ -176,9 +176,19 @@ function optimizeRuleList(owner) {
         const rule = rules[i];
         const sel = rule.selectorText;
 
+        // 递归处理 @media / @supports / @layer 等无选择器分组规则
+        if (!sel) {
+            if (rule.cssRules?.length) {
+                optimizeRuleList(rule);
+            }
+            continue;
+        }
+
+        // 快路径：绝大多数普通样式规则不含 :has(，直接 O(1) 字符串跳过，零正则开销
+        if (!sel.includes(':has(')) continue;
+
         // 1) 中和酒馆原生（含标准版 ST 与 TauriTavern）#top-settings-holder:has(...) 单属性 z-index 规则
         if (
-            sel &&
             sel.includes(SUBJECT_MARKER) &&
             rule.style?.length === 1 &&
             rule.style.getPropertyValue('z-index')
@@ -192,7 +202,7 @@ function optimizeRuleList(owner) {
         }
 
         // 2) 将第三方扩展的简单全局 `body:has(.ClassName)` 原子改写为零开销属性选择器
-        if (sel && !rule.cssRules?.length) {
+        if (!rule.cssRules?.length) {
             const match = sel.match(SIMPLE_BODY_HAS_RE);
             if (match) {
                 const className = match[1];
@@ -216,11 +226,6 @@ function optimizeRuleList(owner) {
                 } catch {}
                 continue;
             }
-        }
-
-        // 递归处理 @media / @supports / @layer 等分组规则
-        if (rule.cssRules?.length && !sel) {
-            optimizeRuleList(rule);
         }
     }
 }

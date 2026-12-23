@@ -229,12 +229,15 @@ export function createWelcomeManager({ onBackdropChange } = {}) {
         };
 
         // 1) 解除 TauriTavern 在横向容器/初始 .hidden 卡片上的 loading="lazy" 阻塞；
-        // 2) 对 SillyTavern 低清 96×144 缩略图按视口近邻静默预加载并无闪切换至高清原图（404 时零损回退原缩略图）
+        // 2) 对 SillyTavern 低清 96×144 缩略图按视口近邻静默预加载并经 decode() 异步解码后再无闪切换至高清原图（404 时零损回退原缩略图）
         const upgradePosterImg = (img) => {
             if (!active || !(img instanceof HTMLImageElement)) return;
             if (img.getAttribute('loading') === 'lazy' || img.loading === 'lazy') {
                 img.loading = 'eager';
                 img.removeAttribute('loading');
+            }
+            if (img.decoding !== 'async') {
+                img.decoding = 'async';
             }
             const rawSrc = img.getAttribute('src') || '';
             const hiResUrl = resolveHiResAvatarUrl(rawSrc);
@@ -244,12 +247,20 @@ export function createWelcomeManager({ onBackdropChange } = {}) {
             img.dataset.virgoOrigSrc = rawSrc;
             img.dataset.virgoHiRes = hiResUrl;
 
-            const preloader = new Image();
-            preloader.decoding = 'async';
-            preloader.onload = () => {
+            const applyLoaded = () => {
                 if (!active || !img.isConnected) return;
                 if (img.dataset.virgoHiRes !== hiResUrl) return;
                 img.src = hiResUrl;
+            };
+
+            const preloader = new Image();
+            preloader.decoding = 'async';
+            preloader.onload = () => {
+                if (typeof preloader.decode === 'function') {
+                    preloader.decode().then(applyLoaded, applyLoaded);
+                } else {
+                    applyLoaded();
+                }
             };
             preloader.onerror = () => {
                 if (img.dataset.virgoHiRes === hiResUrl) {
@@ -300,7 +311,10 @@ export function createWelcomeManager({ onBackdropChange } = {}) {
             });
         }
 
+        let hasOpenCardActions = false;
         const closeAllCardActions = () => {
+            if (!hasOpenCardActions) return;
+            hasOpenCardActions = false;
             for (const card of getCards()) {
                 if (card.classList.contains('virgo-actions-open')) {
                     card.classList.remove('virgo-actions-open');
@@ -329,6 +343,7 @@ export function createWelcomeManager({ onBackdropChange } = {}) {
                     if (willOpen) {
                         card.classList.add('virgo-actions-open');
                         moreBtn.setAttribute('aria-expanded', 'true');
+                        hasOpenCardActions = true;
                     }
                 };
                 moreBtn.addEventListener('click', toggleCardActions);
@@ -340,8 +355,12 @@ export function createWelcomeManager({ onBackdropChange } = {}) {
         };
 
         const onCardActionOutsideClick = (e) => {
+            if (!hasOpenCardActions) return;
             const openCard = recentWrap.querySelector('.recentChat.virgo-actions-open');
-            if (!openCard) return;
+            if (!openCard) {
+                hasOpenCardActions = false;
+                return;
+            }
             const target = e.target;
             if (!(target instanceof Element)) {
                 closeAllCardActions();

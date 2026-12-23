@@ -745,7 +745,6 @@ html[data-virgo-active="1"] body.no-blur #top-bar {
   border: 1px solid var(--v-liquid-border) !important;
   box-shadow: var(--v-glass-shadow), var(--v-liquid-rim) !important;
   z-index: 3005 !important;
-  will-change: transform, opacity;
   transition: transform 280ms var(--v-spring), opacity 200ms ease,
     width 180ms var(--v-spring) !important;
 }
@@ -800,7 +799,6 @@ html[data-virgo-active="1"] #virgo-bar-utils {
   align-items: center !important;
   justify-content: center !important;
   flex-shrink: 0;
-  will-change: transform, opacity;
   transition: transform 280ms var(--v-spring), opacity 200ms ease !important;
 }
 
@@ -813,7 +811,6 @@ html[data-virgo-active="1"] :where(#top-settings-holder > :not(.drawer, #virgo-b
   flex-shrink: 0;
   margin: 0;
   border-radius: 10px;
-  will-change: transform, opacity;
   transition: transform 280ms var(--v-spring), opacity 200ms ease !important;
 }
 
