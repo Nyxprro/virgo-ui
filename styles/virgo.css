@@ -904,6 +904,12 @@ html[data-virgo-active="1"] .virgo-dock-divider {
   pointer-events: none;
 }
 
+/* 移动端专属 ⋯ 快捷钮与浮泡：桌面端严格隐藏，零改动桌面顶栏布局 */
+html[data-virgo-active="1"] #virgo-more-btn,
+html[data-virgo-active="1"] #virgo-bar-popover {
+  display: none !important;
+}
+
 /* 礼貌兼容 TauriTavern 2.5.1+ iOS 27.1 原生玻璃抽屉栏模式（全宽度生效，避免与原生栏重叠或顶距虚高） */
 html[data-virgo-active="1"][data-tt-drawer-bar] {
   --v-dock-top: 0px !important;
@@ -911,7 +917,7 @@ html[data-virgo-active="1"][data-tt-drawer-bar] {
   --virgo-mob-dock-h: 0px !important;
 }
 
-html[data-virgo-active="1"][data-tt-drawer-bar] :is(#virgo-top-sensor, #top-bar, #top-settings-holder > .drawer > .drawer-toggle, #virgo-bar-utils) {
+html[data-virgo-active="1"][data-tt-drawer-bar] :is(#virgo-top-sensor, #top-bar, #top-settings-holder > .drawer > .drawer-toggle, #virgo-bar-utils, #virgo-bar-popover) {
   display: none !important;
 }
 
@@ -7164,7 +7170,7 @@ html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomePanel .recentChatLis
   /* 移动端毛玻璃性能降载 + 主页氛围微光改居中于海报背后（顶边与底边严格归零至 --v-canvas，与原生状态栏/手势条 0 色差无缝衔接） */
   html[data-virgo-active="1"] {
     --v-dock-top: max(8px, env(safe-area-inset-top, 8px));
-    --v-dock-height: 42px;
+    --v-dock-height: 46px;
     --v-glass-bg-panel: rgba(28, 29, 34, 0.94);
     --v-welcome-ambient: radial-gradient(
       ellipse 88% 36% at 50% 44%,
@@ -7211,21 +7217,21 @@ html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomePanel .recentChatLis
   html[data-virgo-active="1"] #top-bar,
   html[data-virgo-active="1"] body.no-blur #top-bar {
     height: var(--virgo-mob-dock-h, var(--v-dock-height)) !important;
-    max-width: calc(100vw - 16px) !important;
+    max-width: calc(100vw - 8px) !important;
     backdrop-filter: blur(16px) saturate(145%) !important;
     -webkit-backdrop-filter: blur(16px) saturate(145%) !important;
   }
 
   /* 严禁给 #top-settings-holder 施加 overflow-x: auto / overflow-y: hidden / -webkit-overflow-scrolling: touch：
      iOS WebKit（WKWebView / Safari）会把滚动容器提升为 clipsToBounds=YES 的原生 WKChildScrollView，
-     直接把内部所有 position: fixed 的 .drawer-content 裁死在 42px 高度内导致抽屉亮蓝标却弹不出来；
-     改为与桌面端同源的 height: 0; overflow: visible; 零裁切架构，图标数量多时由 JS 自动微调宽/换行并同步胶囊高度 */
+     直接把内部所有 position: fixed 的 .drawer-content 裁死在胶囊高度内导致抽屉亮蓝标却弹不出来；
+     采用与桌面端同源的 height: 0; overflow: visible; 零裁切架构，并将低频「配色/固定」折叠为右侧单枚 ⋯ 腾出大触控区 */
   html[data-virgo-active="1"] #top-settings-holder {
     top: var(--v-dock-top) !important;
-    width: var(--virgo-dock-width, calc(100vw - 16px)) !important;
-    max-width: calc(100vw - 16px) !important;
+    width: var(--virgo-dock-width, calc(100vw - 8px)) !important;
+    max-width: calc(100vw - 8px) !important;
     height: 0 !important;
-    padding: 0 8px !important;
+    padding: 0 6px !important;
     gap: 1px !important;
     flex-wrap: nowrap !important;
     justify-content: center !important;
@@ -7242,7 +7248,7 @@ html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomePanel .recentChatLis
   html[data-virgo-active="1"][data-virgo-bar-wrap="1"] #top-settings-holder {
     flex-wrap: wrap !important;
     row-gap: 2px !important;
-    padding: 4px 8px !important;
+    padding: 4px 6px !important;
   }
 
   html[data-virgo-active="1"] #top-settings-holder > .drawer {
@@ -7255,7 +7261,7 @@ html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomePanel .recentChatLis
   html[data-virgo-active="1"][data-virgo-bar-wrap="1"] #top-settings-holder > .drawer > .drawer-toggle,
   html[data-virgo-active="1"][data-virgo-bar-wrap="1"] #virgo-bar-utils,
   html[data-virgo-active="1"][data-virgo-bar-wrap="1"] #top-settings-holder > :where(:not(.drawer, #virgo-bar-utils, .drawer-content, style, script, link, template)) {
-    height: 36px !important;
+    height: 38px !important;
   }
 
   html[data-virgo-active="1"][data-virgo-bar="open"] #top-settings-holder > .drawer > .drawer-toggle,
@@ -7268,14 +7274,114 @@ html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomePanel .recentChatLis
 
   html[data-virgo-active="1"] #top-settings-holder .drawer-icon,
   html[data-virgo-active="1"] .virgo-dock-btn {
-    width: var(--virgo-mob-icon-w, 30px) !important;
-    height: 32px !important;
-    font-size: min(14px, calc(var(--virgo-mob-icon-w, 30px) * 0.48)) !important;
-    border-radius: 9px !important;
+    width: var(--virgo-mob-icon-w, 34px) !important;
+    height: 36px !important;
+    font-size: min(16px, calc(var(--virgo-mob-icon-w, 34px) * 0.46)) !important;
+    border-radius: 10px !important;
   }
 
-  html[data-virgo-active="1"] .virgo-dock-divider {
-    margin: 0 3px 0 2px;
+  html[data-virgo-active="1"][data-virgo-bar-wrap="1"] #top-settings-holder .drawer-icon,
+  html[data-virgo-active="1"][data-virgo-bar-wrap="1"] .virgo-dock-btn {
+    height: 34px !important;
+  }
+
+  /* 方案 A：移动端将低频的「配色 + 固定 + 分割线」折叠为单枚 ⋯ 快捷钮，轻点弹出大触控毛玻璃小菜单 */
+  html[data-virgo-active="1"] #virgo-bar-utils {
+    padding-left: 0 !important;
+    gap: 0 !important;
+  }
+
+  html[data-virgo-active="1"] #virgo-bar-utils > :is(.virgo-dock-divider, #virgo-scheme-btn, #virgo-pin-btn) {
+    display: none !important;
+  }
+
+  html[data-virgo-active="1"] #virgo-more-btn {
+    display: inline-flex !important;
+  }
+
+  html[data-virgo-active="1"] #virgo-more-btn[aria-expanded="true"] {
+    color: var(--v-accent) !important;
+    background-color: var(--v-accent-soft) !important;
+  }
+
+  html[data-virgo-active="1"] #virgo-bar-popover[hidden] {
+    display: none !important;
+  }
+
+  html[data-virgo-active="1"] #virgo-bar-popover:not([hidden]) {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 3px !important;
+    position: fixed !important;
+    top: calc(var(--v-dock-top) + var(--virgo-mob-dock-h, var(--v-dock-height)) + 8px) !important;
+    right: 8px !important;
+    min-width: 204px !important;
+    max-width: calc(100vw - 16px) !important;
+    padding: 6px !important;
+    border-radius: 15px !important;
+    z-index: 4008 !important;
+    background-color: var(--v-glass-bg-panel) !important;
+    background-image: var(--v-panel-sheen) !important;
+    backdrop-filter: blur(16px) saturate(145%) !important;
+    -webkit-backdrop-filter: blur(16px) saturate(145%) !important;
+    border: 1px solid var(--v-panel-border) !important;
+    box-shadow: var(--v-panel-shadow), var(--v-panel-highlight) !important;
+    color: var(--v-text-ui) !important;
+    box-sizing: border-box !important;
+    pointer-events: auto !important;
+    animation: virgo-drawer-enter 160ms var(--v-spring);
+  }
+
+  html[data-virgo-active="1"] #virgo-bar-popover .virgo-pop-item {
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+    min-height: 42px !important;
+    padding: 0 12px !important;
+    border-radius: 10px !important;
+    color: var(--v-text-ui) !important;
+    font-size: 14px !important;
+    font-weight: 500 !important;
+    cursor: pointer !important;
+    user-select: none;
+    -webkit-user-select: none;
+    transition: background-color 140ms ease, color 140ms ease !important;
+  }
+
+  html[data-virgo-active="1"] #virgo-bar-popover .virgo-pop-item:active {
+    background-color: var(--v-tint-active) !important;
+  }
+
+  html[data-virgo-active="1"] #virgo-bar-popover .virgo-pop-item > i {
+    width: 18px !important;
+    text-align: center !important;
+    font-size: 15px !important;
+    color: var(--v-text-muted) !important;
+    flex-shrink: 0;
+  }
+
+  html[data-virgo-active="1"] #virgo-bar-popover .virgo-pop-item[aria-pressed="true"] > i {
+    color: var(--v-accent) !important;
+  }
+
+  html[data-virgo-active="1"] #virgo-bar-popover .virgo-pop-label {
+    flex: 1 1 auto !important;
+    white-space: nowrap;
+  }
+
+  html[data-virgo-active="1"] #virgo-bar-popover .virgo-pop-badge {
+    flex: 0 0 auto !important;
+    font-size: 12px !important;
+    font-weight: 500 !important;
+    padding: 3px 8px !important;
+    border-radius: 999px !important;
+    background-color: var(--v-tint-control) !important;
+    color: var(--v-text-muted) !important;
+  }
+
+  html[data-virgo-active="1"] #virgo-bar-popover .virgo-pop-badge[data-active="1"] {
+    background-color: var(--v-accent-soft) !important;
+    color: var(--v-accent) !important;
   }
 
   /* --- 2) 手机端主页全幅海报画廊：单排手指横滑（74vw 单卡露下张边角）+ 隐藏大圆箭头 --- */
@@ -7428,17 +7534,46 @@ html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomePanel .recentChatLis
   }
 
   html[data-virgo-active="1"] #nonQRFormItems {
-    padding: 7px 12px 6px 12px !important;
+    padding: 8px 12px 7px 12px !important;
     border-radius: 18px !important;
     backdrop-filter: blur(16px) saturate(145%) !important;
     -webkit-backdrop-filter: blur(16px) saturate(145%) !important;
   }
 
-  /* 解除酒馆 mobile-styles.css 给 #leftSendForm/#rightSendForm 施加的 width: 1.15em; flex-wrap: wrap; 避免底部按钮竖向堆叠 */
+  /* 解除酒馆 mobile-styles.css 给 #leftSendForm/#rightSendForm 施加的 width: 1.15em; flex-wrap: wrap; 避免底部按钮竖向堆叠，并放大手机触控目标至 36×36 + 8px 间距（44px 黄金拇指中心距） */
   html[data-virgo-active="1"] #leftSendForm,
   html[data-virgo-active="1"] #rightSendForm {
     width: auto !important;
     flex-wrap: nowrap !important;
+    gap: 8px !important;
+  }
+
+  html[data-virgo-active="1"] #leftSendForm > :is(div, button, a):not(.displayNone):not([hidden]):not(.hidden) {
+    width: 36px !important;
+    height: 36px !important;
+    min-width: 36px !important;
+    min-height: 36px !important;
+    border-radius: 10px !important;
+    font-size: 16px !important;
+  }
+
+  html[data-virgo-active="1"] #rightSendForm > :is(div, button, a):not(.stscript_btn):not(#send_but):not(.mes_stop):not(.displayNone):not([hidden]):not(.hidden) {
+    min-width: 36px;
+    min-height: 36px;
+    font-size: 16px;
+  }
+
+  html[data-virgo-active="1"] #virgo-ext-toggle > i {
+    font-size: 15px !important;
+  }
+
+  html[data-virgo-active="1"] #send_but,
+  html[data-virgo-active="1"] #send_form .mes_stop {
+    width: 36px !important;
+    height: 36px !important;
+    min-width: 36px !important;
+    min-height: 36px !important;
+    font-size: 15px !important;
   }
 
   /* 强制字号 >= 16px，彻底杜绝 iOS Safari 聚焦输入框自动放大页面 */
@@ -7557,13 +7692,13 @@ html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomePanel .recentChatLis
     grid-row: 3 !important;
     grid-column: 1 / -1 !important;
     position: sticky !important;
-    left: calc(50% - 35px) !important;
+    left: calc(50% - 46px) !important;
     justify-self: start !important;
     width: fit-content !important;
-    min-width: 70px !important;
-    height: 34px !important;
-    min-height: 34px !important;
-    padding: 0 7px !important;
+    min-width: 92px !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    padding: 0 6px !important;
     border-radius: 999px !important;
     backdrop-filter: blur(14px) saturate(145%) !important;
     -webkit-backdrop-filter: blur(14px) saturate(145%) !important;
@@ -7960,6 +8095,7 @@ html[data-virgo-active="1"] body.no-blur :is(
   .list-group,
   #options,
   #extensionsMenu,
+  #virgo-bar-popover,
   .autoComplete,
   .autoComplete-details,
   .select2-dropdown,
@@ -7998,6 +8134,7 @@ html[data-virgo-active="1"] body.no-blur :is(
   .list-group,
   #options,
   #extensionsMenu,
+  #virgo-bar-popover,
   .autoComplete,
   .autoComplete-details,
   .select2-dropdown,

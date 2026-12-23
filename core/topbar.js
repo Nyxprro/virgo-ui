@@ -14,9 +14,9 @@ const EDGE_TRIGGER_PX = 14;
 const DOCK_CUSHION_PX = 12;
 
 const SCHEMES = [
-    { mode: 'dark', icon: 'fa-moon', label: '暮夜灰（深色）' },
-    { mode: 'light', icon: 'fa-sun', label: '晴空冰雾（浅色）' },
-    { mode: 'system', icon: 'fa-circle-half-stroke', label: '跟随系统' }
+    { mode: 'dark', icon: 'fa-moon', label: '暮夜灰（深色）', short: '深色' },
+    { mode: 'light', icon: 'fa-sun', label: '晴空冰雾（浅色）', short: '浅色' },
+    { mode: 'system', icon: 'fa-circle-half-stroke', label: '跟随系统', short: '跟随系统' }
 ];
 
 function readPref(key, fallback = null) {
@@ -126,6 +126,23 @@ export function createVirgoRuntime({ onBackdropChange } = {}) {
             return btn;
         };
 
+        let popSchemeIcon = null;
+        let popSchemeBadge = null;
+        let popPinBtn = null;
+        let popPinBadge = null;
+        let popoverOpen = false;
+
+        const syncPopoverUI = () => {
+            const current = SCHEMES[schemeIndex];
+            if (popSchemeIcon) popSchemeIcon.className = 'fa-solid ' + current.icon;
+            if (popSchemeBadge) popSchemeBadge.textContent = current.short;
+            if (popPinBtn) popPinBtn.setAttribute('aria-pressed', String(pinned));
+            if (popPinBadge) {
+                popPinBadge.textContent = pinned ? '已固定' : '自动隐藏';
+                popPinBadge.dataset.active = pinned ? '1' : '0';
+            }
+        };
+
         const applyScheme = (notify = false) => {
             const current = SCHEMES[schemeIndex];
             root.setAttribute('data-virgo-scheme', current.mode);
@@ -134,6 +151,7 @@ export function createVirgoRuntime({ onBackdropChange } = {}) {
             const tip = `Virgo UI 配色：${current.label}（点击切换）`;
             schemeBtn.title = tip;
             schemeBtn.setAttribute('aria-label', tip);
+            syncPopoverUI();
             syncThemeColorMeta();
             if (notify) {
                 writePref(SCHEME_STORAGE_KEY, current.mode);
@@ -146,10 +164,12 @@ export function createVirgoRuntime({ onBackdropChange } = {}) {
             }
         };
 
-        const schemeBtn = makeDockBtn('virgo-scheme-btn', SCHEMES[schemeIndex].icon, '切换深浅配色', () => {
+        const cycleScheme = () => {
             schemeIndex = (schemeIndex + 1) % SCHEMES.length;
             applyScheme(true);
-        });
+        };
+
+        const schemeBtn = makeDockBtn('virgo-scheme-btn', SCHEMES[schemeIndex].icon, '切换深浅配色', cycleScheme);
 
         // 3. 顶栏自动隐藏状态机
         let pinned = readPref(PIN_STORAGE_KEY, '0') === '1';
@@ -198,11 +218,23 @@ export function createVirgoRuntime({ onBackdropChange } = {}) {
             else root.removeAttribute('data-virgo-center-drawer');
         };
 
+        const setPopoverOpen = (open) => {
+            const next = Boolean(open && active && narrowScreenMedia.matches && !root.hasAttribute('data-tt-drawer-bar'));
+            popoverOpen = next;
+            if (moreBtn) moreBtn.setAttribute('aria-expanded', String(next));
+            if (popover) popover.hidden = !next;
+            if (next) syncPopoverUI();
+        };
+
         const setBarState = (open) => {
             if (!active) return;
             barOpen = Boolean(open);
-            if (barOpen) root.setAttribute('data-virgo-bar', 'open');
-            else root.removeAttribute('data-virgo-bar');
+            if (barOpen) {
+                root.setAttribute('data-virgo-bar', 'open');
+            } else {
+                setPopoverOpen(false);
+                root.removeAttribute('data-virgo-bar');
+            }
         };
 
         const isPointInBarZone = (clientX, clientY) => {
@@ -231,6 +263,7 @@ export function createVirgoRuntime({ onBackdropChange } = {}) {
         const syncDockWidth = () => {
             widthRaf = 0;
             if (root.hasAttribute('data-tt-drawer-bar')) {
+                setPopoverOpen(false);
                 setRootVarIfChanged('--virgo-mob-icon-w', null);
                 setRootVarIfChanged('--virgo-mob-dock-h', null);
                 root.removeAttribute('data-virgo-bar-wrap');
@@ -240,10 +273,10 @@ export function createVirgoRuntime({ onBackdropChange } = {}) {
             if (!holder) return;
 
             const isNarrow = narrowScreenMedia.matches;
+            if (!isNarrow && popoverOpen) setPopoverOpen(false);
             let totalWidth = 0;
             let visibleCount = 0;
             let mobileIconCount = 0;
-            let hasDivider = false;
 
             for (const child of holder.children) {
                 if (!(child instanceof HTMLElement)) continue;
@@ -270,11 +303,10 @@ export function createVirgoRuntime({ onBackdropChange } = {}) {
                         mobileIconCount++;
                     }
                 } else if (child.id === 'virgo-bar-utils') {
-                    const btns = child.querySelectorAll('.virgo-dock-btn').length || 2;
-                    hasDivider = true;
                     totalWidth += child.offsetWidth;
                     visibleCount++;
-                    mobileIconCount += btns;
+                    // 移动端折叠为单枚 ⋯ 快捷钮（无分割线），腾出 ~45px 给全部顶栏图标放大触控区
+                    mobileIconCount += 1;
                 } else {
                     const w = child.offsetWidth;
                     if (w > 0) {
@@ -286,23 +318,23 @@ export function createVirgoRuntime({ onBackdropChange } = {}) {
             }
 
             if (isNarrow && mobileIconCount > 0) {
-                const maxAllowed = Math.max(240, window.innerWidth - 16);
-                const extraPx = 16 + Math.max(0, visibleCount - 1) * 1 + (hasDivider ? 14 : 0);
+                const maxAllowed = Math.max(240, window.innerWidth - 8);
+                const extraPx = 12 + Math.max(0, visibleCount - 1) * 1;
                 const avail = Math.max(160, maxAllowed - extraPx);
                 const rawIconW = Math.floor(avail / mobileIconCount);
                 let dockWidth = maxAllowed;
-                if (rawIconW >= 24) {
-                    const iconW = Math.min(32, rawIconW);
+                if (rawIconW >= 26) {
+                    const iconW = Math.min(38, rawIconW);
                     setRootVarIfChanged('--virgo-mob-icon-w', `${iconW}px`);
                     setRootVarIfChanged('--virgo-mob-dock-h', null);
                     root.removeAttribute('data-virgo-bar-wrap');
                     dockWidth = Math.min(maxAllowed, mobileIconCount * iconW + extraPx);
                 } else {
-                    const iconW = 28;
-                    const perRow = Math.max(1, Math.floor((maxAllowed - 16) / (iconW + 1)));
+                    const iconW = 32;
+                    const perRow = Math.max(1, Math.floor((maxAllowed - 12) / (iconW + 1)));
                     const rows = Math.max(2, Math.ceil(mobileIconCount / perRow));
                     setRootVarIfChanged('--virgo-mob-icon-w', `${iconW}px`);
-                    setRootVarIfChanged('--virgo-mob-dock-h', `${rows * 36 + (rows - 1) * 2 + 8}px`);
+                    setRootVarIfChanged('--virgo-mob-dock-h', `${rows * 38 + (rows - 1) * 2 + 8}px`);
                     root.setAttribute('data-virgo-bar-wrap', '1');
                     dockWidth = maxAllowed;
                 }
@@ -348,13 +380,13 @@ export function createVirgoRuntime({ onBackdropChange } = {}) {
         const scheduleHideBar = (delay = HIDE_DELAY_MS) => {
             clearHideTimer();
             const { hasBlocking } = inspectDrawers();
-            if (pinned || hasBlocking) {
+            if (pinned || popoverOpen || hasBlocking) {
                 setBarState(true);
                 return;
             }
             hideTimer = window.setTimeout(() => {
                 hideTimer = 0;
-                if (!active || pinned || inspectDrawers().hasBlocking) return;
+                if (!active || pinned || popoverOpen || inspectDrawers().hasBlocking) return;
                 setBarState(false);
             }, delay);
         };
@@ -366,12 +398,13 @@ export function createVirgoRuntime({ onBackdropChange } = {}) {
                 : '顶栏自动隐藏中（点击固定常驻 · Alt+T）';
             pinBtn.title = tip;
             pinBtn.setAttribute('aria-label', tip);
+            syncPopoverUI();
             if (pinned) {
                 root.setAttribute('data-virgo-pinned', '1');
                 revealBar();
             } else {
                 root.removeAttribute('data-virgo-pinned');
-                if (!inspectDrawers().hasBlocking && !isPointInBarZone(lastPointerX, lastPointerY)) {
+                if (!popoverOpen && !inspectDrawers().hasBlocking && !isPointInBarZone(lastPointerX, lastPointerY)) {
                     scheduleHideBar(260);
                 }
             }
@@ -392,7 +425,68 @@ export function createVirgoRuntime({ onBackdropChange } = {}) {
         };
 
         const pinBtn = makeDockBtn('virgo-pin-btn', 'fa-thumbtack', '固定/自动隐藏顶栏', togglePin);
-        utilsWrap.append(divider, schemeBtn, pinBtn);
+        const moreBtn = makeDockBtn('virgo-more-btn', 'fa-ellipsis', '更多快捷开关（配色 / 固定顶栏）', () => {
+            setPopoverOpen(!popoverOpen);
+        });
+        moreBtn.setAttribute('aria-haspopup', 'menu');
+        moreBtn.setAttribute('aria-expanded', 'false');
+        utilsWrap.append(divider, schemeBtn, pinBtn, moreBtn);
+
+        // 移动端顶栏 ⋯ 伴生毛玻璃快捷浮泡（挂载至 body 彻底避开 #top-settings-holder，100% 兼容 iOS WebKit）
+        const popover = doc.createElement('div');
+        popover.id = 'virgo-bar-popover';
+        popover.setAttribute('role', 'menu');
+        popover.setAttribute('aria-label', 'Virgo UI 快捷开关');
+        popover.hidden = true;
+
+        const makePopoverItem = (id, iconClass, labelText, onClick) => {
+            const item = doc.createElement('div');
+            item.id = id;
+            item.className = 'virgo-pop-item interactable';
+            item.setAttribute('role', 'menuitem');
+            item.tabIndex = 0;
+
+            const icon = doc.createElement('i');
+            icon.className = 'fa-solid ' + iconClass;
+            icon.setAttribute('aria-hidden', 'true');
+
+            const label = doc.createElement('span');
+            label.className = 'virgo-pop-label';
+            label.textContent = labelText;
+
+            const badge = doc.createElement('span');
+            badge.className = 'virgo-pop-badge';
+
+            item.append(icon, label, badge);
+            item.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                onClick();
+            });
+            item.addEventListener('keydown', (e) => {
+                e.stopPropagation();
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onClick();
+                }
+            });
+            return { item, icon, badge };
+        };
+
+        const schemePop = makePopoverItem('virgo-pop-scheme', SCHEMES[schemeIndex].icon, '切换配色', cycleScheme);
+        popSchemeIcon = schemePop.icon;
+        popSchemeBadge = schemePop.badge;
+
+        const pinPop = makePopoverItem('virgo-pop-pin', 'fa-thumbtack', '固定顶栏', togglePin);
+        popPinBtn = pinPop.item;
+        popPinBadge = pinPop.badge;
+
+        popover.append(schemePop.item, pinPop.item);
+        doc.body.appendChild(popover);
+        onCleanup(() => {
+            popoverOpen = false;
+            popover.remove();
+        });
 
         // 4. 顶部隐形感应热区 + Apple 微光小白条
         const sensor = doc.createElement('div');
@@ -445,6 +539,10 @@ export function createVirgoRuntime({ onBackdropChange } = {}) {
 
         const onKeyDown = (e) => {
             if (!active) return;
+            if (e.key === 'Escape' && popoverOpen) {
+                setPopoverOpen(false);
+                return;
+            }
             if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.key.toLowerCase() === 't') {
                 e.preventDefault();
                 togglePin();
@@ -453,14 +551,21 @@ export function createVirgoRuntime({ onBackdropChange } = {}) {
 
         const onResize = () => scheduleDockWidth();
 
-        // 移动端/纯触屏：点击顶栏与抽屉以外的空白区自动收起顶栏（抽屉打开或图钉固定时保持锁定）
+        // 移动端/纯触屏：点击顶栏与抽屉以外的空白区自动收起顶栏与 ⋯ 浮泡（抽屉打开或图钉固定时保持锁定）
         const onOutsidePointerDown = (e) => {
-            if (!active || !barOpen || !isMobileTouchMode()) return;
-            if (pinned || inspectDrawers().hasBlocking) return;
+            if (!active) return;
             const target = e.target;
+            if (popoverOpen) {
+                if (target instanceof Element && target.closest('#virgo-bar-popover, #virgo-more-btn')) {
+                    return;
+                }
+                setPopoverOpen(false);
+            }
+            if (!barOpen || !isMobileTouchMode()) return;
+            if (pinned || inspectDrawers().hasBlocking) return;
             if (
                 target instanceof Element &&
-                target.closest('#top-bar, #top-settings-holder, #virgo-top-sensor, .drawer-content, .select2-container, .popup')
+                target.closest('#top-bar, #top-settings-holder, #virgo-top-sensor, #virgo-bar-popover, .drawer-content, .select2-container, .popup')
             ) {
                 return;
             }
