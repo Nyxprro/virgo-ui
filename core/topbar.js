@@ -648,10 +648,125 @@ export function createVirgoRuntime({ onBackdropChange } = {}) {
             );
         });
 
+        // 5.6 右侧角色管理栏收藏热切换（#HotSwapWrapper .hotswap）：PC 滚轮横向滚动 + 超出一排自动显示展开/收起钮
+        let hotswapCleanup = null;
+        let scheduleHotswapSyncRef = null;
+        const setupHotswapEnhance = () => {
+            if (hotswapCleanup) {
+                scheduleHotswapSyncRef?.();
+                return true;
+            }
+            const wrapper = doc.getElementById('HotSwapWrapper');
+            const hotswap = wrapper?.querySelector('.hotswap');
+            if (!wrapper || !hotswap) return false;
+
+            let toggleBtn = wrapper.querySelector('#virgo-hotswap-toggle');
+            if (!toggleBtn) {
+                toggleBtn = doc.createElement('button');
+                toggleBtn.id = 'virgo-hotswap-toggle';
+                toggleBtn.type = 'button';
+                toggleBtn.className = 'virgo-hotswap-toggle interactable';
+                toggleBtn.hidden = true;
+                toggleBtn.setAttribute('aria-expanded', 'false');
+                toggleBtn.title = '展开全部收藏角色';
+                toggleBtn.setAttribute('aria-label', '展开全部收藏角色');
+                const chevron = doc.createElement('i');
+                chevron.className = 'fa-solid fa-chevron-down';
+                chevron.setAttribute('aria-hidden', 'true');
+                toggleBtn.appendChild(chevron);
+                wrapper.appendChild(toggleBtn);
+            }
+
+            let expanded = false;
+            let syncRaf = 0;
+
+            const setExpanded = (next) => {
+                expanded = Boolean(next);
+                wrapper.classList.toggle('virgo-hotswap-expanded', expanded);
+                toggleBtn.setAttribute('aria-expanded', String(expanded));
+                const tip = expanded ? '收起收藏栏为单排横滑' : '展开全部收藏角色';
+                toggleBtn.title = tip;
+                toggleBtn.setAttribute('aria-label', tip);
+                if (!expanded) hotswap.scrollTop = 0;
+            };
+
+            const syncHotswapToggle = () => {
+                syncRaf = 0;
+                if (!active || !wrapper.isConnected || !hotswap.isConnected) return;
+                const avatarCount = hotswap.querySelectorAll(':scope > .avatar').length;
+                if (avatarCount < 2) {
+                    if (expanded) setExpanded(false);
+                    toggleBtn.hidden = true;
+                    return;
+                }
+                if (expanded) {
+                    toggleBtn.hidden = false;
+                    return;
+                }
+                const clientW = hotswap.clientWidth;
+                if (clientW <= 0) return;
+                toggleBtn.hidden = hotswap.scrollWidth <= clientW + 2;
+            };
+
+            const scheduleHotswapSync = () => {
+                if (syncRaf) return;
+                syncRaf = window.requestAnimationFrame(syncHotswapToggle);
+            };
+            scheduleHotswapSyncRef = scheduleHotswapSync;
+
+            const onToggleClick = (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                setExpanded(!expanded);
+                scheduleHotswapSync();
+            };
+
+            const onHotswapWheel = (e) => {
+                if (!active || expanded) return;
+                if (hotswap.scrollWidth <= hotswap.clientWidth + 1) return;
+                if (Math.abs(e.deltaY) <= Math.abs(e.deltaX) || e.deltaY === 0) return;
+                e.preventDefault();
+                const delta = e.deltaMode === 1 ? e.deltaY * 32 : e.deltaMode === 2 ? e.deltaY * 120 : e.deltaY;
+                hotswap.scrollLeft += delta;
+            };
+
+            toggleBtn.addEventListener('click', onToggleClick);
+            hotswap.addEventListener('wheel', onHotswapWheel, { passive: false });
+
+            const hotswapObs = new MutationObserver(scheduleHotswapSync);
+            hotswapObs.observe(hotswap, { childList: true });
+
+            const hotswapResize = new ResizeObserver(scheduleHotswapSync);
+            hotswapResize.observe(wrapper);
+            hotswapResize.observe(hotswap);
+
+            scheduleHotswapSync();
+
+            hotswapCleanup = () => {
+                scheduleHotswapSyncRef = null;
+                if (syncRaf) {
+                    window.cancelAnimationFrame(syncRaf);
+                    syncRaf = 0;
+                }
+                hotswapObs.disconnect();
+                hotswapResize.disconnect();
+                toggleBtn.removeEventListener('click', onToggleClick);
+                hotswap.removeEventListener('wheel', onHotswapWheel);
+                wrapper.classList.remove('virgo-hotswap-expanded');
+                toggleBtn.remove();
+            };
+            return true;
+        };
+        onCleanup(() => {
+            hotswapCleanup?.();
+            hotswapCleanup = null;
+        });
+
         const syncDrawerLock = () => {
             if (!active) return;
             const { hasBlocking, hasCenter } = inspectDrawers();
             syncCenterDrawerAttr(hasCenter);
+            setupHotswapEnhance();
             if (hasBlocking || hasCenter) {
                 const holder = doc.getElementById('top-settings-holder');
                 holder?.querySelectorAll('.drawer-content.openDrawer').forEach((d) => scheduleTagGhostButtons(d));
@@ -669,6 +784,7 @@ export function createVirgoRuntime({ onBackdropChange } = {}) {
 
             mountToTopBar();
             tagGhostIconButtons(holder);
+            setupHotswapEnhance();
             const drawerObserver = new MutationObserver((mutations) => {
                 let topbarLayoutChanged = false;
                 let drawerStateChanged = false;
@@ -1160,6 +1276,7 @@ export function createVirgoRuntime({ onBackdropChange } = {}) {
                 scheduleDockWidth();
                 tagGhostIconButtons();
                 syncDrawerLock();
+                setupHotswapEnhance();
             }
         };
     } catch (err) {

@@ -2526,8 +2526,8 @@ html[data-virgo-active="1"] :where(.mes_edit_done.menu_button) {
   filter: none !important;
 }
 
-/* 8.5 无框透光输入框、下拉选择框与紧凑搜索栏（含无 type 属性的默认文本 input，排除 Select2 内联搜索 textarea 防止撑破裁字） */
-html[data-virgo-active="1"] :where(.drawer-content, .popup) :is(input:not([type]), input[type="text"], input[type="number"], input[type="search"], input[type="password"], input[type="url"], input[type="email"], select, textarea:not(#send_textarea, .select2-search__field)),
+/* 8.5 无框透光输入框、下拉选择框与紧凑搜索栏（含无 type 属性的默认文本 input，排除 Select2 隐藏底层 select 与内联搜索 textarea） */
+html[data-virgo-active="1"] :where(.drawer-content, .popup) :is(input:not([type]), input[type="text"], input[type="number"], input[type="search"], input[type="password"], input[type="url"], input[type="email"], select:not(.select2-hidden-accessible), textarea:not(#send_textarea, .select2-search__field)),
 html[data-virgo-active="1"] #chat :is(.edit_textarea, .reasoning_edit_textarea) {
   background-color: var(--v-ctrl-bg) !important;
   border: 1px solid var(--v-ctrl-border) !important;
@@ -2544,7 +2544,7 @@ html[data-virgo-active="1"] :where(.drawer-content, .popup) :is(input:not([type]
   min-height: 32px;
 }
 
-html[data-virgo-active="1"] :where(.drawer-content, .popup) :is(input:not([type]), input[type="text"], input[type="number"], input[type="search"], input[type="password"], input[type="url"], input[type="email"], select, textarea:not(#send_textarea, .select2-search__field)):hover {
+html[data-virgo-active="1"] :where(.drawer-content, .popup) :is(input:not([type]), input[type="text"], input[type="number"], input[type="search"], input[type="password"], input[type="url"], input[type="email"], select:not(.select2-hidden-accessible), textarea:not(#send_textarea, .select2-search__field)):hover {
   background-color: var(--v-input-focus-bg) !important;
   border-color: var(--v-ctrl-hover-border) !important;
   box-shadow: var(--v-ctrl-hover-shadow) !important;
@@ -2566,7 +2566,7 @@ html[data-virgo-active="1"] :where(.drawer-content, .popup) :is(input, textarea)
   opacity: 1 !important;
 }
 
-html[data-virgo-active="1"] :where(.drawer-content, .popup) select {
+html[data-virgo-active="1"] :where(.drawer-content, .popup) select:not(.select2-hidden-accessible) {
   -webkit-appearance: none !important;
   -moz-appearance: none !important;
   appearance: none !important;
@@ -2580,7 +2580,7 @@ html[data-virgo-active="1"] :where(.drawer-content, .popup) select {
 }
 
 /* 兼容新版 Chromium / Edge WebView2 原生 select::picker-icon，杜绝出现双下拉箭头 */
-html[data-virgo-active="1"] :where(.drawer-content, .popup) select::picker-icon {
+html[data-virgo-active="1"] :where(.drawer-content, .popup) select:not(.select2-hidden-accessible)::picker-icon {
   display: none !important;
   content: none !important;
 }
@@ -2599,9 +2599,9 @@ html[data-virgo-active="1"] :where(.drawer-content, .popup) select optgroup {
   font-style: normal;
 }
 
-/* 现代 Chromium / Edge WebView2 (135+) 原生可定制下拉浮层：纯 CSS 零 JS，100% 兼容原生事件与键盘导航 */
+/* 现代 Chromium / Edge WebView2 (135+) 原生可定制下拉浮层：纯 CSS 零 JS，排除 Select2 隐藏底层框并移除 allow-discrete / opacity:0 隐患 */
 @supports (appearance: base-select) {
-  html[data-virgo-active="1"] :where(.drawer-content, .popup) select:not([multiple]):not([size]) {
+  html[data-virgo-active="1"] :where(.drawer-content, .popup) select:not([multiple]):not([size]):not(.select2-hidden-accessible) {
     appearance: base-select !important;
     align-items: center;
     min-width: 0;
@@ -2611,13 +2611,13 @@ html[data-virgo-active="1"] :where(.drawer-content, .popup) select optgroup {
     text-overflow: ellipsis;
   }
 
-  html[data-virgo-active="1"] :where(.drawer-content, .popup) select:not([multiple]):not([size]):open {
+  html[data-virgo-active="1"] :where(.drawer-content, .popup) select:not([multiple]):not([size]):not(.select2-hidden-accessible):open {
     background-color: var(--v-input-focus-bg) !important;
     border-color: color-mix(in srgb, var(--v-accent) 62%, transparent) !important;
     box-shadow: 0 0 0 2.5px var(--v-accent-soft) !important;
   }
 
-  html[data-virgo-active="1"] :where(.drawer-content, .popup) select:not([multiple]):not([size])::picker(select) {
+  html[data-virgo-active="1"] :where(.drawer-content, .popup) select:not([multiple]):not([size]):not(.select2-hidden-accessible)::picker(select) {
     appearance: base-select !important;
     background-color: var(--v-glass-bg-panel) !important;
     background-image: var(--v-panel-sheen) !important;
@@ -2638,25 +2638,10 @@ html[data-virgo-active="1"] :where(.drawer-content, .popup) select optgroup {
     scrollbar-color: var(--v-scrollbar) transparent;
     color: var(--v-text-ui) !important;
     font-family: var(--mainFontFamily) !important;
-    opacity: 0;
-    transform: translateY(-4px) scale(0.985);
-    transition: opacity 150ms ease, transform 180ms var(--v-spring),
-      overlay 160ms allow-discrete, display 160ms allow-discrete !important;
+    opacity: 1 !important;
   }
 
-  html[data-virgo-active="1"] :where(.drawer-content, .popup) select:not([multiple]):not([size])::picker(select):popover-open {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-
-  @starting-style {
-    html[data-virgo-active="1"] :where(.drawer-content, .popup) select:not([multiple]):not([size])::picker(select):popover-open {
-      opacity: 0;
-      transform: translateY(-4px) scale(0.985);
-    }
-  }
-
-  html[data-virgo-active="1"] :where(.drawer-content, .popup) select:not([multiple]):not([size]) option {
+  html[data-virgo-active="1"] :where(.drawer-content, .popup) select:not([multiple]):not([size]):not(.select2-hidden-accessible) option {
     display: flex;
     align-items: center;
     gap: 8px;
@@ -2672,26 +2657,26 @@ html[data-virgo-active="1"] :where(.drawer-content, .popup) select optgroup {
     transition: background-color 120ms ease, color 120ms ease !important;
   }
 
-  html[data-virgo-active="1"] :where(.drawer-content, .popup) select:not([multiple]):not([size]) option:hover,
-  html[data-virgo-active="1"] :where(.drawer-content, .popup) select:not([multiple]):not([size]) option:focus-visible {
+  html[data-virgo-active="1"] :where(.drawer-content, .popup) select:not([multiple]):not([size]):not(.select2-hidden-accessible) option:hover,
+  html[data-virgo-active="1"] :where(.drawer-content, .popup) select:not([multiple]):not([size]):not(.select2-hidden-accessible) option:focus-visible {
     background-color: var(--v-tint-hover) !important;
     outline: none !important;
   }
 
-  html[data-virgo-active="1"] :where(.drawer-content, .popup) select:not([multiple]):not([size]) option:checked {
+  html[data-virgo-active="1"] :where(.drawer-content, .popup) select:not([multiple]):not([size]):not(.select2-hidden-accessible) option:checked {
     background-color: var(--v-accent-soft) !important;
     color: var(--v-accent) !important;
     font-weight: 500 !important;
   }
 
-  html[data-virgo-active="1"] :where(.drawer-content, .popup) select:not([multiple]):not([size]) option::checkmark {
+  html[data-virgo-active="1"] :where(.drawer-content, .popup) select:not([multiple]):not([size]):not(.select2-hidden-accessible) option::checkmark {
     order: 2;
     margin-inline-start: auto;
     color: var(--v-accent);
     font-size: 12px;
   }
 
-  html[data-virgo-active="1"] :where(.drawer-content, .popup) select:not([multiple]):not([size]) optgroup {
+  html[data-virgo-active="1"] :where(.drawer-content, .popup) select:not([multiple]):not([size]):not(.select2-hidden-accessible) optgroup {
     background-color: transparent !important;
     color: var(--v-text-muted) !important;
     font-size: 11.5px !important;
@@ -2699,7 +2684,7 @@ html[data-virgo-active="1"] :where(.drawer-content, .popup) select optgroup {
     padding: 4px 0 2px 0 !important;
   }
 
-  html[data-virgo-active="1"] :where(.drawer-content, .popup) select:not([multiple]):not([size]) optgroup + optgroup {
+  html[data-virgo-active="1"] :where(.drawer-content, .popup) select:not([multiple]):not([size]):not(.select2-hidden-accessible) optgroup + optgroup {
     margin-top: 4px;
     padding-top: 8px !important;
     border-top: 1px solid var(--v-hairline);
@@ -3150,7 +3135,11 @@ html[data-virgo-active="1"] .select2-container .select2-selection .select2-selec
   opacity: 1;
 }
 
-/* 彻底修复 Select2 内联多选搜索框（textarea.select2-search__field）被裁切下半截与残留灰块的问题 */
+html[data-virgo-active="1"] .select2-container--open {
+  z-index: 40000 !important;
+}
+
+/* 彻底修复 Select2 内联多选搜索框（textarea.select2-search__field）被裁切下半截与残留灰块的问题，同时不误伤下拉框内独立搜索框 */
 html[data-virgo-active="1"] .select2-container .select2-search--inline {
   display: inline-flex;
   align-items: center;
@@ -3158,8 +3147,7 @@ html[data-virgo-active="1"] .select2-container .select2-search--inline {
   padding: 0 !important;
 }
 
-html[data-virgo-active="1"] .select2-container .select2-search--inline .select2-search__field,
-html[data-virgo-active="1"] .select2-container .select2-search__field {
+html[data-virgo-active="1"] .select2-container .select2-search--inline .select2-search__field {
   background-color: transparent !important;
   border: none !important;
   box-shadow: none !important;
@@ -3185,14 +3173,23 @@ html[data-virgo-active="1"] .select2-dropdown {
   color: var(--v-text-ui) !important;
   padding: 4px !important;
   overflow: hidden;
+  z-index: 40000 !important;
 }
 
 html[data-virgo-active="1"] .select2-dropdown .select2-search--dropdown .select2-search__field {
   background-color: var(--v-ctrl-bg) !important;
   border: 1px solid var(--v-ctrl-border) !important;
   border-radius: 8px !important;
-  padding: 6px 10px !important;
-  margin-bottom: 4px;
+  color: var(--v-text-ui) !important;
+  font-size: 13px !important;
+  width: 100% !important;
+  min-height: 32px !important;
+  height: 32px !important;
+  line-height: 20px !important;
+  padding: 5px 10px !important;
+  margin: 0 0 4px 0 !important;
+  box-sizing: border-box !important;
+  outline: none !important;
 }
 
 html[data-virgo-active="1"] .select2-results .select2-results__option {
@@ -3441,7 +3438,7 @@ html[data-virgo-active="1"] #rm_api_block #main-API-selector-block + div h4:firs
   margin-top: 4px !important;
 }
 
-html[data-virgo-active="1"] #rm_api_block :is(input:not([type]), input[type="text"], input[type="password"], input[type="url"], input[type="number"], select) {
+html[data-virgo-active="1"] #rm_api_block :is(input:not([type]), input[type="text"], input[type="password"], input[type="url"], input[type="number"], select:not(.select2-hidden-accessible)) {
   min-height: 34px;
   margin: 0 !important;
 }
@@ -4519,7 +4516,7 @@ html[data-virgo-active="1"] #PersonaManagement .persona_management_global_settin
 
 /* 8.15 角色管理侧栏（#right-nav-panel）专项精修：去大圆豆三态筛选 + 批量编辑果蓝柔选 + 垂直居中列表 */
 html[data-virgo-active="1"] #right-nav-panel #CharListButtonAndHotSwaps {
-  align-items: center !important;
+  align-items: flex-start !important;
   gap: 8px;
   padding: 2px 2px 10px 2px;
   margin-bottom: 8px;
@@ -4553,43 +4550,168 @@ html[data-virgo-active="1"] #right-nav-panel #rm_button_characters:hover {
 }
 
 html[data-virgo-active="1"] #right-nav-panel #HotSwapWrapper {
-  min-width: 0;
-  flex: 1 1 auto;
+  min-width: 0 !important;
+  flex: 1 1 auto !important;
+  margin-top: 6px !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  flex-wrap: nowrap !important;
+  gap: 4px !important;
 }
 
-html[data-virgo-active="1"] #right-nav-panel #HotSwapWrapper .hotswap {
+html[data-virgo-active="1"] #right-nav-panel #HotSwapWrapper.virgo-hotswap-expanded {
+  align-items: flex-start !important;
+}
+
+html[data-virgo-active="1"] body:not(.no-hotswap) #right-nav-panel #HotSwapWrapper .hotswap {
   margin: 0 !important;
-  min-height: 36px;
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
+  padding: 4px 2px !important;
+  min-height: 46px !important;
+  max-height: none !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  width: auto !important;
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 7px !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
   font-size: 11.5px;
   color: var(--v-text-muted);
-  opacity: 0.62;
+  opacity: 1 !important;
   line-height: 1.4;
+}
+
+html[data-virgo-active="1"] body.no-hotswap #right-nav-panel #HotSwapWrapper,
+html[data-virgo-active="1"] body.no-hotswap #right-nav-panel #HotSwapWrapper :is(.hotswap, .virgo-hotswap-toggle) {
+  display: none !important;
+}
+
+html[data-virgo-active="1"] #right-nav-panel #HotSwapWrapper .hotswap:hover {
+  scrollbar-color: var(--v-scrollbar) transparent;
+}
+
+html[data-virgo-active="1"] #right-nav-panel #HotSwapWrapper .hotswap::-webkit-scrollbar {
+  height: 4px;
+  width: 4px;
+}
+
+html[data-virgo-active="1"] #right-nav-panel #HotSwapWrapper .hotswap::-webkit-scrollbar-thumb {
+  background-color: transparent;
+  border-radius: 999px;
+}
+
+html[data-virgo-active="1"] #right-nav-panel #HotSwapWrapper .hotswap:hover::-webkit-scrollbar-thumb,
+html[data-virgo-active="1"] #right-nav-panel #HotSwapWrapper.virgo-hotswap-expanded .hotswap::-webkit-scrollbar-thumb {
+  background-color: var(--v-scrollbar);
+}
+
+html[data-virgo-active="1"] body:not(.no-hotswap) #right-nav-panel #HotSwapWrapper.virgo-hotswap-expanded .hotswap {
+  flex-wrap: wrap !important;
+  align-content: flex-start !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  max-height: 184px !important;
+  overscroll-behavior-y: contain;
+  scrollbar-color: var(--v-scrollbar) transparent;
+}
+
+html[data-virgo-active="1"] #right-nav-panel #HotSwapWrapper .hotswap > small {
+  margin: auto !important;
+  text-align: center;
+  font-size: 11.5px !important;
+  color: var(--v-text-muted) !important;
+  opacity: 0.68;
 }
 
 html[data-virgo-active="1"] #right-nav-panel #HotSwapWrapper .hotswap:empty::before,
 html[data-virgo-active="1"] #right-nav-panel #HotSwapWrapper .hotswap:empty::after {
+  margin: auto;
   font-size: 11.5px !important;
   font-weight: 400 !important;
   color: var(--v-text-muted) !important;
-  opacity: 1;
+  opacity: 0.68;
 }
 
 html[data-virgo-active="1"] #right-nav-panel #HotSwapWrapper .hotswap .avatar {
-  width: 36px;
-  height: 36px;
+  flex: 0 0 auto !important;
+  width: 38px !important;
+  height: 38px !important;
+  min-width: 38px !important;
+  min-height: 38px !important;
+  max-width: 38px !important;
+  max-height: 38px !important;
+  margin: 0 !important;
+  padding: 0 !important;
   border-radius: var(--avatar-base-border-radius-round, 999px);
-  overflow: hidden;
-  transition: transform 160ms var(--v-spring), box-shadow 160ms ease !important;
+  overflow: hidden !important;
+  opacity: 0.9 !important;
+  box-shadow: var(--v-avatar-shadow);
+  transition: opacity 150ms ease, transform 160ms var(--v-spring), box-shadow 160ms ease !important;
+}
+
+html[data-virgo-active="1"] #right-nav-panel #HotSwapWrapper .hotswap .avatar:not(.avatar_collage) img {
+  width: 100% !important;
+  height: 100% !important;
+  border: none !important;
+  object-fit: cover !important;
+  display: block !important;
+}
+
+html[data-virgo-active="1"] #right-nav-panel #HotSwapWrapper .hotswap .avatar.avatar_collage img {
+  border: none !important;
+  border-radius: 0 !important;
+  object-fit: cover !important;
 }
 
 html[data-virgo-active="1"] #right-nav-panel #HotSwapWrapper .hotswap .avatar:hover {
-  transform: translateY(-1px) scale(1.05);
+  opacity: 1 !important;
+  transform: translateY(-1px) scale(1.06);
   box-shadow: 0 3px 10px rgba(15, 23, 42, 0.22);
+}
+
+html[data-virgo-active="1"] #right-nav-panel #HotSwapWrapper .virgo-hotswap-toggle:not([hidden]) {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto !important;
+  width: 26px !important;
+  height: 26px !important;
+  min-width: 26px !important;
+  min-height: 26px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 1px solid transparent !important;
+  border-radius: 8px !important;
+  background-color: transparent !important;
+  color: var(--v-text-muted) !important;
+  font-size: 11.5px !important;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease !important;
+}
+
+html[data-virgo-active="1"] #right-nav-panel #HotSwapWrapper.virgo-hotswap-expanded .virgo-hotswap-toggle:not([hidden]) {
+  margin-top: 8px !important;
+  background-color: var(--v-accent-soft) !important;
+  color: var(--v-accent) !important;
+}
+
+html[data-virgo-active="1"] #right-nav-panel #HotSwapWrapper .virgo-hotswap-toggle:not([hidden]):hover {
+  background-color: var(--v-tint-hover) !important;
+  color: var(--v-text-ui) !important;
+}
+
+html[data-virgo-active="1"] #right-nav-panel #HotSwapWrapper .virgo-hotswap-toggle > i {
+  transition: transform 180ms var(--v-spring) !important;
+}
+
+html[data-virgo-active="1"] #right-nav-panel #HotSwapWrapper.virgo-hotswap-expanded .virgo-hotswap-toggle > i {
+  transform: rotate(180deg);
 }
 
 /* 主操作栏与搜索栏 */
@@ -8418,6 +8540,14 @@ html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomePanel .recentChatLis
     min-height: 34px !important;
     padding: 0 10px !important;
   }
+
+  html[data-virgo-active="1"] #right-nav-panel #HotSwapWrapper .virgo-hotswap-toggle:not([hidden]) {
+    width: 32px !important;
+    height: 32px !important;
+    min-width: 32px !important;
+    min-height: 32px !important;
+    font-size: 13px !important;
+  }
 }
 
 /* ==========================================================================
@@ -8507,8 +8637,8 @@ html[data-virgo-active="1"]:is([data-virgo-ext-dock="open"], [data-virgo-welcome
 }
 
 @supports (appearance: base-select) {
-  html[data-virgo-active="1"] body.no-blur :where(.drawer-content, .popup) select:not([multiple]):not([size])::picker(select),
-  html[data-virgo-active="1"] body.no-blur select::picker(select) {
+  html[data-virgo-active="1"] body.no-blur :where(.drawer-content, .popup) select:not([multiple]):not([size]):not(.select2-hidden-accessible)::picker(select),
+  html[data-virgo-active="1"] body.no-blur select:not(.select2-hidden-accessible)::picker(select) {
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
     background-color: var(--v-panel-noblur-bg) !important;
