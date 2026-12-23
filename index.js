@@ -9,40 +9,34 @@ import { mountIsolation, unmountIsolation, getIsolationStats } from './core/isol
 import { createVirgoRuntime } from './core/topbar.js';
 import { createWelcomeManager } from './core/welcome.js';
 import { createComposerManager } from './core/composer.js';
+import { createFontManager, FONT_PRESETS, normalizeFontPreset, normalizeFontScope } from './core/fonts.js';
 
-const VERSION = '1.0.64';
+const VERSION = '1.0.70';
 const REPO_SLUG = 'Nyxprro/virgo-ui';
 const SETTINGS_KEY = 'virgoUI';
 const ENABLED_STORAGE_KEY = 'virgo-ui-enabled';
 const BG_TRANSLUCENT_STORAGE_KEY = 'virgo-bg-translucent';
 const BG_TRANSPARENCY_STORAGE_KEY = 'virgo-bg-transparency';
+const FONT_PRESET_STORAGE_KEY = 'virgo-font-preset';
+const FONT_SCOPE_STORAGE_KEY = 'virgo-font-scope';
+const FONT_CUSTOM_INPUT_STORAGE_KEY = 'virgo-font-custom-input';
 const DEFAULT_BG_TRANSPARENCY = 35;
 const STYLE_LINK_ID = 'virgo-ui-stylesheet';
 const STYLE_PATHNAME = new URL('styles/virgo.css', import.meta.url).pathname;
-const FONT_PRECONNECT_ID = 'virgo-ui-font-preconnect';
-const FONT_CDN_ORIGIN = 'https://cdn.jsdelivr.net';
-const FONT_CDN_FALLBACK_ORIGIN = 'https://fastly.jsdelivr.net';
-const FONT_CDN_PATH = '/npm/harmonyos-sans-sc-webfont-splitted@1.1.0/dist';
-const FONT_STYLESHEETS = [
-    { id: 'virgo-ui-font-stylesheet', file: 'Regular.css' },
-    { id: 'virgo-ui-font-stylesheet-500', file: 'Medium.css' },
-    { id: 'virgo-ui-font-stylesheet-600', file: 'Semibold.css' },
-    { id: 'virgo-ui-font-stylesheet-700', file: 'Bold.css' }
-];
 const BASE_URL = new URL('./', import.meta.url);
-
-function isApplePlatform() {
-    const plat = navigator.userAgentData?.platform || navigator.platform || navigator.userAgent || '';
-    return /mac|iphone|ipad|ipod/i.test(plat);
-}
 
 let runtime = null;
 let welcomeManager = null;
 let composerManager = null;
+let fontManager = null;
 let enabled = false;
 let desiredEnabled = null;
 let desiredBgTranslucent = null;
 let desiredBgTransparency = null;
+let desiredFontPreset = null;
+let desiredFontScope = null;
+let desiredFontCustomInput = null;
+let lastFontStatus = { text: '', tone: 'muted', localMeta: null };
 let entranceTimer = 0;
 let updateResetTimer = 0;
 let updateAbortController = null;
@@ -253,77 +247,166 @@ function syncTranslucentBg() {
     if (!wasTranslucent) notifyHostBackdrop();
 }
 
-function mountFontStylesheets() {
-    if (!document.head || isApplePlatform()) return;
-
-    let preconnect = document.getElementById(FONT_PRECONNECT_ID);
-    if (!preconnect) {
-        preconnect = document.createElement('link');
-        preconnect.id = FONT_PRECONNECT_ID;
-        preconnect.rel = 'preconnect';
-        preconnect.href = FONT_CDN_ORIGIN;
-        preconnect.crossOrigin = 'anonymous';
-        preconnect.dataset.virgoFont = '1';
-        preconnect.dataset.virgoStyle = '1';
-        document.head.appendChild(preconnect);
+function readFontPresetSetting(preferPersisted = false) {
+    if (!preferPersisted && typeof desiredFontPreset === 'string') return desiredFontPreset;
+    const ctx = getContext();
+    const extVal = ctx?.extensionSettings?.[SETTINGS_KEY]?.fontPreset;
+    if (typeof extVal === 'string') {
+        desiredFontPreset = normalizeFontPreset(extVal);
+        return desiredFontPreset;
     }
-
-    for (const entry of FONT_STYLESHEETS) {
-        let link = document.getElementById(entry.id);
-        if (!link) {
-            link = document.createElement('link');
-            link.id = entry.id;
-            link.rel = 'stylesheet';
-            link.href = `${FONT_CDN_ORIGIN}${FONT_CDN_PATH}/${entry.file}`;
-            link.crossOrigin = 'anonymous';
-            link.media = 'print';
-            link.dataset.virgoFont = '1';
-            link.dataset.virgoStyle = '1';
-            const onLoad = () => {
-                link.dataset.virgoLoaded = '1';
-                link.removeEventListener('load', onLoad);
-                link.removeEventListener('error', onError);
-                if (enabled && !link.disabled) {
-                    link.media = 'all';
-                }
-            };
-            const onError = () => {
-                if (link.dataset.virgoLoaded === '1') return;
-                if (link.dataset.virgoFallbackTried !== '1') {
-                    link.dataset.virgoFallbackTried = '1';
-                    link.href = `${FONT_CDN_FALLBACK_ORIGIN}${FONT_CDN_PATH}/${entry.file}`;
-                    return;
-                }
-                link.removeEventListener('load', onLoad);
-                link.removeEventListener('error', onError);
-                link.remove();
-            };
-            link.addEventListener('load', onLoad);
-            link.addEventListener('error', onError);
-            document.head.appendChild(link);
+    try {
+        const local = window.localStorage.getItem(FONT_PRESET_STORAGE_KEY);
+        if (local) {
+            desiredFontPreset = normalizeFontPreset(local);
+            return desiredFontPreset;
         }
-        link.disabled = false;
-        if (link.sheet) link.sheet.disabled = false;
-        if (link.dataset.virgoLoaded === '1') {
-            link.media = 'all';
+    } catch {}
+    desiredFontPreset = 'default';
+    return 'default';
+}
+
+function writeFontPresetSetting(nextVal) {
+    const norm = normalizeFontPreset(nextVal);
+    desiredFontPreset = norm;
+    try {
+        window.localStorage.setItem(FONT_PRESET_STORAGE_KEY, norm);
+    } catch {}
+    const ctx = getContext();
+    if (ctx?.extensionSettings) {
+        ctx.extensionSettings[SETTINGS_KEY] = {
+            ...(ctx.extensionSettings[SETTINGS_KEY] || {}),
+            fontPreset: norm
+        };
+        ctx.saveSettingsDebounced?.();
+    }
+}
+
+function readFontScopeSetting(preferPersisted = false) {
+    if (!preferPersisted && typeof desiredFontScope === 'string') return desiredFontScope;
+    const ctx = getContext();
+    const extVal = ctx?.extensionSettings?.[SETTINGS_KEY]?.fontScope;
+    if (typeof extVal === 'string') {
+        desiredFontScope = normalizeFontScope(extVal);
+        return desiredFontScope;
+    }
+    try {
+        const local = window.localStorage.getItem(FONT_SCOPE_STORAGE_KEY);
+        if (local) {
+            desiredFontScope = normalizeFontScope(local);
+            return desiredFontScope;
+        }
+    } catch {}
+    desiredFontScope = 'reading';
+    return 'reading';
+}
+
+function writeFontScopeSetting(nextVal) {
+    const norm = normalizeFontScope(nextVal);
+    desiredFontScope = norm;
+    try {
+        window.localStorage.setItem(FONT_SCOPE_STORAGE_KEY, norm);
+    } catch {}
+    const ctx = getContext();
+    if (ctx?.extensionSettings) {
+        ctx.extensionSettings[SETTINGS_KEY] = {
+            ...(ctx.extensionSettings[SETTINGS_KEY] || {}),
+            fontScope: norm
+        };
+        ctx.saveSettingsDebounced?.();
+    }
+}
+
+function readFontCustomInputSetting(preferPersisted = false) {
+    if (!preferPersisted && typeof desiredFontCustomInput === 'string') return desiredFontCustomInput;
+    const ctx = getContext();
+    const extVal = ctx?.extensionSettings?.[SETTINGS_KEY]?.fontCustomInput;
+    if (typeof extVal === 'string') {
+        desiredFontCustomInput = extVal;
+        return extVal;
+    }
+    try {
+        const local = window.localStorage.getItem(FONT_CUSTOM_INPUT_STORAGE_KEY);
+        if (local !== null) {
+            desiredFontCustomInput = local;
+            return local;
+        }
+    } catch {}
+    desiredFontCustomInput = '';
+    return '';
+}
+
+function writeFontCustomInputSetting(nextVal) {
+    const strVal = String(nextVal || '').trim();
+    desiredFontCustomInput = strVal;
+    try {
+        window.localStorage.setItem(FONT_CUSTOM_INPUT_STORAGE_KEY, strVal);
+    } catch {}
+    const ctx = getContext();
+    if (ctx?.extensionSettings) {
+        ctx.extensionSettings[SETTINGS_KEY] = {
+            ...(ctx.extensionSettings[SETTINGS_KEY] || {}),
+            fontCustomInput: strVal
+        };
+        ctx.saveSettingsDebounced?.();
+    }
+}
+
+function renderFontStatusUI() {
+    const statusEl = document.getElementById('virgo_ui_font_status');
+    const localPill = document.getElementById('virgo_ui_font_local_pill');
+    const localName = document.getElementById('virgo_ui_font_local_name');
+    const meta = lastFontStatus.localMeta;
+    if (localPill && localName) {
+        if (meta?.name) {
+            localName.textContent = meta.name;
+            localName.title = meta.name;
+            localPill.hidden = false;
+        } else {
+            localPill.hidden = true;
+            localName.textContent = '';
+        }
+    }
+    if (statusEl) {
+        if (lastFontStatus.text && readFontPresetSetting() === 'custom') {
+            statusEl.textContent = lastFontStatus.text;
+            statusEl.dataset.tone = lastFontStatus.tone || 'muted';
+            statusEl.hidden = false;
+        } else {
+            statusEl.textContent = '';
+            statusEl.hidden = true;
         }
     }
 }
 
+function ensureFontManager() {
+    if (!fontManager) {
+        fontManager = createFontManager({
+            onStatusChange: (status) => {
+                lastFontStatus = status || { text: '', tone: 'muted', localMeta: null };
+                renderFontStatusUI();
+            }
+        });
+    }
+    return fontManager;
+}
+
+function applyFonts(force = false) {
+    if (!enabled) return;
+    void ensureFontManager().apply({
+        preset: readFontPresetSetting(),
+        scope: readFontScopeSetting(),
+        customInput: readFontCustomInputSetting(),
+        force
+    });
+}
+
+function mountFontStylesheets() {
+    applyFonts(false);
+}
+
 function unmountFontStylesheets(removeNode = false) {
-    for (const entry of FONT_STYLESHEETS) {
-        const link = document.getElementById(entry.id);
-        if (!link) continue;
-        if (removeNode) {
-            link.remove();
-        } else {
-            link.disabled = true;
-            if (link.sheet) link.sheet.disabled = true;
-        }
-    }
-    if (removeNode) {
-        document.getElementById(FONT_PRECONNECT_ID)?.remove();
-    }
+    fontManager?.unmount(removeNode);
 }
 
 function findStylesheetLink() {
@@ -599,6 +682,38 @@ function mountExtensionPanelCard() {
                 <input id="virgo_ui_bg_transparency" type="range" min="0" max="100" step="1" value="${readBgTransparencySetting()}" />
                 <span id="virgo_ui_bg_transparency_val" class="virgo-card-slider-val">${readBgTransparencySetting()}%</span>
             </div>
+            <div class="virgo-card-font-section">
+                <div class="virgo-card-font-row">
+                    <label class="virgo-card-field-label" for="virgo_ui_font_preset">阅读字体</label>
+                    <select id="virgo_ui_font_preset">
+                        ${FONT_PRESETS.map(p => `<option value="${p.id}"${readFontPresetSetting() === p.id ? ' selected' : ''}>${p.label}</option>`).join('')}
+                    </select>
+                </div>
+                <div id="virgo_ui_font_scope_row" class="virgo-card-font-subrow" ${['wenkai', 'serif', 'custom'].includes(readFontPresetSetting()) ? '' : 'hidden'}>
+                    <label class="checkbox_label" for="virgo_ui_font_reading_only" style="display:flex;align-items:center;gap:8px;cursor:pointer;margin:0;">
+                        <input id="virgo_ui_font_reading_only" type="checkbox" ${readFontScopeSetting() !== 'global' ? 'checked' : ''} />
+                        <span>仅替换聊天正文（保持界面整齐）</span>
+                    </label>
+                </div>
+                <div id="virgo_ui_font_custom_box" class="virgo-card-font-custom" ${readFontPresetSetting() === 'custom' ? '' : 'hidden'}>
+                    <div class="virgo-font-upload-row">
+                        <input id="virgo_ui_font_file" type="file" hidden accept=".ttf,.otf,.woff,.woff2,.ttc,font/ttf,font/otf,font/woff,font/woff2,application/x-font-ttf,application/x-font-opentype,application/font-woff,application/font-woff2,application/octet-stream" />
+                        <button type="button" id="virgo_ui_font_upload_btn" class="menu_button virgo-font-btn">
+                            <i class="fa-solid fa-upload" aria-hidden="true"></i>
+                            <span>导入本地字体</span>
+                        </button>
+                        <div id="virgo_ui_font_local_pill" class="virgo-font-local-pill" hidden>
+                            <span id="virgo_ui_font_local_name" class="virgo-font-local-name"></span>
+                            <button type="button" id="virgo_ui_font_remove_btn" class="virgo-font-remove-btn" title="移除本地字体" aria-label="移除本地字体">×</button>
+                        </div>
+                    </div>
+                    <div class="virgo-font-input-row">
+                        <input id="virgo_ui_font_custom_input" type="text" placeholder="字体名 / 在线 CSS 链接" autocomplete="off" />
+                        <button type="button" id="virgo_ui_font_apply_btn" class="menu_button virgo-font-btn">应用</button>
+                    </div>
+                    <div id="virgo_ui_font_status" class="virgo-font-status" role="status" aria-live="polite" hidden></div>
+                </div>
+            </div>
             <small class="virgo-card-desc" style="display:block;margin-top:8px;opacity:0.76;line-height:1.5;">
                 桌面端移至屏幕顶部唤出悬浮顶栏（快捷键 <code>Alt + T</code> 固定），手机端轻点顶部微光横条唤出；
                 取消勾选或在地址栏附加 <code>?classic</code> 可即时无痕恢复原生界面。
@@ -638,6 +753,98 @@ function mountExtensionPanelCard() {
         writeBgTransparencySetting(val, true);
         syncTranslucentBg();
     });
+
+    const fontSelect = card.querySelector('#virgo_ui_font_preset');
+    const fontScopeRow = card.querySelector('#virgo_ui_font_scope_row');
+    const fontReadingOnly = card.querySelector('#virgo_ui_font_reading_only');
+    const fontCustomBox = card.querySelector('#virgo_ui_font_custom_box');
+    const fontFileInput = card.querySelector('#virgo_ui_font_file');
+    const fontUploadBtn = card.querySelector('#virgo_ui_font_upload_btn');
+    const fontRemoveBtn = card.querySelector('#virgo_ui_font_remove_btn');
+    const fontCustomInput = card.querySelector('#virgo_ui_font_custom_input');
+    const fontApplyBtn = card.querySelector('#virgo_ui_font_apply_btn');
+
+    if (fontCustomInput) {
+        fontCustomInput.value = readFontCustomInputSetting();
+    }
+
+    const syncFontVisibility = (preset) => {
+        const def = FONT_PRESETS.find(p => p.id === preset);
+        if (fontScopeRow) fontScopeRow.hidden = !def?.supportsScope;
+        if (fontCustomBox) fontCustomBox.hidden = preset !== 'custom';
+        renderFontStatusUI();
+    };
+
+    fontSelect?.addEventListener('change', () => {
+        const nextPreset = normalizeFontPreset(fontSelect.value);
+        writeFontPresetSetting(nextPreset);
+        syncFontVisibility(nextPreset);
+        applyFonts(true);
+    });
+
+    fontReadingOnly?.addEventListener('change', () => {
+        writeFontScopeSetting(fontReadingOnly.checked ? 'reading' : 'global');
+        applyFonts(true);
+    });
+
+    const commitCustomFontInput = () => {
+        const val = fontCustomInput?.value ?? '';
+        writeFontCustomInputSetting(val);
+        if (readFontPresetSetting() !== 'custom') {
+            writeFontPresetSetting('custom');
+            if (fontSelect) fontSelect.value = 'custom';
+            syncFontVisibility('custom');
+        }
+        applyFonts(true);
+    };
+
+    fontApplyBtn?.addEventListener('click', commitCustomFontInput);
+    fontCustomInput?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            commitCustomFontInput();
+        }
+    });
+
+    fontUploadBtn?.addEventListener('click', () => {
+        if (fontFileInput) {
+            fontFileInput.value = '';
+            fontFileInput.click();
+        }
+    });
+
+    fontFileInput?.addEventListener('change', async () => {
+        const file = fontFileInput.files?.[0];
+        if (!file) return;
+        const uploadLabel = fontUploadBtn?.querySelector('span');
+        if (fontUploadBtn) fontUploadBtn.disabled = true;
+        if (uploadLabel) uploadLabel.textContent = '导入中…';
+        try {
+            const res = await ensureFontManager().importLocalFile(file);
+            if (res.ok && readFontPresetSetting() === 'custom') {
+                if (fontCustomInput) fontCustomInput.value = '';
+                writeFontCustomInputSetting('');
+                applyFonts(true);
+            }
+        } finally {
+            if (fontUploadBtn) fontUploadBtn.disabled = false;
+            if (uploadLabel) uploadLabel.textContent = '导入本地字体';
+        }
+    });
+
+    fontRemoveBtn?.addEventListener('click', async () => {
+        await ensureFontManager().removeLocalFile();
+        applyFonts(true);
+    });
+
+    // 异步回填已保存的本地字体文件名徽标
+    void ensureFontManager().getLocalMeta().then((meta) => {
+        if (meta && !lastFontStatus.localMeta) {
+            lastFontStatus = { ...lastFontStatus, localMeta: meta };
+            renderFontStatusUI();
+        }
+    });
+    renderFontStatusUI();
 
     const updateBtn = card.querySelector('#virgo_ui_update_btn');
     const updateIcon = updateBtn?.querySelector('i');
@@ -855,10 +1062,30 @@ function boot() {
         syncTranslucentBg();
     };
 
+    const syncFontControlsUI = (preferPersisted = false) => {
+        const preset = readFontPresetSetting(preferPersisted);
+        const scope = readFontScopeSetting(preferPersisted);
+        const customInput = readFontCustomInputSetting(preferPersisted);
+        const sel = document.getElementById('virgo_ui_font_preset');
+        const scopeRow = document.getElementById('virgo_ui_font_scope_row');
+        const scopeCb = document.getElementById('virgo_ui_font_reading_only');
+        const customBox = document.getElementById('virgo_ui_font_custom_box');
+        const customEl = document.getElementById('virgo_ui_font_custom_input');
+        const def = FONT_PRESETS.find(p => p.id === preset);
+        if (sel) sel.value = preset;
+        if (scopeCb) scopeCb.checked = scope !== 'global';
+        if (scopeRow) scopeRow.hidden = !def?.supportsScope;
+        if (customBox) customBox.hidden = preset !== 'custom';
+        if (customEl && document.activeElement !== customEl) customEl.value = customInput;
+        renderFontStatusUI();
+        applyFonts(false);
+    };
+
     const onAppReady = () => {
         mountExtensionPanelCard();
         syncVirgo();
         syncBgControlsUI(true);
+        syncFontControlsUI(true);
         runtime?.refresh();
         welcomeManager?.refresh();
         composerManager?.refresh();
@@ -871,6 +1098,8 @@ function boot() {
         if (cb) cb.checked = next;
         syncVirgo();
         syncBgControlsUI(true);
+        syncFontControlsUI(true);
+        runtime?.refresh();
     };
 
     syncVirgo();
@@ -932,6 +1161,8 @@ function boot() {
             disableVirgo();
             cancelHostBackdropNotify();
             unmountStylesheet(true);
+            fontManager = null;
+            lastFontStatus = { text: '', tone: 'muted', localMeta: null };
             document.getElementById('virgo-ext-card')?.remove();
         }
     };

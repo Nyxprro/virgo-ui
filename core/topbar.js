@@ -9,6 +9,7 @@
 
 const SCHEME_STORAGE_KEY = 'virgo-color-scheme';
 const PIN_STORAGE_KEY = 'virgo-bar-pinned';
+const BG_MOB_COLS_STORAGE_KEY = 'virgo-bg-mob-cols';
 const HIDE_DELAY_MS = 420;
 const EDGE_TRIGGER_PX = 14;
 const DOCK_CUSHION_PX = 12;
@@ -651,6 +652,8 @@ export function createVirgoRuntime({ onBackdropChange } = {}) {
         // 5.6 右侧角色管理栏收藏热切换（#HotSwapWrapper .hotswap）：PC 滚轮横向滚动 + 超出一排自动显示展开/收起钮
         let hotswapCleanup = null;
         let scheduleHotswapSyncRef = null;
+        let syncMobileBgZoomRef = null;
+        let closeOpenBgMobileMenusRef = null;
         const setupHotswapEnhance = () => {
             if (hotswapCleanup) {
                 scheduleHotswapSyncRef?.();
@@ -767,6 +770,12 @@ export function createVirgoRuntime({ onBackdropChange } = {}) {
             const { hasBlocking, hasCenter } = inspectDrawers();
             syncCenterDrawerAttr(hasCenter);
             setupHotswapEnhance();
+            const bgDrawer = doc.getElementById('Backgrounds');
+            if (bgDrawer?.classList.contains('openDrawer')) {
+                syncMobileBgZoomRef?.();
+            } else {
+                closeOpenBgMobileMenusRef?.();
+            }
             if (hasBlocking || hasCenter) {
                 const holder = doc.getElementById('top-settings-holder');
                 holder?.querySelectorAll('.drawer-content.openDrawer').forEach((d) => scheduleTagGhostButtons(d));
@@ -1247,6 +1256,127 @@ export function createVirgoRuntime({ onBackdropChange } = {}) {
             }
         });
 
+        // 8.5 手机端背景图库独立缩放（1~3 列，默认 2 列，不覆写桌面 5 列云端设置）+ 菜单点空白/`Esc` 收起
+        const BG_MOB_MIN_COLS = 1;
+        const BG_MOB_MAX_COLS = 3;
+        const clampBgMobCols = (v) => {
+            const n = parseInt(v, 10);
+            if (!Number.isFinite(n)) return 2;
+            return Math.max(BG_MOB_MIN_COLS, Math.min(BG_MOB_MAX_COLS, n));
+        };
+        let bgMobCols = clampBgMobCols(readPref(BG_MOB_COLS_STORAGE_KEY, '2'));
+        let bgMenuCloseTimer = 0;
+
+        const syncMobileBgZoom = () => {
+            const zoomInBtn = doc.getElementById('bg_thumb_zoom_in');
+            const zoomOutBtn = doc.getElementById('bg_thumb_zoom_out');
+            if (!narrowScreenMedia.matches) {
+                setRootVarIfChanged('--virgo-bg-mob-cols', null);
+                setRootVarIfChanged('--virgo-bg-mob-ratio', null);
+                setRootVarIfChanged('--virgo-bg-mob-folder-cols', null);
+                const hostCols = parseInt(root.style.getPropertyValue('--bg-thumb-columns'), 10);
+                if (Number.isFinite(hostCols)) {
+                    if (zoomInBtn) zoomInBtn.disabled = hostCols <= 2;
+                    if (zoomOutBtn) zoomOutBtn.disabled = hostCols >= 8;
+                }
+                return;
+            }
+            const ratio = bgMobCols === 1 ? '16 / 10' : (bgMobCols === 3 ? '6 / 5' : '4 / 3');
+            const folderCols = bgMobCols === 1 ? '2' : '3';
+            setRootVarIfChanged('--virgo-bg-mob-cols', String(bgMobCols));
+            setRootVarIfChanged('--virgo-bg-mob-ratio', ratio);
+            setRootVarIfChanged('--virgo-bg-mob-folder-cols', folderCols);
+            if (zoomInBtn) zoomInBtn.disabled = bgMobCols <= BG_MOB_MIN_COLS;
+            if (zoomOutBtn) zoomOutBtn.disabled = bgMobCols >= BG_MOB_MAX_COLS;
+        };
+        syncMobileBgZoomRef = syncMobileBgZoom;
+
+        const closeOpenBgMobileMenus = () => {
+            if (bgMenuCloseTimer) {
+                window.clearTimeout(bgMenuCloseTimer);
+                bgMenuCloseTimer = 0;
+            }
+            const bgDrawer = doc.getElementById('Backgrounds');
+            if (!bgDrawer) return;
+            bgDrawer.querySelectorAll('.bg_example.mobile-menu-open, .bg_folder_tile.mobile-menu-open')
+                .forEach((el) => el.classList.remove('mobile-menu-open'));
+        };
+        closeOpenBgMobileMenusRef = closeOpenBgMobileMenus;
+
+        const onBgZoomClickCapture = (e) => {
+            if (!active || !narrowScreenMedia.matches) return;
+            const target = e.target;
+            if (!(target instanceof Element)) return;
+            const zoomBtn = target.closest('#bg_thumb_zoom_in, #bg_thumb_zoom_out');
+            if (zoomBtn) {
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                e.stopPropagation();
+                const delta = zoomBtn.id === 'bg_thumb_zoom_in' ? -1 : 1;
+                const next = clampBgMobCols(bgMobCols + delta);
+                if (next !== bgMobCols) {
+                    bgMobCols = next;
+                    writePref(BG_MOB_COLS_STORAGE_KEY, bgMobCols);
+                }
+                syncMobileBgZoom();
+                return;
+            }
+            const bgDrawer = target.closest('#Backgrounds');
+            if (!bgDrawer) return;
+            if (target.closest('.mobile-only-menu-toggle')) return;
+            if (target.closest('.jg-menu')) {
+                if (target.closest('.jg-button')) {
+                    if (bgMenuCloseTimer) window.clearTimeout(bgMenuCloseTimer);
+                    bgMenuCloseTimer = window.setTimeout(() => {
+                        bgMenuCloseTimer = 0;
+                        closeOpenBgMobileMenus();
+                    }, 0);
+                }
+                return;
+            }
+            const openMenuTile = bgDrawer.querySelector('.bg_example.mobile-menu-open, .bg_folder_tile.mobile-menu-open');
+            if (!openMenuTile) return;
+            if (openMenuTile.contains(target)) {
+                // 点击已展开菜单卡片自身预览图（胶囊外）时仅收起菜单，防误切换壁纸或误进文件夹
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                e.stopPropagation();
+            }
+            closeOpenBgMobileMenus();
+        };
+
+        const onBgEscKey = (e) => {
+            if (e.key === 'Escape') closeOpenBgMobileMenus();
+        };
+
+        doc.addEventListener('click', onBgZoomClickCapture, true);
+        doc.addEventListener('keydown', onBgEscKey);
+        const onNarrowBgChange = () => syncMobileBgZoom();
+        narrowScreenMedia.addEventListener?.('change', onNarrowBgChange);
+        syncMobileBgZoom();
+        onCleanup(() => {
+            syncMobileBgZoomRef = null;
+            closeOpenBgMobileMenusRef = null;
+            if (bgMenuCloseTimer) {
+                window.clearTimeout(bgMenuCloseTimer);
+                bgMenuCloseTimer = 0;
+            }
+            doc.removeEventListener('click', onBgZoomClickCapture, true);
+            doc.removeEventListener('keydown', onBgEscKey);
+            narrowScreenMedia.removeEventListener?.('change', onNarrowBgChange);
+            setRootVarIfChanged('--virgo-bg-mob-cols', null);
+            setRootVarIfChanged('--virgo-bg-mob-ratio', null);
+            setRootVarIfChanged('--virgo-bg-mob-folder-cols', null);
+            const zoomInBtn = doc.getElementById('bg_thumb_zoom_in');
+            const zoomOutBtn = doc.getElementById('bg_thumb_zoom_out');
+            const hostCols = parseInt(root.style.getPropertyValue('--bg-thumb-columns'), 10);
+            if (Number.isFinite(hostCols)) {
+                if (zoomInBtn) zoomInBtn.disabled = hostCols <= 2;
+                if (zoomOutBtn) zoomOutBtn.disabled = hostCols >= 8;
+            }
+            closeOpenBgMobileMenus();
+        });
+
         // 9. 初始化完成，激活所有样式与隐藏态
         applyScheme(false);
         syncPinUI(false);
@@ -1277,6 +1407,7 @@ export function createVirgoRuntime({ onBackdropChange } = {}) {
                 tagGhostIconButtons();
                 syncDrawerLock();
                 setupHotswapEnhance();
+                syncMobileBgZoom();
             }
         };
     } catch (err) {
