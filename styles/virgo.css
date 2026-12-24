@@ -1217,8 +1217,12 @@ html[data-virgo-active="1"] #right-nav-panel.fillRight {
       （兼容默认 / 气泡 / 文档三种原酒馆布局设置，呈现一致视觉）
    ========================================================================== */
 
-/* 全宽舞台下居中阅读列：100% 尊重酒馆「页面宽度」滑块 (--sheldWidth)，滚动条自然贴屏幕最右边缘 */
+/* 全宽舞台下居中阅读列：100% 尊重酒馆「页面宽度」滑块 (--sheldWidth)，滚动条自然贴屏幕最右边缘；
+   显式锁定 flex-shrink: 0，防止 #chat（display: flex; flex-direction: column）配合第三方长聊优化插件
+   （如柏宝箱 content-visibility: auto + contain-intrinsic-block-size）时将离屏楼层压扁塌缩，
+   根治叠加「生成完成后定位新消息」底部锚点时发送瞬间视角弹回顶部、失败后又弹回底部的上下乱跳 */
 html[data-virgo-active="1"] #chat > :is(.mes, #show_more_messages) {
+  flex-shrink: 0 !important;
   width: var(--sheldWidth) !important;
   max-width: min(100%, calc(100vw - 28px)) !important;
   margin-inline: auto !important;
