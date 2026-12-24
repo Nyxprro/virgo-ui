@@ -329,6 +329,32 @@ async function idbDeleteLocalFont() {
     }
 }
 
+// 彻底删除 IndexedDB 本地字体数据库（供卸载/清理扩展数据时做到零空间残留，带超时兜底避免阻塞宿主 hook）
+export function purgeLocalFontDatabase() {
+    return new Promise((resolve) => {
+        if (typeof indexedDB === 'undefined') {
+            resolve(false);
+            return;
+        }
+        let settled = false;
+        const done = (ok) => {
+            if (settled) return;
+            settled = true;
+            window.clearTimeout(timer);
+            resolve(ok);
+        };
+        const timer = window.setTimeout(() => done(false), 1500);
+        try {
+            const req = indexedDB.deleteDatabase(IDB_NAME);
+            req.onsuccess = () => done(true);
+            req.onerror = () => done(false);
+            req.onblocked = () => done(false);
+        } catch {
+            done(false);
+        }
+    });
+}
+
 export function createFontManager({ onStatusChange } = {}) {
     let mounted = false;
     let applyToken = 0;

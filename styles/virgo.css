@@ -6281,7 +6281,7 @@ html[data-virgo-active="1"] #WorldInfo .wi-card-entry {
   box-shadow: none !important;
 }
 
-html[data-virgo-active="1"] #WorldInfo .world_entry .inline-drawer > .inline-drawer-header {
+html[data-virgo-active="1"] #WorldInfo .world_entry:not([data-bai-bai-world-info-mobile-header-layout="true"]) .world_entry_form > .inline-drawer > .inline-drawer-header {
   display: flex !important;
   flex-wrap: nowrap !important;
   align-items: center !important;
@@ -6296,18 +6296,18 @@ html[data-virgo-active="1"] #WorldInfo .world_entry .inline-drawer > .inline-dra
   transition: background-color 140ms ease !important;
 }
 
-html[data-virgo-active="1"] #WorldInfo .world_entry .inline-drawer > .inline-drawer-header:hover {
+html[data-virgo-active="1"] #WorldInfo .world_entry:not([data-bai-bai-world-info-mobile-header-layout="true"]) .world_entry_form > .inline-drawer > .inline-drawer-header:hover {
   background-color: var(--v-tint-control) !important;
 }
 
-html[data-virgo-active="1"] #WorldInfo .world_entry .inline-drawer > .inline-drawer-header .drag-handle {
+html[data-virgo-active="1"] #WorldInfo .world_entry .world_entry_form > .inline-drawer > .inline-drawer-header .drag-handle {
   color: var(--v-text-faint);
   font-size: 12px;
   cursor: grab;
   padding: 0 2px;
 }
 
-html[data-virgo-active="1"] #WorldInfo .world_entry .inline-drawer > .inline-drawer-header > .world_entry_thin_controls {
+html[data-virgo-active="1"] #WorldInfo .world_entry .world_entry_form > .inline-drawer > .inline-drawer-header > .world_entry_thin_controls {
   flex: 1 1 0 !important;
   min-width: 0 !important;
   display: flex !important;
@@ -6331,7 +6331,7 @@ html[data-virgo-active="1"] #WorldInfo .world_entry .killSwitch.fa-toggle-on {
   color: var(--v-accent) !important;
 }
 
-html[data-virgo-active="1"] #WorldInfo .world_entry .inline-drawer > .inline-drawer-header .world_entry_thin_controls > .flex-container {
+html[data-virgo-active="1"] #WorldInfo .world_entry .world_entry_form > .inline-drawer > .inline-drawer-header .world_entry_thin_controls > .flex-container {
   flex: 1 1 0 !important;
   min-width: 0 !important;
   display: flex !important;
@@ -6406,8 +6406,8 @@ html[data-virgo-active="1"] #WorldInfo .world_entry :is(.WIEnteryHeaderControls,
   gap: var(--v-wi-gap) !important;
 }
 
-/* 压制宿主 mobile-styles.css 在 769px~1000px 中屏下强显移动端字段标签（<=768px 移动端段会显式重新打开） */
-html[data-virgo-active="1"] #WorldInfo .world_entry .WIEntryHeaderTitleMobile {
+/* 压制宿主 mobile-styles.css 在 769px~1000px 中屏下强显移动端字段标签（<=768px 移动端段与柏宝箱移动端布局会显式显示） */
+html[data-virgo-active="1"] #WorldInfo .world_entry:not([data-bai-bai-world-info-mobile-header-layout="true"]) .WIEntryHeaderTitleMobile {
   display: none !important;
 }
 
@@ -6462,7 +6462,7 @@ html[data-virgo-active="1"] #WorldInfo .world_entry :is(.WIEnteryHeaderControls,
   margin: 0;
 }
 
-html[data-virgo-active="1"] #WorldInfo .world_entry .inline-drawer > .inline-drawer-header > .menu_button {
+html[data-virgo-active="1"] #WorldInfo .world_entry .world_entry_form > .inline-drawer > .inline-drawer-header > .menu_button {
   width: 26px !important;
   height: 26px !important;
   min-width: 26px !important;
@@ -6483,7 +6483,7 @@ html[data-virgo-active="1"] #WorldInfo .world_entry .delete_entry_button:hover {
 }
 
 /* 条目展开编辑区（.inline-drawer-outlet）：柔和抬升表面 + 全部微标左对齐 + 灭白滚动条 + 完整 Select2 */
-html[data-virgo-active="1"] #WorldInfo .world_entry .inline-drawer > .inline-drawer-content.inline-drawer-outlet {
+html[data-virgo-active="1"] #WorldInfo .world_entry .world_entry_form > .inline-drawer > .inline-drawer-content.inline-drawer-outlet {
   background-color: var(--v-tint-subtle) !important;
   border-top: 1px solid var(--v-hairline) !important;
   padding: 14px 16px 16px 16px !important;
@@ -6712,11 +6712,11 @@ html[data-virgo-active="1"] #WorldInfo .world_entry_edit [name="WIEntryBottomCon
     display: none !important;
   }
 
-  html[data-virgo-active="1"] #WorldInfo .world_entry .inline-drawer > .inline-drawer-header {
+  html[data-virgo-active="1"] #WorldInfo .world_entry:not([data-bai-bai-world-info-mobile-header-layout="true"]) .world_entry_form > .inline-drawer > .inline-drawer-header {
     flex-wrap: wrap !important;
   }
 
-  html[data-virgo-active="1"] #WorldInfo .world_entry .inline-drawer > .inline-drawer-header .world_entry_thin_controls > .flex-container {
+  html[data-virgo-active="1"] #WorldInfo .world_entry:not([data-bai-bai-world-info-mobile-header-layout="true"]) .world_entry_form > .inline-drawer > .inline-drawer-header .world_entry_thin_controls > .flex-container {
     flex-wrap: wrap !important;
   }
 }
@@ -8851,8 +8851,8 @@ html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomePanel .recentChatLis
     display: none !important;
   }
 
-  html[data-virgo-active="1"] #WorldInfo #world_editor_select,
-  html[data-virgo-active="1"] #WorldInfo #world_editor_select ~ .select2-container {
+  html[data-virgo-active="1"] #WorldInfo #world_popup:not([data-bai-bai-world-info-popup-layout="true"]) #world_editor_select,
+  html[data-virgo-active="1"] #WorldInfo #world_popup:not([data-bai-bai-world-info-popup-layout="true"]) #world_editor_select ~ .select2-container {
     order: 1 !important;
     flex: 1 0 100% !important;
     width: 100% !important;
@@ -8869,17 +8869,24 @@ html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomePanel .recentChatLis
     padding-right: 34px !important;
   }
 
-  html[data-virgo-active="1"] #WorldInfo #world_create_button {
+  html[data-virgo-active="1"] #WorldInfo #world_popup:not([data-bai-bai-world-info-popup-layout="true"]) #world_create_button {
     order: 2 !important;
     margin-right: auto !important;
   }
 
-  html[data-virgo-active="1"] #WorldInfo :is(#world_import_button, #world_popup_export, #world_popup_name_button, #world_duplicate, #world_popup_delete) {
+  html[data-virgo-active="1"] #WorldInfo #world_popup:not([data-bai-bai-world-info-popup-layout="true"]) :is(#world_import_button, #world_popup_export, #world_popup_name_button, #world_duplicate, #world_popup_delete) {
     order: 3 !important;
+  }
+
+  html[data-virgo-active="1"] #WorldInfo :is(#world_import_button, #world_popup_export, #world_popup_name_button, #world_duplicate, #world_popup_delete) {
     width: 32px !important;
     height: 32px !important;
     min-width: 32px !important;
     min-height: 32px !important;
+  }
+
+  html[data-virgo-active="1"] #WorldInfo #world_popup[data-bai-bai-world-info-popup-layout="true"] > .bai-bai-wi-popup-header {
+    margin-top: 6px !important;
   }
 
   html[data-virgo-active="1"] #WorldInfo #world_info_search,
@@ -8889,8 +8896,8 @@ html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomePanel .recentChatLis
     min-width: 0 !important;
   }
 
-  /* 图二修复：条目折叠头两行完整版（2 行 6 列确定性 Grid：第 1 行 [v][●][完整标题+策略]，第 2 行 [4 参数网格] + [⇄/❐/🗑] 零重叠零溢出） */
-  html[data-virgo-active="1"] #WorldInfo .world_entry .inline-drawer > .inline-drawer-header {
+  /* 图二修复：条目折叠头两行完整版（仅限定原生 .world_entry_form 直接子代，避免误伤展开区嵌套抽屉与第三方重构布局） */
+  html[data-virgo-active="1"] #WorldInfo .world_entry:not([data-bai-bai-world-info-mobile-header-layout="true"]) .world_entry_form > .inline-drawer > .inline-drawer-header {
     display: grid !important;
     grid-template-columns: 18px 26px minmax(0, 1fr) 22px 22px 22px !important;
     grid-template-rows: auto auto !important;
@@ -8900,16 +8907,23 @@ html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomePanel .recentChatLis
     padding: 9px 8px !important;
   }
 
-  html[data-virgo-active="1"] #WorldInfo .world_entry .inline-drawer > .inline-drawer-header .drag-handle {
+  /* 通用第三方世界书插件防压扁兜底：非原生直接子容器自动跨满全宽，防止被锁进 18px 首列 */
+  html[data-virgo-active="1"] #WorldInfo .world_entry:not([data-bai-bai-world-info-mobile-header-layout="true"]) .world_entry_form > .inline-drawer > .inline-drawer-header > :not(.drag-handle):not(.world_entry_thin_controls):not(.menu_button):not(.inline-drawer-toggle):not(.killSwitch) {
+    grid-column: 1 / -1 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  html[data-virgo-active="1"] #WorldInfo .world_entry:not([data-bai-bai-world-info-mobile-header-layout="true"]) .world_entry_form > .inline-drawer > .inline-drawer-header .drag-handle {
     display: none !important;
   }
 
-  html[data-virgo-active="1"] #WorldInfo .world_entry .inline-drawer > .inline-drawer-header > .world_entry_thin_controls,
-  html[data-virgo-active="1"] #WorldInfo .world_entry .inline-drawer > .inline-drawer-header .world_entry_thin_controls > .flex-container {
+  html[data-virgo-active="1"] #WorldInfo .world_entry:not([data-bai-bai-world-info-mobile-header-layout="true"]) .world_entry_form > .inline-drawer > .inline-drawer-header > .world_entry_thin_controls,
+  html[data-virgo-active="1"] #WorldInfo .world_entry:not([data-bai-bai-world-info-mobile-header-layout="true"]) .world_entry_form > .inline-drawer > .inline-drawer-header .world_entry_thin_controls > .flex-container {
     display: contents !important;
   }
 
-  html[data-virgo-active="1"] #WorldInfo .world_entry .inline-drawer > .inline-drawer-header .inline-drawer-toggle {
+  html[data-virgo-active="1"] #WorldInfo .world_entry:not([data-bai-bai-world-info-mobile-header-layout="true"]) .world_entry_form > .inline-drawer > .inline-drawer-header .inline-drawer-toggle {
     grid-column: 1 !important;
     grid-row: 1 !important;
     width: 18px !important;
@@ -8918,7 +8932,7 @@ html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomePanel .recentChatLis
     justify-self: center !important;
   }
 
-  html[data-virgo-active="1"] #WorldInfo .world_entry .killSwitch {
+  html[data-virgo-active="1"] #WorldInfo .world_entry:not([data-bai-bai-world-info-mobile-header-layout="true"]) .killSwitch {
     grid-column: 2 !important;
     grid-row: 1 !important;
     width: 26px !important;
@@ -8927,7 +8941,7 @@ html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomePanel .recentChatLis
     justify-self: center !important;
   }
 
-  html[data-virgo-active="1"] #WorldInfo .world_entry .WIEntryTitleAndStatus {
+  html[data-virgo-active="1"] #WorldInfo .world_entry:not([data-bai-bai-world-info-mobile-header-layout="true"]) .WIEntryTitleAndStatus {
     grid-column: 3 / -1 !important;
     grid-row: 1 !important;
     width: 100% !important;
@@ -8950,7 +8964,7 @@ html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomePanel .recentChatLis
     font-size: 13.5px !important;
   }
 
-  html[data-virgo-active="1"] #WorldInfo .world_entry select[name="entryStateSelector"] {
+  html[data-virgo-active="1"] #WorldInfo .world_entry:not([data-bai-bai-world-info-mobile-header-layout="true"]) select[name="entryStateSelector"] {
     flex: 0 0 50px !important;
     width: 50px !important;
     min-width: 50px !important;
@@ -9011,7 +9025,7 @@ html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomePanel .recentChatLis
     padding: 2px !important;
   }
 
-  html[data-virgo-active="1"] #WorldInfo .world_entry .inline-drawer > .inline-drawer-header > .menu_button {
+  html[data-virgo-active="1"] #WorldInfo .world_entry:not([data-bai-bai-world-info-mobile-header-layout="true"]) .world_entry_form > .inline-drawer > .inline-drawer-header > .menu_button {
     grid-row: 2 !important;
     align-self: end !important;
     justify-self: center !important;
@@ -9024,16 +9038,131 @@ html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomePanel .recentChatLis
     flex: none !important;
   }
 
-  html[data-virgo-active="1"] #WorldInfo .world_entry .inline-drawer > .inline-drawer-header > .move_entry_button {
+  html[data-virgo-active="1"] #WorldInfo .world_entry:not([data-bai-bai-world-info-mobile-header-layout="true"]) .world_entry_form > .inline-drawer > .inline-drawer-header > .move_entry_button {
     grid-column: 4 !important;
   }
 
-  html[data-virgo-active="1"] #WorldInfo .world_entry .inline-drawer > .inline-drawer-header > .duplicate_entry_button {
+  html[data-virgo-active="1"] #WorldInfo .world_entry:not([data-bai-bai-world-info-mobile-header-layout="true"]) .world_entry_form > .inline-drawer > .inline-drawer-header > .duplicate_entry_button {
     grid-column: 5 !important;
   }
 
-  html[data-virgo-active="1"] #WorldInfo .world_entry .inline-drawer > .inline-drawer-header > .delete_entry_button {
+  html[data-virgo-active="1"] #WorldInfo .world_entry:not([data-bai-bai-world-info-mobile-header-layout="true"]) .world_entry_form > .inline-drawer > .inline-drawer-header > .delete_entry_button {
     grid-column: 6 !important;
+  }
+
+  /* 柏宝箱（ST-BaiBai-Tools）移动端世界书新布局原生级兼容：全宽让位 + 纤细可点击展开箭头 + Apple 控件质感 */
+  html[data-virgo-active="1"] #WorldInfo #world_popup_entries_list > .world_entry[data-bai-bai-world-info-mobile-header-layout="true"] {
+    margin-top: 0 !important;
+  }
+
+  html[data-virgo-active="1"] #WorldInfo #world_popup_entries_list > .world_entry[data-bai-bai-world-info-mobile-header-layout="true"] > .world_entry_form.wi-card-entry {
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+  }
+
+  html[data-virgo-active="1"] #WorldInfo #world_popup_entries_list > .world_entry[data-bai-bai-world-info-mobile-header-layout="true"] .world_entry_form > .inline-drawer > .inline-drawer-header {
+    display: block !important;
+    background-color: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding: 10px 10px !important;
+    margin: 0 !important;
+  }
+
+  html[data-virgo-active="1"] #WorldInfo #world_popup_entries_list > .world_entry[data-bai-bai-world-info-mobile-header-layout="true"] .bai-bai-wi-mobile-header-grid {
+    grid-template-columns: minmax(0, 1fr) 48px 26px !important;
+  }
+
+  html[data-virgo-active="1"] #WorldInfo #world_popup_entries_list > .world_entry[data-bai-bai-world-info-mobile-header-layout="true"] .bai-bai-wi-mobile-title-cell textarea[name="comment"] {
+    height: 32px !important;
+    min-height: 32px !important;
+    line-height: 20px !important;
+    padding: 5px 8px !important;
+    font-size: 13.5px !important;
+  }
+
+  html[data-virgo-active="1"] #WorldInfo #world_popup_entries_list > .world_entry[data-bai-bai-world-info-mobile-header-layout="true"] .bai-bai-wi-mobile-state-cell select[name="entryStateSelector"] {
+    flex: none !important;
+    width: 48px !important;
+    min-width: 48px !important;
+    max-width: 48px !important;
+    height: 32px !important;
+    min-height: 32px !important;
+    padding: 2px 16px 2px 6px !important;
+    text-indent: 0 !important;
+    background-position: right 5px center !important;
+    background-size: 9px 6px !important;
+  }
+
+  html[data-virgo-active="1"] #WorldInfo #world_popup_entries_list > .world_entry[data-bai-bai-world-info-mobile-header-layout="true"] :is(.bai-bai-wi-mobile-position-label-cell, .bai-bai-wi-mobile-depth-label-cell, .bai-bai-wi-mobile-number-group) label {
+    color: var(--v-text-muted) !important;
+    opacity: 1 !important;
+  }
+
+  html[data-virgo-active="1"] #WorldInfo #world_popup_entries_list > .world_entry[data-bai-bai-world-info-mobile-header-layout="true"] :is(.bai-bai-wi-mobile-depth-cell, .bai-bai-wi-mobile-number-group) input[type="number"] {
+    text-align: center !important;
+    font-variant-numeric: tabular-nums !important;
+    border-radius: 8px !important;
+    padding: 2px 4px !important;
+    -moz-appearance: textfield;
+  }
+
+  html[data-virgo-active="1"] #WorldInfo #world_popup_entries_list > .world_entry[data-bai-bai-world-info-mobile-header-layout="true"] :is(.bai-bai-wi-mobile-depth-cell, .bai-bai-wi-mobile-number-group) input[type="number"]::-webkit-inner-spin-button,
+  html[data-virgo-active="1"] #WorldInfo #world_popup_entries_list > .world_entry[data-bai-bai-world-info-mobile-header-layout="true"] :is(.bai-bai-wi-mobile-depth-cell, .bai-bai-wi-mobile-number-group) input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  html[data-virgo-active="1"] #WorldInfo #world_popup_entries_list > .world_entry[data-bai-bai-world-info-mobile-header-layout="true"] .bai-bai-wi-mobile-action-group .menu_button {
+    border-radius: 8px !important;
+    font-size: 12.5px !important;
+  }
+
+  html[data-virgo-active="1"] #WorldInfo #world_popup_entries_list > .world_entry[data-bai-bai-world-info-mobile-header-layout="true"] .bai-bai-wi-mobile-expand-slot .inline-drawer-toggle {
+    width: 28px !important;
+    height: 28px !important;
+    min-width: 28px !important;
+    min-height: 28px !important;
+    max-width: 28px !important;
+    max-height: 28px !important;
+    border-radius: 8px !important;
+    background-color: var(--v-ctrl-bg) !important;
+    border: 1px solid var(--v-ctrl-border) !important;
+    color: var(--v-text-ui) !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    font-size: 0 !important;
+    line-height: 0 !important;
+    cursor: pointer !important;
+  }
+
+  html[data-virgo-active="1"] #WorldInfo #world_popup_entries_list > .world_entry[data-bai-bai-world-info-mobile-header-layout="true"] .bai-bai-wi-mobile-expand-slot .inline-drawer-toggle::before {
+    content: "" !important;
+    display: block !important;
+    width: 7px !important;
+    height: 7px !important;
+    border-right: 1.75px solid currentColor !important;
+    border-bottom: 1.75px solid currentColor !important;
+    border-radius: 0.5px !important;
+    transform: translateY(-1.5px) rotate(45deg) !important;
+    transition: transform 210ms var(--v-spring), color 150ms ease !important;
+  }
+
+  html[data-virgo-active="1"] #WorldInfo #world_popup_entries_list > .world_entry[data-bai-bai-world-info-mobile-header-layout="true"] .bai-bai-wi-mobile-expand-slot .inline-drawer-toggle:is(.fa-circle-chevron-up, .up) {
+    background-color: var(--v-accent-soft) !important;
+    border-color: color-mix(in srgb, var(--v-accent) 32%, transparent) !important;
+    color: var(--v-accent) !important;
+  }
+
+  html[data-virgo-active="1"] #WorldInfo #world_popup_entries_list > .world_entry[data-bai-bai-world-info-mobile-header-layout="true"] .bai-bai-wi-mobile-expand-slot .inline-drawer-toggle:is(.fa-circle-chevron-up, .up)::before {
+    transform: translateY(1.5px) rotate(-135deg) !important;
+  }
+
+  html[data-virgo-active="1"] #WorldInfo #world_popup_entries_list > .world_entry[data-bai-bai-world-info-mobile-header-layout="true"] .bai-bai-wi-mobile-expanded-extra-toggle {
+    width: 100% !important;
+    justify-content: space-between !important;
   }
 
   html[data-virgo-active="1"] #WorldInfo .world_entry_edit [name="keywordsAndLogicBlock"],

@@ -9,9 +9,9 @@ import { mountIsolation, unmountIsolation, getIsolationStats } from './core/isol
 import { createVirgoRuntime } from './core/topbar.js';
 import { createWelcomeManager } from './core/welcome.js';
 import { createComposerManager } from './core/composer.js';
-import { createFontManager, FONT_PRESETS, normalizeFontPreset, normalizeFontScope } from './core/fonts.js';
+import { createFontManager, FONT_PRESETS, normalizeFontPreset, normalizeFontScope, purgeLocalFontDatabase } from './core/fonts.js';
 
-const VERSION = '1.0.70';
+const VERSION = '1.0.71';
 const REPO_SLUG = 'Nyxprro/virgo-ui';
 const SETTINGS_KEY = 'virgoUI';
 const ENABLED_STORAGE_KEY = 'virgo-ui-enabled';
@@ -20,6 +20,18 @@ const BG_TRANSPARENCY_STORAGE_KEY = 'virgo-bg-transparency';
 const FONT_PRESET_STORAGE_KEY = 'virgo-font-preset';
 const FONT_SCOPE_STORAGE_KEY = 'virgo-font-scope';
 const FONT_CUSTOM_INPUT_STORAGE_KEY = 'virgo-font-custom-input';
+const ALL_STORAGE_KEYS = [
+    ENABLED_STORAGE_KEY,
+    BG_TRANSLUCENT_STORAGE_KEY,
+    BG_TRANSPARENCY_STORAGE_KEY,
+    FONT_PRESET_STORAGE_KEY,
+    FONT_SCOPE_STORAGE_KEY,
+    FONT_CUSTOM_INPUT_STORAGE_KEY,
+    'virgo-color-scheme',
+    'virgo-bar-pinned',
+    'virgo-bg-mob-cols',
+    'virgo-ext-dock-open'
+];
 const DEFAULT_BG_TRANSPARENCY = 35;
 const STYLE_LINK_ID = 'virgo-ui-stylesheet';
 const STYLE_PATHNAME = new URL('styles/virgo.css', import.meta.url).pathname;
@@ -29,6 +41,8 @@ let runtime = null;
 let welcomeManager = null;
 let composerManager = null;
 let fontManager = null;
+let booted = false;
+let activeTeardown = null;
 let enabled = false;
 let desiredEnabled = null;
 let desiredBgTranslucent = null;
@@ -541,6 +555,14 @@ function getExtensionFolderName() {
     }
 }
 
+function isHostExtensionDisabled() {
+    const list = getContext()?.extensionSettings?.disabledExtensions;
+    if (!Array.isArray(list) || !list.length) return false;
+    const folder = getExtensionFolderName();
+    if (!folder) return false;
+    return list.includes(`third-party/${folder}`) || list.includes(folder);
+}
+
 function compareVersions(a, b) {
     const pa = String(a || '').replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
     const pb = String(b || '').replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
@@ -603,11 +625,14 @@ async function resolveExtensionTarget(signal) {
     return { folderName, global: false, isSystem: false, discovered: false };
 }
 
-async function fetchRemoteManifestVersion(slug, branch, signal, allowCdnFallback = false) {
+async function fetchRemoteManifestVersion(slug, branch, signal, allowCdnFallback = true) {
     const safeBranch = encodeURIComponent(branch || 'main');
     const urls = [`https://raw.githubusercontent.com/${slug}/${safeBranch}/manifest.json`];
     if (allowCdnFallback) {
-        urls.push(`https://cdn.jsdelivr.net/gh/${slug}@${safeBranch}/manifest.json`);
+        urls.push(
+            `https://cdn.jsdelivr.net/gh/${slug}@${safeBranch}/manifest.json`,
+            `https://fastly.jsdelivr.net/gh/${slug}@${safeBranch}/manifest.json`
+        );
     }
     for (const url of urls) {
         const ctrl = new AbortController();
@@ -967,7 +992,7 @@ function mountExtensionPanelCard() {
 
             // 非阻塞补充远端版本号（不阻塞立即更新按钮，失败则静默保持「立即更新」）
             const slug = parseGitHubSlug(data.remoteUrl);
-            fetchRemoteManifestVersion(slug, data.currentBranchName || 'main', signal, false).then(remoteVer => {
+            fetchRemoteManifestVersion(slug, data.currentBranchName || 'main', signal, true).then(remoteVer => {
                 if (signal.aborted || updateState !== 'available') return;
                 if (remoteVer && compareVersions(remoteVer, VERSION) > 0) {
                     setButtonState('available', `更新至 v${remoteVer}`, 'fa-solid fa-cloud-arrow-down', false);
@@ -1042,9 +1067,15 @@ function mountExtensionPanelCard() {
 }
 
 function boot() {
+    if (booted) {
+        mountExtensionPanelCard();
+        syncVirgo();
+        return;
+    }
     // 清理可能重复加载的旧实例
     window.__VIRGO_UI__?.destroy?.();
 
+    booted = true;
     const ctx = getContext();
     let panelObserver = null;
 
@@ -1126,6 +1157,33 @@ function boot() {
         if (ctx.eventTypes.CHAT_CHANGED) ctx.eventSource.on(ctx.eventTypes.CHAT_CHANGED, onComposerSync);
     }
 
+    const teardown = () => {
+        if (!booted && activeTeardown !== teardown) return;
+        if (updateResetTimer) {
+            window.clearTimeout(updateResetTimer);
+            updateResetTimer = 0;
+        }
+        updateAbortController?.abort();
+        updateAbortController = null;
+        panelObserver?.disconnect();
+        panelObserver = null;
+        if (ctx?.eventSource && ctx?.eventTypes) {
+            if (ctx.eventTypes.APP_READY) ctx.eventSource.removeListener(ctx.eventTypes.APP_READY, onAppReady);
+            if (ctx.eventTypes.SETTINGS_UPDATED) ctx.eventSource.removeListener(ctx.eventTypes.SETTINGS_UPDATED, onSettingsUpdated);
+            if (ctx.eventTypes.MESSAGE_SENT) ctx.eventSource.removeListener(ctx.eventTypes.MESSAGE_SENT, onComposerSync);
+            if (ctx.eventTypes.CHAT_CHANGED) ctx.eventSource.removeListener(ctx.eventTypes.CHAT_CHANGED, onComposerSync);
+        }
+        disableVirgo();
+        cancelHostBackdropNotify();
+        unmountStylesheet(true);
+        fontManager = null;
+        lastFontStatus = { text: '', tone: 'muted', localMeta: null };
+        document.getElementById('virgo-ext-card')?.remove();
+        booted = false;
+        if (activeTeardown === teardown) activeTeardown = null;
+    };
+    activeTeardown = teardown;
+
     window.__VIRGO_UI__ = {
         version: VERSION,
         enable: () => {
@@ -1143,33 +1201,104 @@ function boot() {
             isolation: getIsolationStats(),
             runtime: runtime?.getState?.() || null
         }),
-        destroy: () => {
-            if (updateResetTimer) {
-                window.clearTimeout(updateResetTimer);
-                updateResetTimer = 0;
-            }
-            updateAbortController?.abort();
-            updateAbortController = null;
-            panelObserver?.disconnect();
-            panelObserver = null;
-            if (ctx?.eventSource && ctx?.eventTypes) {
-                if (ctx.eventTypes.APP_READY) ctx.eventSource.removeListener(ctx.eventTypes.APP_READY, onAppReady);
-                if (ctx.eventTypes.SETTINGS_UPDATED) ctx.eventSource.removeListener(ctx.eventTypes.SETTINGS_UPDATED, onSettingsUpdated);
-                if (ctx.eventTypes.MESSAGE_SENT) ctx.eventSource.removeListener(ctx.eventTypes.MESSAGE_SENT, onComposerSync);
-                if (ctx.eventTypes.CHAT_CHANGED) ctx.eventSource.removeListener(ctx.eventTypes.CHAT_CHANGED, onComposerSync);
-            }
-            disableVirgo();
-            cancelHostBackdropNotify();
-            unmountStylesheet(true);
-            fontManager = null;
-            lastFontStatus = { text: '', tone: 'muted', localMeta: null };
-            document.getElementById('virgo-ext-card')?.remove();
-        }
+        destroy: teardown
     };
 }
 
-if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', boot, { once: true });
-} else {
+// SillyTavern 原生扩展生命周期 hooks（manifest.json -> hooks）
+export function enable() {
     boot();
+}
+
+export function disable() {
+    if (activeTeardown) {
+        activeTeardown();
+    } else {
+        disableVirgo();
+        cancelHostBackdropNotify();
+        unmountStylesheet(true);
+        fontManager = null;
+        lastFontStatus = { text: '', tone: 'muted', localMeta: null };
+        document.getElementById('virgo-ext-card')?.remove();
+        booted = false;
+    }
+}
+
+export function dispose() {
+    disable();
+    if (window.__VIRGO_UI__?.version === VERSION) {
+        try {
+            delete window.__VIRGO_UI__;
+        } catch {
+            window.__VIRGO_UI__ = undefined;
+        }
+    }
+}
+
+export async function clean() {
+    // 1. 清理内存中自定义 FontFace 并彻底删除 IndexedDB 本地字体库（零空间残留）
+    try {
+        await fontManager?.removeLocalFile?.();
+    } catch {}
+    await purgeLocalFontDatabase();
+
+    // 2. 清理全部 Virgo UI 写入的 localStorage 键
+    for (const key of ALL_STORAGE_KEYS) {
+        try {
+            window.localStorage.removeItem(key);
+        } catch {}
+    }
+
+    // 3. 清理酒馆 extensionSettings.virgoUI（不重写入任何默认值）
+    const ctx = getContext();
+    if (ctx?.extensionSettings && Object.hasOwn(ctx.extensionSettings, SETTINGS_KEY)) {
+        delete ctx.extensionSettings[SETTINGS_KEY];
+        ctx.saveSettingsDebounced?.();
+    }
+
+    // 4. 重置内存缓存并在当前仍启用时刷新界面回默认态（零回写存储）
+    desiredEnabled = null;
+    desiredBgTranslucent = null;
+    desiredBgTransparency = null;
+    desiredFontPreset = null;
+    desiredFontScope = null;
+    desiredFontCustomInput = null;
+    lastFontStatus = { text: '', tone: 'muted', localMeta: null };
+
+    if (enabled) {
+        const bgCb = document.getElementById('virgo_ui_bg_translucent');
+        const bgRow = document.getElementById('virgo_ui_bg_opacity_row');
+        const bgSl = document.getElementById('virgo_ui_bg_transparency');
+        const bgVl = document.getElementById('virgo_ui_bg_transparency_val');
+        if (bgCb) bgCb.checked = false;
+        if (bgRow) bgRow.hidden = true;
+        if (bgSl) bgSl.value = String(DEFAULT_BG_TRANSPARENCY);
+        if (bgVl) bgVl.textContent = `${DEFAULT_BG_TRANSPARENCY}%`;
+        syncTranslucentBg();
+
+        const sel = document.getElementById('virgo_ui_font_preset');
+        const scopeRow = document.getElementById('virgo_ui_font_scope_row');
+        const scopeCb = document.getElementById('virgo_ui_font_reading_only');
+        const customBox = document.getElementById('virgo_ui_font_custom_box');
+        const customEl = document.getElementById('virgo_ui_font_custom_input');
+        if (sel) sel.value = 'default';
+        if (scopeCb) scopeCb.checked = true;
+        if (scopeRow) scopeRow.hidden = true;
+        if (customBox) customBox.hidden = true;
+        if (customEl) customEl.value = '';
+        renderFontStatusUI();
+        applyFonts(true);
+    }
+}
+
+const initOnLoad = () => {
+    // 若扩展已被宿主禁用（例如禁用态下被动态 import 调用 clean/delete/enable hook），避免自动挂载闪屏
+    if (isHostExtensionDisabled()) return;
+    boot();
+};
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initOnLoad, { once: true });
+} else {
+    initOnLoad();
 }

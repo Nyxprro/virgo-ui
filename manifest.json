@@ -6,8 +6,14 @@
     "optional": [],
     "js": "index.js",
     "css": "styles/virgo.css",
+    "hooks": {
+        "enable": "enable",
+        "disable": "disable",
+        "clean": "clean",
+        "delete": "dispose"
+    },
     "author": "Nyx",
-    "version": "1.0.70",
+    "version": "1.0.71",
     "homePage": "https://github.com/Nyxprro/virgo-ui",
     "auto_update": true
 }
