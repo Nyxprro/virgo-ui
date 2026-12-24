@@ -948,6 +948,258 @@ export function createVirgoRuntime({ onBackdropChange } = {}) {
             );
         });
 
+        // 6.5 聊天时间戳前端无损精简（仅展示层缩写：当天 HH:MM / 昨天 HH:MM / 同年 MM/DD HH:MM / 跨年 YYYY/MM/DD HH:MM；
+        //     保留原完整时间与 API/模型 title 悬停提示，不改动聊天 JSON，仅浅层观察 #chat childList 零流式开销，停用 100% 还原）
+        const MONTH_MAP = {
+            jan: 0, january: 0,
+            feb: 1, february: 1,
+            mar: 2, march: 2,
+            apr: 3, april: 3,
+            may: 4,
+            jun: 5, june: 5,
+            jul: 6, july: 6,
+            aug: 7, august: 7,
+            sep: 8, sept: 8, september: 8,
+            oct: 9, october: 9,
+            nov: 10, november: 10,
+            dec: 11, december: 11
+        };
+
+        const pad2 = (n) => (n < 10 ? `0${n}` : String(n));
+
+        const buildValidDate = (y, mIdx, d, h, min) => {
+            if (y < 1990 || y > 2100 || mIdx < 0 || mIdx > 11 || d < 1 || d > 31 || h < 0 || h > 23 || min < 0 || min > 59) {
+                return null;
+            }
+            const dt = new Date(y, mIdx, d, h, min, 0, 0);
+            if (Number.isNaN(dt.getTime()) || dt.getMonth() !== mIdx || dt.getDate() !== d) return null;
+            return dt;
+        };
+
+        const applyMeridiem = (hour, ap, zhPeriod = '') => {
+            let h = hour;
+            if (ap) {
+                const upper = ap.toUpperCase();
+                if (upper === 'PM' && h < 12) h += 12;
+                else if (upper === 'AM' && h === 12) h = 0;
+            } else if (zhPeriod) {
+                if ((zhPeriod === '下午' || zhPeriod === '傍晚' || zhPeriod === '晚上') && h < 12) h += 12;
+                else if (zhPeriod === '中午' && h >= 1 && h <= 11) h += 12;
+                else if (zhPeriod === '凌晨' && h === 12) h = 0;
+            }
+            return h;
+        };
+
+        const parseDateText = (text) => {
+            const s = String(text || '').trim().replace(/\s+/g, ' ');
+            if (!s) return null;
+
+            // 1) 英文常规（December 24, 2026 7:05 PM / Dec 24, 2026, 19:05）
+            let m = s.match(/^([A-Za-z]{3,9})\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})(?:,?\s+at)?\s+(\d{1,2}):(\d{2})(?::\d{2})?\s*(AM|PM)?$/i);
+            if (m) {
+                const mon = MONTH_MAP[m[1].toLowerCase()];
+                if (mon !== undefined) {
+                    return buildValidDate(Number(m[3]), mon, Number(m[2]), applyMeridiem(Number(m[4]), m[6]), Number(m[5]));
+                }
+            }
+
+            // 2) 英文日-月-年（24 December 2026 19:05 / 24 Dec 2026, 7:05 pm）
+            m = s.match(/^(\d{1,2})\s+([A-Za-z]{3,9})\.?,?\s+(\d{4})(?:,?\s+at)?\s+(\d{1,2}):(\d{2})(?::\d{2})?\s*(AM|PM)?$/i);
+            if (m) {
+                const mon = MONTH_MAP[m[2].toLowerCase()];
+                if (mon !== undefined) {
+                    return buildValidDate(Number(m[3]), mon, Number(m[1]), applyMeridiem(Number(m[4]), m[6]), Number(m[5]));
+                }
+            }
+
+            // 3) 中文格式（2026年12月24日晚上7点05分 / 2026年12月24日 19:05 / 2026年12月24日下午7:05）
+            m = s.match(/^(\d{4})年(\d{1,2})月(\d{1,2})日\s*(凌晨|早上|早晨|上午|中午|下午|傍晚|晚上)?\s*(\d{1,2})[:点时](\d{1,2})(?:分)?(?::\d{2})?\s*(AM|PM)?$/i);
+            if (m) {
+                return buildValidDate(Number(m[1]), Number(m[2]) - 1, Number(m[3]), applyMeridiem(Number(m[5]), m[7], m[4] || ''), Number(m[6]));
+            }
+
+            // 4) 数字 ISO / 斜杠年-月-日（2026-12-24 19:05 / 2026/12/24 7:05 PM）
+            m = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})[T,\s]+(\d{1,2}):(\d{2})(?::\d{2})?\s*(AM|PM)?$/i);
+            if (m) {
+                return buildValidDate(Number(m[1]), Number(m[2]) - 1, Number(m[3]), applyMeridiem(Number(m[4]), m[6]), Number(m[5]));
+            }
+
+            // 5) 美式数字月/日/年（12/24/2026, 7:05 PM）
+            m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})[,\s]+(\d{1,2}):(\d{2})(?::\d{2})?\s*(AM|PM)?$/i);
+            if (m) {
+                return buildValidDate(Number(m[3]), Number(m[1]) - 1, Number(m[2]), applyMeridiem(Number(m[4]), m[6]), Number(m[5]));
+            }
+
+            // 6) 酒馆 humanizedDateTime（2026-12-24@19h05m12s）
+            m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})@(\d{1,2})h(\d{1,2})m/i);
+            if (m) {
+                return buildValidDate(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]));
+            }
+
+            return null;
+        };
+
+        const parseTimestampDate = (rawText, mesEl) => {
+            const parsed = parseDateText(rawText);
+            if (parsed) return parsed;
+            const mesIdAttr = mesEl?.getAttribute('mesid');
+            if (mesIdAttr !== null && mesIdAttr !== '') {
+                const idx = Number(mesIdAttr);
+                try {
+                    const sd = globalThis.SillyTavern?.getContext?.()?.chat?.[idx]?.send_date;
+                    if (typeof sd === 'number' && Number.isFinite(sd)) {
+                        const dt = new Date(sd);
+                        if (!Number.isNaN(dt.getTime())) return dt;
+                    } else if (typeof sd === 'string' && sd.trim()) {
+                        const fromSd = parseDateText(sd);
+                        if (fromSd) return fromSd;
+                        const tsNum = Date.parse(sd);
+                        if (Number.isFinite(tsNum)) return new Date(tsNum);
+                    }
+                } catch {}
+            }
+            return null;
+        };
+
+        const formatCompactTimestamp = (date, now) => {
+            const hhmm = `${pad2(date.getHours())}:${pad2(date.getMinutes())}`;
+            const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+            const msgDayStart = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+            const dayDiff = Math.round((todayStart - msgDayStart) / 86400000);
+            if (dayDiff === 0) return hhmm;
+            if (dayDiff === 1) return `昨天 ${hhmm}`;
+            if (date.getFullYear() === now.getFullYear()) {
+                return `${pad2(date.getMonth() + 1)}/${pad2(date.getDate())} ${hhmm}`;
+            }
+            return `${date.getFullYear()}/${pad2(date.getMonth() + 1)}/${pad2(date.getDate())} ${hhmm}`;
+        };
+
+        const getTimestampText = (ts) => {
+            let out = '';
+            for (const node of ts.childNodes) {
+                if (node.nodeType === Node.TEXT_NODE) out += node.nodeValue || '';
+            }
+            return out.trim();
+        };
+
+        const setTimestampText = (ts, nextText) => {
+            const textNodes = [];
+            for (const node of ts.childNodes) {
+                if (node.nodeType === Node.TEXT_NODE) textNodes.push(node);
+            }
+            const hasLeadingEl = Boolean(ts.firstElementChild && (!textNodes[0] || ts.firstElementChild.compareDocumentPosition(textNodes[0]) & Node.DOCUMENT_POSITION_FOLLOWING));
+            const value = `${hasLeadingEl ? ' ' : ''}${nextText}`;
+            if (textNodes.length > 0) {
+                const targetNode = textNodes.find((n) => (n.nodeValue || '').trim().length > 0) || textNodes[0];
+                targetNode.nodeValue = value;
+                for (const n of textNodes) {
+                    if (n !== targetNode) n.nodeValue = '';
+                }
+            } else {
+                ts.appendChild(doc.createTextNode(value));
+            }
+        };
+
+        const formatTimestampEl = (ts, now, dayKey) => {
+            if (!(ts instanceof HTMLElement)) return;
+            const currentText = getTimestampText(ts);
+            if (!currentText) return;
+
+            const isAlreadyShort = Boolean(ts.dataset.virgoShortTs && currentText === ts.dataset.virgoShortTs);
+            if (isAlreadyShort && ts.dataset.virgoTsDayKey === dayKey) return;
+
+            const rawText = isAlreadyShort ? (ts.dataset.virgoRawTs || currentText) : currentText;
+            const currentTitle = ts.getAttribute('title') || '';
+            if (!isAlreadyShort) {
+                if (ts.dataset.virgoOrigTitle === undefined || ts.dataset.virgoAppliedTitle !== currentTitle) {
+                    ts.dataset.virgoOrigTitle = currentTitle;
+                }
+            }
+
+            const date = parseTimestampDate(rawText, ts.closest('.mes'));
+            if (!date) {
+                if (!isAlreadyShort) {
+                    delete ts.dataset.virgoRawTs;
+                    delete ts.dataset.virgoShortTs;
+                    delete ts.dataset.virgoTsDayKey;
+                }
+                return;
+            }
+
+            const shortText = formatCompactTimestamp(date, now);
+            ts.dataset.virgoRawTs = rawText;
+            ts.dataset.virgoShortTs = shortText;
+            ts.dataset.virgoTsDayKey = dayKey;
+
+            if (currentText !== shortText) {
+                setTimestampText(ts, shortText);
+            }
+
+            const origTitle = ts.dataset.virgoOrigTitle || '';
+            const nextTitle = origTitle ? `${rawText}\n${origTitle}` : rawText;
+            if (currentTitle !== nextTitle) {
+                ts.setAttribute('title', nextTitle);
+            }
+            ts.dataset.virgoAppliedTitle = nextTitle;
+        };
+
+        const restoreTimestamps = () => {
+            doc.querySelectorAll('#chat .mes .timestamp[data-virgo-raw-ts]').forEach((ts) => {
+                if (!(ts instanceof HTMLElement)) return;
+                const rawText = ts.dataset.virgoRawTs;
+                if (rawText && getTimestampText(ts) === ts.dataset.virgoShortTs) {
+                    setTimestampText(ts, rawText);
+                }
+                if (ts.dataset.virgoAppliedTitle !== undefined && (ts.getAttribute('title') || '') === ts.dataset.virgoAppliedTitle) {
+                    const origTitle = ts.dataset.virgoOrigTitle || '';
+                    if (origTitle) ts.setAttribute('title', origTitle);
+                    else ts.removeAttribute('title');
+                }
+                delete ts.dataset.virgoRawTs;
+                delete ts.dataset.virgoShortTs;
+                delete ts.dataset.virgoTsDayKey;
+                delete ts.dataset.virgoOrigTitle;
+                delete ts.dataset.virgoAppliedTitle;
+            });
+        };
+
+        let tsSyncRaf = 0;
+        let chatTsObserver = null;
+        let observedChatEl = null;
+
+        const syncTimestamps = () => {
+            tsSyncRaf = 0;
+            if (!active) return;
+            const chat = doc.getElementById('chat');
+            if (!chat) return;
+            if (chat !== observedChatEl) {
+                chatTsObserver?.disconnect();
+                chatTsObserver = new MutationObserver(() => scheduleTimestampSync());
+                chatTsObserver.observe(chat, { childList: true });
+                observedChatEl = chat;
+            }
+            const now = new Date();
+            const dayKey = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
+            chat.querySelectorAll('.mes .timestamp').forEach((ts) => formatTimestampEl(ts, now, dayKey));
+        };
+
+        const scheduleTimestampSync = () => {
+            if (!active || tsSyncRaf) return;
+            tsSyncRaf = window.requestAnimationFrame(syncTimestamps);
+        };
+
+        syncTimestamps();
+        onCleanup(() => {
+            if (tsSyncRaf) {
+                window.cancelAnimationFrame(tsSyncRaf);
+                tsSyncRaf = 0;
+            }
+            chatTsObserver?.disconnect();
+            chatTsObserver = null;
+            observedChatEl = null;
+            restoreTimestamps();
+        });
+
         // 7. 监听系统深浅色切换
         const onSystemSchemeChange = () => {
             if (SCHEMES[schemeIndex].mode === 'system') syncThemeColorMeta();
@@ -1395,6 +1647,7 @@ export function createVirgoRuntime({ onBackdropChange } = {}) {
 
         return {
             destroy,
+            syncTimestamps: scheduleTimestampSync,
             getState: () => ({
                 scheme: SCHEMES[schemeIndex].mode,
                 pinned,
@@ -1408,6 +1661,7 @@ export function createVirgoRuntime({ onBackdropChange } = {}) {
                 syncDrawerLock();
                 setupHotswapEnhance();
                 syncMobileBgZoom();
+                scheduleTimestampSync();
             }
         };
     } catch (err) {

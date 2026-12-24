@@ -11,7 +11,7 @@ import { createWelcomeManager } from './core/welcome.js';
 import { createComposerManager } from './core/composer.js';
 import { createFontManager, FONT_PRESETS, normalizeFontPreset, normalizeFontScope, purgeLocalFontDatabase } from './core/fonts.js';
 
-const VERSION = '1.0.71';
+const VERSION = '1.0.72';
 const REPO_SLUG = 'Nyxprro/virgo-ui';
 const SETTINGS_KEY = 'virgoUI';
 const ENABLED_STORAGE_KEY = 'virgo-ui-enabled';
@@ -1147,7 +1147,15 @@ function boot() {
 
     const onComposerSync = () => {
         if (!enabled) return;
-        window.requestAnimationFrame(() => composerManager?.refresh());
+        window.requestAnimationFrame(() => {
+            composerManager?.refresh();
+            runtime?.syncTimestamps?.();
+        });
+    };
+
+    const onChatTimestampSync = () => {
+        if (!enabled) return;
+        runtime?.syncTimestamps?.();
     };
 
     if (ctx?.eventSource && ctx?.eventTypes) {
@@ -1155,6 +1163,10 @@ function boot() {
         if (ctx.eventTypes.SETTINGS_UPDATED) ctx.eventSource.on(ctx.eventTypes.SETTINGS_UPDATED, onSettingsUpdated);
         if (ctx.eventTypes.MESSAGE_SENT) ctx.eventSource.on(ctx.eventTypes.MESSAGE_SENT, onComposerSync);
         if (ctx.eventTypes.CHAT_CHANGED) ctx.eventSource.on(ctx.eventTypes.CHAT_CHANGED, onComposerSync);
+        if (ctx.eventTypes.MESSAGE_RECEIVED) ctx.eventSource.on(ctx.eventTypes.MESSAGE_RECEIVED, onChatTimestampSync);
+        if (ctx.eventTypes.MESSAGE_SWIPED) ctx.eventSource.on(ctx.eventTypes.MESSAGE_SWIPED, onChatTimestampSync);
+        if (ctx.eventTypes.MESSAGE_EDITED) ctx.eventSource.on(ctx.eventTypes.MESSAGE_EDITED, onChatTimestampSync);
+        if (ctx.eventTypes.MORE_MESSAGES_LOADED) ctx.eventSource.on(ctx.eventTypes.MORE_MESSAGES_LOADED, onChatTimestampSync);
     }
 
     const teardown = () => {
@@ -1172,6 +1184,10 @@ function boot() {
             if (ctx.eventTypes.SETTINGS_UPDATED) ctx.eventSource.removeListener(ctx.eventTypes.SETTINGS_UPDATED, onSettingsUpdated);
             if (ctx.eventTypes.MESSAGE_SENT) ctx.eventSource.removeListener(ctx.eventTypes.MESSAGE_SENT, onComposerSync);
             if (ctx.eventTypes.CHAT_CHANGED) ctx.eventSource.removeListener(ctx.eventTypes.CHAT_CHANGED, onComposerSync);
+            if (ctx.eventTypes.MESSAGE_RECEIVED) ctx.eventSource.removeListener(ctx.eventTypes.MESSAGE_RECEIVED, onChatTimestampSync);
+            if (ctx.eventTypes.MESSAGE_SWIPED) ctx.eventSource.removeListener(ctx.eventTypes.MESSAGE_SWIPED, onChatTimestampSync);
+            if (ctx.eventTypes.MESSAGE_EDITED) ctx.eventSource.removeListener(ctx.eventTypes.MESSAGE_EDITED, onChatTimestampSync);
+            if (ctx.eventTypes.MORE_MESSAGES_LOADED) ctx.eventSource.removeListener(ctx.eventTypes.MORE_MESSAGES_LOADED, onChatTimestampSync);
         }
         disableVirgo();
         cancelHostBackdropNotify();
