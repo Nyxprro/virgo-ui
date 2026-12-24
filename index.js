@@ -11,7 +11,7 @@ import { createWelcomeManager } from './core/welcome.js';
 import { createComposerManager } from './core/composer.js';
 import { createFontManager, FONT_PRESETS, normalizeFontPreset, normalizeFontScope, purgeLocalFontDatabase } from './core/fonts.js';
 
-const VERSION = '1.0.72';
+const VERSION = '1.0.73';
 const REPO_SLUG = 'Nyxprro/virgo-ui';
 const SETTINGS_KEY = 'virgoUI';
 const ENABLED_STORAGE_KEY = 'virgo-ui-enabled';
@@ -1150,12 +1150,19 @@ function boot() {
         window.requestAnimationFrame(() => {
             composerManager?.refresh();
             runtime?.syncTimestamps?.();
+            runtime?.syncDefaultAvatars?.(false);
         });
     };
 
     const onChatTimestampSync = () => {
         if (!enabled) return;
         runtime?.syncTimestamps?.();
+        runtime?.syncDefaultAvatars?.(false);
+    };
+
+    const onAvatarSync = () => {
+        if (!enabled) return;
+        runtime?.syncDefaultAvatars?.(true);
     };
 
     if (ctx?.eventSource && ctx?.eventTypes) {
@@ -1167,6 +1174,11 @@ function boot() {
         if (ctx.eventTypes.MESSAGE_SWIPED) ctx.eventSource.on(ctx.eventTypes.MESSAGE_SWIPED, onChatTimestampSync);
         if (ctx.eventTypes.MESSAGE_EDITED) ctx.eventSource.on(ctx.eventTypes.MESSAGE_EDITED, onChatTimestampSync);
         if (ctx.eventTypes.MORE_MESSAGES_LOADED) ctx.eventSource.on(ctx.eventTypes.MORE_MESSAGES_LOADED, onChatTimestampSync);
+        if (ctx.eventTypes.PERSONA_CHANGED) ctx.eventSource.on(ctx.eventTypes.PERSONA_CHANGED, onAvatarSync);
+        if (ctx.eventTypes.PERSONA_RENAMED) ctx.eventSource.on(ctx.eventTypes.PERSONA_RENAMED, onAvatarSync);
+        if (ctx.eventTypes.PERSONA_UPDATED) ctx.eventSource.on(ctx.eventTypes.PERSONA_UPDATED, onAvatarSync);
+        if (ctx.eventTypes.PERSONA_CREATED) ctx.eventSource.on(ctx.eventTypes.PERSONA_CREATED, onAvatarSync);
+        if (ctx.eventTypes.CHARACTER_EDITED) ctx.eventSource.on(ctx.eventTypes.CHARACTER_EDITED, onAvatarSync);
     }
 
     const teardown = () => {
@@ -1188,6 +1200,11 @@ function boot() {
             if (ctx.eventTypes.MESSAGE_SWIPED) ctx.eventSource.removeListener(ctx.eventTypes.MESSAGE_SWIPED, onChatTimestampSync);
             if (ctx.eventTypes.MESSAGE_EDITED) ctx.eventSource.removeListener(ctx.eventTypes.MESSAGE_EDITED, onChatTimestampSync);
             if (ctx.eventTypes.MORE_MESSAGES_LOADED) ctx.eventSource.removeListener(ctx.eventTypes.MORE_MESSAGES_LOADED, onChatTimestampSync);
+            if (ctx.eventTypes.PERSONA_CHANGED) ctx.eventSource.removeListener(ctx.eventTypes.PERSONA_CHANGED, onAvatarSync);
+            if (ctx.eventTypes.PERSONA_RENAMED) ctx.eventSource.removeListener(ctx.eventTypes.PERSONA_RENAMED, onAvatarSync);
+            if (ctx.eventTypes.PERSONA_UPDATED) ctx.eventSource.removeListener(ctx.eventTypes.PERSONA_UPDATED, onAvatarSync);
+            if (ctx.eventTypes.PERSONA_CREATED) ctx.eventSource.removeListener(ctx.eventTypes.PERSONA_CREATED, onAvatarSync);
+            if (ctx.eventTypes.CHARACTER_EDITED) ctx.eventSource.removeListener(ctx.eventTypes.CHARACTER_EDITED, onAvatarSync);
         }
         disableVirgo();
         cancelHostBackdropNotify();

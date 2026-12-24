@@ -654,6 +654,7 @@ export function createVirgoRuntime({ onBackdropChange } = {}) {
         let scheduleHotswapSyncRef = null;
         let syncMobileBgZoomRef = null;
         let closeOpenBgMobileMenusRef = null;
+        let scheduleDefaultAvatarsSyncRef = null;
         const setupHotswapEnhance = () => {
             if (hotswapCleanup) {
                 scheduleHotswapSyncRef?.();
@@ -775,6 +776,10 @@ export function createVirgoRuntime({ onBackdropChange } = {}) {
                 syncMobileBgZoomRef?.();
             } else {
                 closeOpenBgMobileMenusRef?.();
+            }
+            const personaDrawer = doc.getElementById('PersonaManagement');
+            if (personaDrawer?.classList.contains('openDrawer')) {
+                scheduleDefaultAvatarsSyncRef?.(false);
             }
             if (hasBlocking || hasCenter) {
                 const holder = doc.getElementById('top-settings-holder');
@@ -1198,6 +1203,246 @@ export function createVirgoRuntime({ onBackdropChange } = {}) {
             chatTsObserver = null;
             observedChatEl = null;
             restoreTimestamps();
+        });
+
+        // 6.6 默认问号头像 -> Apple 通讯录首字徽章（聊天区 + 用户设定管理抽屉）
+        //     通过「默认路径匹配 + 16×16 灰度指纹缓存」双保险识别酒馆新建人设复制出来的默认问号图，
+        //     零网络请求、零流式开销、零自定义头像误伤、不改动 img[src] 与原文件，停用 100% 还原。
+        const USER_DEFAULT_FP = new Uint8Array([
+            101,101,101,101,101,94,83,77,78,83,94,101,101,101,101,101,
+            101,101,101,101,76,19,7,2,2,7,19,74,101,101,101,101,
+            101,101,101,98,11,0,31,55,53,25,0,9,98,101,101,101,
+            101,101,101,92,0,17,73,10,13,85,2,0,88,101,101,101,
+            101,101,101,68,0,3,10,0,27,75,0,0,66,101,101,101,
+            101,101,101,50,0,1,1,30,63,8,0,0,50,101,101,101,
+            101,101,101,99,37,0,0,43,28,0,0,36,99,101,101,101,
+            101,101,101,101,94,17,0,37,25,0,16,93,101,101,101,101,
+            101,101,101,101,100,55,0,0,0,0,55,100,101,101,101,101,
+            101,101,101,92,47,9,0,1,1,0,9,47,92,101,101,101,
+            86,67,32,2,0,1,1,1,1,1,1,0,3,33,67,86,
+            11,1,0,1,1,1,1,1,1,1,1,1,1,0,1,11,
+            1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
+            0,0,0,0,1,1,1,1,1,1,1,1,0,0,0,0,
+            71,58,47,38,32,25,24,23,23,23,25,31,38,47,58,71,
+            101,101,101,101,101,100,99,99,99,99,100,101,101,101,101,101
+        ]);
+        const DEFAULT_USER_URL_RE = /(?:^|[/?&=])user-default\.png(?:$|[?#&])/i;
+        const DEFAULT_AI_URL_RE = /(?:^|[/?&=])ai4\.png(?:$|[?#&])/i;
+        const MONOGRAM_TRIM_RE = /^[\s"'`~·•\-_—【】\[\]（）()《》「」『』@#]+/;
+
+        const defaultAvatarCache = new Map();
+        const pendingAvatarImgs = new WeakSet();
+        let fpCanvas = null;
+        let fpCtx = null;
+        let avatarSyncRaf = 0;
+        let avatarSyncInvalidate = false;
+        let chatAvatarObserver = null;
+        let observedChatForAvatar = null;
+        let personaAvatarObserver = null;
+        let observedPersonaBlock = null;
+
+        const extractMonogram = (rawName, fallback = 'U') => {
+            const s = String(rawName || '').trim();
+            if (!s || /^\[unnamed persona\]$/i.test(s) || /^unnamed persona$/i.test(s)) return fallback;
+            const stripped = s.replace(MONOGRAM_TRIM_RE, '') || s;
+            const first = Array.from(stripped)[0] || fallback;
+            return /^[a-z]$/.test(first) ? first.toUpperCase() : first;
+        };
+
+        const matchesUserDefaultFingerprint = (img) => {
+            if (!img.complete || img.naturalWidth <= 0 || img.naturalHeight <= 0) return null;
+            try {
+                if (!fpCanvas) {
+                    fpCanvas = doc.createElement('canvas');
+                    fpCanvas.width = 16;
+                    fpCanvas.height = 16;
+                    fpCtx = fpCanvas.getContext('2d', { willReadFrequently: true });
+                }
+                if (!fpCtx) return false;
+                fpCtx.clearRect(0, 0, 16, 16);
+                fpCtx.drawImage(img, 0, 0, 16, 16);
+                const data = fpCtx.getImageData(0, 0, 16, 16).data;
+                let lumaDiff = 0;
+                let chromaSum = 0;
+                for (let i = 0, p = 0; p < 256; i += 4, p++) {
+                    const r = data[i];
+                    const g = data[i + 1];
+                    const b = data[i + 2];
+                    const luma = (r * 77 + g * 150 + b * 29) >> 8;
+                    lumaDiff += Math.abs(luma - USER_DEFAULT_FP[p]);
+                    chromaSum += Math.abs(r - g) + Math.abs(g - b);
+                }
+                return lumaDiff / 256 <= 12 && chromaSum / 256 <= 6;
+            } catch {
+                return false;
+            }
+        };
+
+        const clearAvatarMonogram = (avatarEl) => {
+            if (avatarEl.hasAttribute('data-virgo-monogram')) {
+                avatarEl.removeAttribute('data-virgo-monogram');
+            }
+            if (avatarEl.hasAttribute('data-virgo-monogram-role')) {
+                avatarEl.removeAttribute('data-virgo-monogram-role');
+            }
+        };
+
+        const applyAvatarMonogram = (avatarEl, nameText, role) => {
+            const ch = extractMonogram(nameText, role === 'ai' ? 'A' : 'U');
+            if (avatarEl.getAttribute('data-virgo-monogram') !== ch) {
+                avatarEl.setAttribute('data-virgo-monogram', ch);
+            }
+            if (role === 'ai') {
+                if (avatarEl.getAttribute('data-virgo-monogram-role') !== 'ai') {
+                    avatarEl.setAttribute('data-virgo-monogram-role', 'ai');
+                }
+            } else if (avatarEl.hasAttribute('data-virgo-monogram-role')) {
+                avatarEl.removeAttribute('data-virgo-monogram-role');
+            }
+        };
+
+        const inspectAvatarEl = (avatarEl, nameText, role, pendingReloadSrcs = null) => {
+            if (!(avatarEl instanceof HTMLElement)) return;
+            const img = avatarEl.querySelector(':scope > img');
+            if (!(img instanceof HTMLImageElement)) {
+                clearAvatarMonogram(avatarEl);
+                return;
+            }
+            const rawSrc = img.getAttribute('src') || '';
+            const src = rawSrc ? (img.complete && img.currentSrc ? img.currentSrc : (img.src || rawSrc)) : '';
+            if (!src) {
+                clearAvatarMonogram(avatarEl);
+                return;
+            }
+
+            // 快路径 1：直接匹配内置默认图文件名
+            if (DEFAULT_USER_URL_RE.test(src)) {
+                applyAvatarMonogram(avatarEl, nameText, role === 'ai' ? 'ai' : 'user');
+                return;
+            }
+            if (role === 'ai') {
+                if (DEFAULT_AI_URL_RE.test(src)) {
+                    applyAvatarMonogram(avatarEl, nameText, 'ai');
+                } else {
+                    clearAvatarMonogram(avatarEl);
+                }
+                return;
+            }
+
+            // 若人设列表里同名 src 正在重载，先跳过指纹采样并清掉旧徽章，防 #chat 旧解码帧反过来投毒缓存
+            if (pendingReloadSrcs?.has(src)) {
+                clearAvatarMonogram(avatarEl);
+                return;
+            }
+
+            // 快路径 2：命中缓存结果（整场对话同人设仅算一次指纹）
+            if (defaultAvatarCache.has(src)) {
+                if (defaultAvatarCache.get(src)) applyAvatarMonogram(avatarEl, nameText, 'user');
+                else clearAvatarMonogram(avatarEl);
+                return;
+            }
+
+            // 仅对已解码完成的同源用户/人设图做 16×16 灰度指纹判定
+            const matched = matchesUserDefaultFingerprint(img);
+            if (matched === null) {
+                clearAvatarMonogram(avatarEl);
+                pendingReloadSrcs?.add(src);
+                if (!pendingAvatarImgs.has(img)) {
+                    pendingAvatarImgs.add(img);
+                    const onSettled = (isError) => {
+                        pendingAvatarImgs.delete(img);
+                        img.removeEventListener('load', onLoad);
+                        img.removeEventListener('error', onError);
+                        if (!active) return;
+                        defaultAvatarCache.delete(src);
+                        if (isError) {
+                            clearAvatarMonogram(avatarEl);
+                        } else {
+                            scheduleDefaultAvatarsSync(false);
+                        }
+                    };
+                    const onLoad = () => onSettled(false);
+                    const onError = () => onSettled(true);
+                    img.addEventListener('load', onLoad, { once: true });
+                    img.addEventListener('error', onError, { once: true });
+                }
+                return;
+            }
+            defaultAvatarCache.set(src, matched);
+            if (matched) applyAvatarMonogram(avatarEl, nameText, 'user');
+            else clearAvatarMonogram(avatarEl);
+        };
+
+        const syncDefaultAvatars = () => {
+            avatarSyncRaf = 0;
+            if (!active) return;
+            if (avatarSyncInvalidate) {
+                defaultAvatarCache.clear();
+                avatarSyncInvalidate = false;
+            }
+
+            const pendingReloadSrcs = new Set();
+
+            // 先扫 #user_avatar_block 再扫 #chat：原地覆写同名头像时优先以人设抽屉新图为准，防止 #chat 旧解码帧污染缓存
+            const personaBlock = doc.getElementById('user_avatar_block');
+            if (personaBlock) {
+                if (personaBlock !== observedPersonaBlock) {
+                    personaAvatarObserver?.disconnect();
+                    personaAvatarObserver = new MutationObserver(() => scheduleDefaultAvatarsSync(true));
+                    personaAvatarObserver.observe(personaBlock, { childList: true });
+                    observedPersonaBlock = personaBlock;
+                }
+                personaBlock.querySelectorAll('.avatar-container').forEach((card) => {
+                    const avatarEl = card.querySelector('.avatar');
+                    if (!avatarEl) return;
+                    const nameText = card.querySelector('.ch_name')?.textContent || '';
+                    inspectAvatarEl(avatarEl, nameText, 'user', pendingReloadSrcs);
+                });
+            }
+
+            const chat = doc.getElementById('chat');
+            if (chat) {
+                if (chat !== observedChatForAvatar) {
+                    chatAvatarObserver?.disconnect();
+                    chatAvatarObserver = new MutationObserver(() => scheduleDefaultAvatarsSync(false));
+                    chatAvatarObserver.observe(chat, { childList: true });
+                    observedChatForAvatar = chat;
+                }
+                chat.querySelectorAll('.mes:not(.smallSysMes)').forEach((mes) => {
+                    const avatarEl = mes.querySelector('.mesAvatarWrapper > .avatar');
+                    if (!avatarEl) return;
+                    const isUser = mes.getAttribute('is_user') === 'true';
+                    const nameText = mes.querySelector('.name_text')?.textContent || mes.getAttribute('ch_name') || '';
+                    inspectAvatarEl(avatarEl, nameText, isUser ? 'user' : 'ai', pendingReloadSrcs);
+                });
+            }
+        };
+
+        const scheduleDefaultAvatarsSync = (invalidate = false) => {
+            if (!active) return;
+            if (invalidate) avatarSyncInvalidate = true;
+            if (avatarSyncRaf) return;
+            avatarSyncRaf = window.requestAnimationFrame(syncDefaultAvatars);
+        };
+        scheduleDefaultAvatarsSyncRef = scheduleDefaultAvatarsSync;
+
+        syncDefaultAvatars();
+        onCleanup(() => {
+            scheduleDefaultAvatarsSyncRef = null;
+            if (avatarSyncRaf) {
+                window.cancelAnimationFrame(avatarSyncRaf);
+                avatarSyncRaf = 0;
+            }
+            chatAvatarObserver?.disconnect();
+            chatAvatarObserver = null;
+            observedChatForAvatar = null;
+            personaAvatarObserver?.disconnect();
+            personaAvatarObserver = null;
+            observedPersonaBlock = null;
+            defaultAvatarCache.clear();
+            fpCanvas = null;
+            fpCtx = null;
+            doc.querySelectorAll('.avatar[data-virgo-monogram]').forEach((el) => clearAvatarMonogram(el));
         });
 
         // 7. 监听系统深浅色切换
@@ -1648,6 +1893,7 @@ export function createVirgoRuntime({ onBackdropChange } = {}) {
         return {
             destroy,
             syncTimestamps: scheduleTimestampSync,
+            syncDefaultAvatars: scheduleDefaultAvatarsSync,
             getState: () => ({
                 scheme: SCHEMES[schemeIndex].mode,
                 pinned,
@@ -1662,6 +1908,7 @@ export function createVirgoRuntime({ onBackdropChange } = {}) {
                 setupHotswapEnhance();
                 syncMobileBgZoom();
                 scheduleTimestampSync();
+                scheduleDefaultAvatarsSync(true);
             }
         };
     } catch (err) {
