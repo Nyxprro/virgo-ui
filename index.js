@@ -11,7 +11,7 @@ import { createWelcomeManager } from './core/welcome.js';
 import { createComposerManager } from './core/composer.js';
 import { createFontManager, FONT_PRESETS, normalizeFontPreset, normalizeFontScope, purgeLocalFontDatabase } from './core/fonts.js';
 
-const VERSION = '1.0.74';
+const VERSION = '1.0.75';
 const REPO_SLUG = 'Nyxprro/virgo-ui';
 const SETTINGS_KEY = 'virgoUI';
 const ENABLED_STORAGE_KEY = 'virgo-ui-enabled';

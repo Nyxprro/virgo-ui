@@ -933,6 +933,7 @@ html[data-virgo-active="1"] .virgo-dock-btn:focus-visible {
 }
 
 html[data-virgo-active="1"] #virgo-bar-utils {
+  order: 9999 !important;
   gap: 2px;
   padding-left: 2px;
 }
@@ -2752,6 +2753,8 @@ html[data-virgo-active="1"] :where(.drawer-content, .popup) select:not(.select2-
   -webkit-appearance: none !important;
   -moz-appearance: none !important;
   appearance: none !important;
+  min-width: 0;
+  max-width: 100%;
   min-height: 32px;
   padding: 5px 28px 5px 10px !important;
   background-image: var(--v-select-arrow) !important;
@@ -2759,6 +2762,13 @@ html[data-virgo-active="1"] :where(.drawer-content, .popup) select:not(.select2-
   background-position: right 10px center !important;
   background-size: 10px 7px !important;
   cursor: pointer;
+}
+
+/* 通用单行下拉框收缩保护（提前出 @supports，确保 iOS WebKit / Safari 与 TauriTavern 移动端不被超长 <option> 撑爆父级 Flex 容器） */
+html[data-virgo-active="1"] :where(.drawer-content, .popup) select:not([multiple]):not([size]):not(.select2-hidden-accessible) {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 /* 兼容新版 Chromium / Edge WebView2 原生 select::picker-icon，杜绝出现双下拉箭头 */
@@ -3476,8 +3486,43 @@ html[data-virgo-active="1"] .select2-results .select2-results__option--selected 
   opacity: 1 !important;
 }
 
-/* 8.10 提示词管理器（#completion_prompt_manager）浅/深双色 Apple 列表重构 */
+/* 8.10 提示词管理器（#completion_prompt_manager）浅/深双色 Apple 列表重构
+   同步加固左侧预设面板与 TauriTavern / iOS WebKit Flex 收缩保护，防止内部下拉框或紧凑参数行撑宽列表导致右侧硬裁切 */
+html[data-virgo-active="1"] #left-nav-panel :is(#ai_response_configuration, #respective-presets-block, #respective-ranges-and-temps, #advanced-ai-config-block, #openai_settings) {
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+html[data-virgo-active="1"] #left-nav-panel.drawer-content label.checkbox_label {
+  margin-inline: 0;
+}
+
+html[data-virgo-active="1"] #left-nav-panel .tt-gp-compact {
+  max-width: 100%;
+  min-width: 0;
+}
+
+html[data-virgo-active="1"] #left-nav-panel .tt-gp-compact > .range-block-title {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+html[data-virgo-active="1"] #completion_prompt_manager,
+html[data-virgo-active="1"] #completion_prompt_manager > .range-block {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  flex: 1 1 100%;
+  box-sizing: border-box !important;
+}
+
 html[data-virgo-active="1"] #completion_prompt_manager .completion_prompt_manager_header {
+  max-width: 100%;
+  min-width: 0;
+  flex-wrap: wrap;
+  row-gap: 4px;
   color: var(--v-text-muted) !important;
   font-size: 12px;
   font-weight: 600;
@@ -3493,6 +3538,10 @@ html[data-virgo-active="1"] #completion_prompt_manager #completion_prompt_manage
 }
 
 html[data-virgo-active="1"] #completion_prompt_manager #completion_prompt_manager_list {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
   background-color: var(--v-tint-subtle) !important;
   border: 1px solid var(--v-hairline) !important;
   border-radius: 12px !important;
@@ -3555,6 +3604,33 @@ html[data-virgo-active="1"] #completion_prompt_manager #completion_prompt_manage
 html[data-virgo-active="1"] #completion_prompt_manager #completion_prompt_manager_list .completion_prompt_manager_prompt:not(.completion_prompt_manager_prompt_disabled) .prompt-manager-toggle-action {
   color: var(--v-accent) !important;
   opacity: 1 !important;
+}
+
+/* 原生 4fr 网格列（ST 3 列 / TT 4 列）无柏宝箱时同样防长条目名横向顶穿，不触碰 grid-template-columns */
+html[data-virgo-active="1"] #completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt .completion_prompt_manager_prompt_name {
+  min-width: 0;
+}
+
+/* 提示词列表底栏：锁定下拉框可弹性收缩（flex: 1 1 110px; min-width: 0），375px+ 与桌面保持清爽单行，超窄屏或多插件按钮自动优雅折行，杜绝 iOS WebKit 顶出裁切 */
+html[data-virgo-active="1"] #completion_prompt_manager .completion_prompt_manager_footer {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  flex-wrap: wrap;
+  row-gap: 6px;
+  align-items: center;
+  box-sizing: border-box !important;
+}
+
+html[data-virgo-active="1"] #completion_prompt_manager .completion_prompt_manager_footer > select {
+  flex: 1 1 110px !important;
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+}
+
+html[data-virgo-active="1"] #completion_prompt_manager .completion_prompt_manager_footer > a.menu_button {
+  flex: 0 0 auto !important;
 }
 
 /* 8.11 API 连接抽屉（#rm_api_block）专项精修：580px 黄金单列 + 轻托盘分组 + 降噪去杂线 */
@@ -8570,6 +8646,30 @@ html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomePanel .recentChatLis
   html[data-virgo-active="1"] #left-nav-panel.fillLeft.openDrawer,
   html[data-virgo-active="1"] #right-nav-panel.fillRight.openDrawer {
     height: calc(100dvh - var(--v-dock-top) - var(--virgo-mob-dock-h, var(--v-dock-height)) - 18px - env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  /* 手机端原生隐藏图钉 #lm_button_panel_pin_div 后，为顶部提示条与问号钮预留专属 30px 顶部区防重叠，并使侧栏左右内边距对称 */
+  html[data-virgo-active="1"] #top-settings-holder > .drawer > #left-nav-panel.fillLeft,
+  html[data-virgo-active="1"] #left-nav-panel.fillLeft.drawer-content {
+    padding-top: 30px !important;
+  }
+
+  html[data-virgo-active="1"] #left-nav-panel.fillLeft > #clickSlidersTips {
+    top: 6px !important;
+    width: calc(100% - 64px) !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  html[data-virgo-active="1"] #left-nav-panel.fillLeft > .topRightInset {
+    top: 7px !important;
+    right: 14px !important;
+  }
+
+  html[data-virgo-active="1"] #left-nav-panel.fillLeft .scrollableInner,
+  html[data-virgo-active="1"] #right-nav-panel.fillRight .scrollableInner {
+    padding: 4px 4px 12px 4px !important;
   }
 
   /* 移动端弹窗（#floatingPrompt / #cfgConfig / #logprobsViewer）同步收进安全边距 */

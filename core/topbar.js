@@ -507,12 +507,22 @@ export function createVirgoRuntime({ onBackdropChange } = {}) {
             revealBar();
         });
 
-        // 5. 挂载顶栏工具按钮与监听（始终保持 #virgo-bar-utils 位于顶栏最右侧，防止后加载第三方图标将其挤入中间）
+        // 5. 挂载顶栏工具按钮与监听（始终保持 #virgo-bar-utils 位于顶栏最右侧，防止后加载第三方图标将其挤入中间；附频次熔断避免与第三方排序监听互相拉扯死循环，视觉顺位由 CSS order: 9999 兜底）
+        let utilsReorderWindowStart = 0;
+        let utilsReorderCount = 0;
         const mountToTopBar = () => {
             const holder = doc.getElementById('top-settings-holder');
             if (!holder) return false;
             if (holder.lastElementChild !== utilsWrap) {
-                holder.appendChild(utilsWrap);
+                const now = Date.now();
+                if (now - utilsReorderWindowStart > 600) {
+                    utilsReorderWindowStart = now;
+                    utilsReorderCount = 0;
+                }
+                if (!utilsWrap.isConnected || utilsReorderCount < 6) {
+                    utilsReorderCount++;
+                    holder.appendChild(utilsWrap);
+                }
             }
             scheduleDockWidth();
             return true;
@@ -811,6 +821,9 @@ export function createVirgoRuntime({ onBackdropChange } = {}) {
                             if (!onlyUtilsMove) {
                                 topbarLayoutChanged = true;
                                 scheduleTagGhostButtons(holder);
+                            } else if (holder.lastElementChild !== utilsWrap) {
+                                // 若第三方脚本单独将 #virgo-bar-utils 移离末尾，立即归位且不自触发死循环
+                                topbarLayoutChanged = true;
                             }
                             continue;
                         }
@@ -1902,6 +1915,7 @@ export function createVirgoRuntime({ onBackdropChange } = {}) {
             }),
             refresh: () => {
                 syncThemeColorMeta();
+                mountToTopBar();
                 scheduleDockWidth();
                 tagGhostIconButtons();
                 syncDrawerLock();
