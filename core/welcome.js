@@ -190,12 +190,12 @@ function readCardMeta(card) {
     };
 }
 
-function getCardGroupKey(card, fallbackIndex) {
+function getCardGroupKey(card, fallbackIndex, meta = null) {
     const groupId = (card.getAttribute('data-group') || '').trim();
     if (groupId) return `group:${groupId}`;
     const avatar = (card.getAttribute('data-avatar') || '').trim();
     if (avatar) return `avatar:${avatar}`;
-    const charName = (card.querySelector('.chatName .characterName')?.textContent || '').trim();
+    const charName = meta ? meta.charName : (card.querySelector('.chatName .characterName')?.textContent || '').trim();
     if (charName) return `name:${charName}`;
     return `single:${fallbackIndex}`;
 }
@@ -229,6 +229,24 @@ export function createWelcomeManager({ onBackdropChange } = {}) {
 
         const onPanelCleanup = (fn) => panelCleanups.push(fn);
         const narrowScreenMedia = window.matchMedia('(max-width: 768px)');
+        const reducedMotionMedia = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+        // 每卡元数据 WeakMap 缓存：搜索高频打字时零 DOM 扫描，由 MutationObserver 监听变动自动清空失效
+        let cardMetaCache = new WeakMap();
+        let mo = null;
+        const invalidateCardMeta = (card = null) => {
+            if (card) cardMetaCache.delete(card);
+            else cardMetaCache = new WeakMap();
+        };
+        const getCardMeta = (card) => {
+            if (!card) return readCardMeta(card);
+            let meta = cardMetaCache.get(card);
+            if (!meta) {
+                meta = readCardMeta(card);
+                cardMetaCache.set(card, meta);
+            }
+            return meta;
+        };
 
         // 0. 视图与合并偏好（桌面与手机排列模式独立记忆；合并开关默认关闭）
         let desktopLayout = normalizeLayout(readPref(LAYOUT_DESKTOP_KEY, 'carousel'));
@@ -642,12 +660,13 @@ export function createWelcomeManager({ onBackdropChange } = {}) {
         });
 
         const renderArchiveModalForGroup = (groupKey) => {
+            flushCardMutations({ deferRefresh: true });
             const cards = currentGroupsMap.get(groupKey);
             if (!cards || cards.length === 0) {
                 closeArchiveModal();
                 return;
             }
-            const leadMeta = readCardMeta(cards[0]);
+            const leadMeta = getCardMeta(cards[0]);
             archiveTitleEl.textContent = leadMeta.charName || '未命名角色';
             archiveCountEl.textContent = `共 ${cards.length} 个近期存档`;
             if (leadMeta.avatarSrc) {
@@ -659,7 +678,7 @@ export function createWelcomeManager({ onBackdropChange } = {}) {
 
             archiveListEl.innerHTML = '';
             cards.forEach((card, idx) => {
-                const meta = readCardMeta(card);
+                const meta = getCardMeta(card);
                 const row = doc.createElement('div');
                 row.className = 'virgo-archive-item interactable';
                 if (meta.pinned) row.classList.add('is-pinned');
@@ -861,6 +880,7 @@ export function createWelcomeManager({ onBackdropChange } = {}) {
                 img.classList.remove('bai-bai-toolkit-lazy-avatar-pending');
                 img.closest('.avatar')?.classList.remove('bai-bai-toolkit-lazy-avatar-shell');
                 img.src = hiResUrl;
+                invalidateCardMeta(img.closest('.recentChat'));
             };
 
             const preloader = new Image();
@@ -1067,6 +1087,7 @@ export function createWelcomeManager({ onBackdropChange } = {}) {
 
         const applyCardsState = () => {
             if (!active) return;
+            flushCardMutations({ deferRefresh: false });
             const cards = getCards();
             const totalCount = cards.length;
             const q = searchQuery.trim().toLowerCase();
@@ -1078,16 +1099,16 @@ export function createWelcomeManager({ onBackdropChange } = {}) {
             searchBtn.classList.toggle('is-active', searchOpen || isSearching);
             searchBtn.setAttribute('aria-expanded', String(searchOpen));
 
-            // 1) 构建角色归组表与每卡无 :has() 置顶标记 + 列表副标
+            // 1) 构建角色归组表与每卡无 :has() 置顶标记 + 列表副标（复用 WeakMap 缓存，搜索打字零重复 DOM 扫描）
             const groups = new Map();
             const metaMap = new Map();
             cards.forEach((card, idx) => {
-                const meta = readCardMeta(card);
+                const meta = getCardMeta(card);
                 metaMap.set(card, meta);
                 card.classList.toggle('virgo-card-pinned', meta.pinned);
                 syncCardListSubtitle(card, meta);
 
-                const key = getCardGroupKey(card, idx);
+                const key = getCardGroupKey(card, idx, meta);
                 let bucket = groups.get(key);
                 if (!bucket) {
                     bucket = [];
@@ -1491,7 +1512,10 @@ export function createWelcomeManager({ onBackdropChange } = {}) {
             if (!list) return;
             const maxScroll = Math.max(0, list.scrollWidth - list.clientWidth);
             targetScrollLeft = Math.max(0, Math.min(maxScroll, nextLeft));
-            list.scrollTo({ left: targetScrollLeft, behavior: 'smooth' });
+            list.scrollTo({
+                left: targetScrollLeft,
+                behavior: reducedMotionMedia.matches ? 'auto' : 'smooth'
+            });
             if (targetResetTimer) window.clearTimeout(targetResetTimer);
             targetResetTimer = window.setTimeout(() => {
                 targetScrollLeft = null;
@@ -1614,54 +1638,130 @@ export function createWelcomeManager({ onBackdropChange } = {}) {
             onPanelCleanup(() => chatEl.removeEventListener('scroll', onChatScroll));
         }
 
-        const mo = new MutationObserver((mutations) => {
+        const processCardMutations = (mutations, triggerRefresh = true) => {
             let needsStateRefresh = false;
+            let clearAllMeta = false;
+            const dirtyCards = new Set();
+            const pendingUpgradeImgs = new Set();
+
             for (const m of mutations) {
-                const target = m.target;
+                const rawTarget = m.target;
+                const targetEl = rawTarget instanceof Element ? rawTarget : rawTarget?.parentElement || null;
                 if (
-                    target instanceof Element &&
-                    (isOwnInjectedNode(target) ||
-                        target.closest(
+                    targetEl &&
+                    (isOwnInjectedNode(targetEl) ||
+                        targetEl.closest(
                             '.virgo-carousel-dots, .virgo-archive-badge, .virgo-welcome-empty-search, .virgo-card-more-btn, .virgo-card-archives-action, .virgo-list-chat-subtitle'
                         ))
                 ) {
                     continue;
                 }
+
+                if (m.type === 'characterData') {
+                    const card = targetEl?.closest('.recentChat');
+                    if (card) dirtyCards.add(card);
+                    else clearAllMeta = true;
+                    needsStateRefresh = true;
+                    continue;
+                }
+
                 if (m.type === 'attributes') {
+                    const attr = m.attributeName;
+                    if (attr === 'src' || attr === 'data-bai-bai-toolkit-lazy-avatar-src') {
+                        if (targetEl instanceof HTMLImageElement && targetEl.closest('.recentChat .avatar')) {
+                            const card = targetEl.closest('.recentChat');
+                            if (card) dirtyCards.add(card);
+                            if (attr === 'src' && targetEl.src !== targetEl.dataset.virgoHiRes) {
+                                pendingUpgradeImgs.add(targetEl);
+                            }
+                        }
+                        continue;
+                    }
+                    if (attr === 'class') {
+                        if (targetEl?.classList.contains('pinChat')) {
+                            const card = targetEl.closest('.recentChat');
+                            if (card) dirtyCards.add(card);
+                            else clearAllMeta = true;
+                            needsStateRefresh = true;
+                        }
+                        continue;
+                    }
                     if (
-                        m.attributeName === 'src' &&
-                        target instanceof HTMLImageElement &&
-                        target.closest('.recentChat .avatar') &&
-                        target.src !== target.dataset.virgoHiRes
+                        attr === 'data-file' ||
+                        attr === 'data-avatar' ||
+                        attr === 'data-group' ||
+                        (attr === 'title' && targetEl?.matches('.chatMessage, .chatDate'))
                     ) {
-                        upgradePosterImg(target);
-                    } else if (
-                        m.attributeName === 'class' &&
-                        target instanceof Element &&
-                        target.classList.contains('pinChat')
-                    ) {
-                        needsStateRefresh = true;
+                        const card = targetEl?.closest('.recentChat');
+                        if (card) {
+                            dirtyCards.add(card);
+                            needsStateRefresh = true;
+                        }
                     }
                     continue;
                 }
+
                 for (const node of [...m.addedNodes, ...m.removedNodes]) {
                     if (isOwnInjectedNode(node)) continue;
+                    clearAllMeta = true;
                     needsStateRefresh = true;
                     break;
                 }
-                if (needsStateRefresh) break;
             }
-            if (needsStateRefresh) {
-                applyCardsState();
+
+            if (clearAllMeta) {
+                invalidateCardMeta();
+            } else if (dirtyCards.size > 0) {
+                for (const card of dirtyCards) invalidateCardMeta(card);
             }
+
+            if (triggerRefresh) {
+                for (const img of pendingUpgradeImgs) upgradePosterImg(img);
+                if (needsStateRefresh) applyCardsState();
+            }
+
+            return { needsStateRefresh, pendingUpgradeImgs };
+        };
+
+        const flushCardMutations = ({ deferRefresh = false } = {}) => {
+            if (!mo) return;
+            const pending = mo.takeRecords();
+            if (pending.length === 0) return;
+            const { needsStateRefresh, pendingUpgradeImgs } = processCardMutations(pending, false);
+            if ((deferRefresh && needsStateRefresh) || pendingUpgradeImgs.size > 0) {
+                const imgsToUpgrade = Array.from(pendingUpgradeImgs);
+                const shouldRefresh = deferRefresh && needsStateRefresh;
+                queueMicrotask(() => {
+                    if (!active || !panel.isConnected) return;
+                    for (const img of imgsToUpgrade) upgradePosterImg(img);
+                    if (shouldRefresh) applyCardsState();
+                });
+            }
+        };
+
+        mo = new MutationObserver((mutations) => {
+            processCardMutations(mutations, true);
         });
         mo.observe(recentWrap, {
             childList: true,
             subtree: true,
+            characterData: true,
             attributes: true,
-            attributeFilter: ['src', 'class']
+            attributeFilter: [
+                'src',
+                'class',
+                'data-file',
+                'data-avatar',
+                'data-group',
+                'title',
+                'data-bai-bai-toolkit-lazy-avatar-src'
+            ]
         });
-        onPanelCleanup(() => mo.disconnect());
+        onPanelCleanup(() => {
+            mo.disconnect();
+            mo = null;
+            invalidateCardMeta();
+        });
 
         const onViewportChange = () => {
             applyLayoutAttr(false);

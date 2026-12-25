@@ -1113,6 +1113,17 @@ html[data-virgo-active="1"] .drawer-content {
   }
 }
 
+@keyframes virgo-sheet-enter {
+  from {
+    opacity: 0;
+    translate: 0 28px;
+  }
+  to {
+    opacity: 1;
+    translate: none;
+  }
+}
+
 html[data-virgo-active="1"] .drawer-content:is(.openDrawer, .closedDrawer) {
   clip-path: none !important;
   transition: none !important;
@@ -1133,20 +1144,17 @@ html[data-virgo-active="1"] .drawer-content.fillRight.openDrawer {
   animation-name: virgo-drawer-enter-right;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  html[data-virgo-active="1"] .drawer-content.openDrawer {
-    animation: none !important;
-  }
-}
-
-/* 仅定位顶栏归属的居中大抽屉，严禁误伤 body 下独立浮窗（#completion_prompt_manager_popup / #floatingPrompt / #cfgConfig / #logprobsViewer） */
-html[data-virgo-active="1"] #top-settings-holder > .drawer > .drawer-content:not(.fillLeft):not(.fillRight):not(#WorldInfo):not(#rm_api_block) {
+/* 仅定位顶栏归属的居中大抽屉，严禁误伤 body 下独立浮窗（#completion_prompt_manager_popup / #floatingPrompt / #cfgConfig / #logprobsViewer）
+   显式锁定与 #top-settings-holder 一致的居中宽度与 max-width，防止 769px~1000px 平板视口下被宿主 mobile-styles.css 的 position: fixed; width: 100dvw 顶成零边距贴边 */
+html[data-virgo-active="1"] #top-settings-holder > .drawer > .drawer-content:not(.fillLeft):not(.fillRight):not(#WorldInfo):not(#rm_api_block),
+html[data-virgo-active="1"] #Backgrounds.drawer-content.openDrawer.bg-drawer-layout {
   top: calc(var(--v-dock-top) + var(--v-dock-height) + 10px) !important;
   left: 0 !important;
   right: 0 !important;
   margin: 0 auto !important;
   max-height: calc(100dvh - var(--v-dock-top) - var(--v-dock-height) - 24px) !important;
-  width: 100% !important;
+  width: min(max(var(--sheldWidth), 820px), calc(100dvw - 32px)) !important;
+  max-width: calc(100dvw - 32px) !important;
   padding: 18px 20px !important;
 }
 
@@ -4927,7 +4935,7 @@ html[data-virgo-active="1"] #PersonaManagement .persona_management_global_settin
   }
 }
 
-@media (max-width: 768px) {
+@media (max-width: 1000px) {
   html[data-virgo-active="1"] #PersonaManagement #persona-management-block {
     flex-direction: column !important;
   }
@@ -8524,6 +8532,7 @@ html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="l
 html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="list"] .welcomeRecent .recentChatList .recentChat.hidden {
   display: flex !important;
   flex-direction: row !important;
+  flex-wrap: nowrap !important;
   align-items: center !important;
   gap: 12px !important;
   flex: none !important;
@@ -8625,6 +8634,8 @@ html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="l
   display: flex;
   align-items: center;
   gap: 7px;
+  min-width: 0;
+  overflow: hidden;
   padding-right: 4px;
   color: var(--v-text-ui) !important;
 }
@@ -8978,6 +8989,7 @@ html[data-virgo-active="1"][data-virgo-scheme="light"] #virgo-welcome-archive-mo
 
 html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-sheet {
   width: min(460px, calc(100vw - 24px));
+  max-height: min(76vh, 580px);
   max-height: min(76dvh, 580px);
   display: flex;
   flex-direction: column;
@@ -9315,8 +9327,8 @@ html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-act-btn.
     pointer-events: auto !important;
   }
 
-  /* 触屏列表与网格模式下的 ⋯ 按钮精修 */
-  html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="list"] .welcomeRecent .recentChatList .recentChat:not(.virgo-has-archives) .chatName {
+  /* 触屏列表与网格模式下的 ⋯ 按钮精修（无论是否合并多存档，列表卡右上角均有 ⋯，统一预留 30px 防长标题/副标碰撞） */
+  html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="list"] .welcomeRecent .recentChatList .recentChat .chatName {
     padding-right: 30px;
   }
 
@@ -9767,14 +9779,55 @@ html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-act-btn.
     width: 100%;
   }
 
+  /* 手机端角色存档清单升级为贴底 Apple Bottom Sheet（顶部大圆角 + 拖拽微条 + safe-area-inset-bottom，单手拇指更顺手） */
+  html[data-virgo-active="1"] #virgo-welcome-archive-modal:not([hidden]) {
+    align-items: flex-end !important;
+    justify-content: center !important;
+    padding: 0 !important;
+  }
+
   html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-sheet {
-    max-height: 78dvh;
-    border-radius: 16px;
+    position: relative;
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: min(82vh, calc(100vh - 24px)) !important;
+    max-height: min(82dvh, calc(100dvh - max(24px, env(safe-area-inset-top, 24px)))) !important;
+    border-radius: 20px 20px 0 0 !important;
+    border-left: none !important;
+    border-right: none !important;
+    border-bottom: none !important;
+    animation: virgo-sheet-enter 220ms var(--v-spring);
+  }
+
+  html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-sheet::before {
+    content: "";
+    position: absolute;
+    top: 7px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 36px;
+    height: 4px;
+    border-radius: 999px;
+    background-color: var(--v-border-strong);
+    pointer-events: none;
+  }
+
+  html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-header {
+    padding: 20px 16px 12px 16px;
+  }
+
+  html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-list {
+    padding: 10px 14px calc(16px + env(safe-area-inset-bottom, 0px)) 14px;
+    gap: 7px;
+  }
+
+  html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-item {
+    padding: 11px 12px;
   }
 
   html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-act-btn {
-    width: 32px;
-    height: 32px;
+    width: 34px;
+    height: 34px;
     font-size: 13px;
   }
 
@@ -11142,5 +11195,74 @@ html[data-virgo-active="1"]:is([data-virgo-ext-dock="open"], [data-virgo-welcome
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
     background-color: var(--v-panel-noblur-bg) !important;
+  }
+}
+
+/* ==========================================================================
+   12. 减弱动态效果统一兜底（prefers-reduced-motion: reduce）
+       仅收敛 Virgo UI 自身顶栏、抽屉、浮泡、Bottom Sheet、输入舱与欢迎页动画过渡，
+       绝不误伤角色卡自绘动效与原生加载图标（.fa-spin）
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-virgo-active="1"] :is(
+    #virgo-top-sensor,
+    #top-bar,
+    #top-settings-holder > .drawer > .drawer-toggle,
+    #top-settings-holder > .drawer > .drawer-toggle > .drawer-icon,
+    #virgo-bar-utils,
+    .virgo-dock-btn,
+    #virgo-bar-popover,
+    .drawer-content,
+    .drawer-content.openDrawer,
+    .drawer-content.closedDrawer,
+    .inline-drawer-icon,
+    .popup,
+    .virgo-greeting-handle,
+    #virgo-welcome-view-popover,
+    #virgo-welcome-view-popover .virgo-wv-seg-btn,
+    #virgo-welcome-view-popover .virgo-wv-toggle-row,
+    #virgo-welcome-view-popover .virgo-wv-switch,
+    #virgo-welcome-view-popover .virgo-wv-action-row,
+    #virgo-welcome-archive-modal .virgo-archive-sheet,
+    #virgo-welcome-archive-modal .virgo-archive-close,
+    #virgo-welcome-archive-modal .virgo-archive-item,
+    #virgo-welcome-archive-modal .virgo-archive-act-btn,
+    .virgo-welcome-search-btn,
+    .virgo-welcome-ext-btn,
+    .virgo-welcome-view-btn,
+    .virgo-welcome-search-bar,
+    .virgo-carousel-nav,
+    .virgo-carousel-dot,
+    .welcomeRecent .recentChatList,
+    .welcomeRecent .recentChatList .recentChat,
+    .welcomeRecent .recentChatList .recentChat .avatar img,
+    .welcomeRecent .recentChatList .recentChat .chatActions,
+    .welcomeRecent .recentChatList .recentChat .virgo-card-more-btn,
+    .welcomeRecent .recentChatList .recentChat .virgo-archive-badge,
+    #chat .mes .mes_buttons,
+    #chat .mes :is(.swipe_left, .swipe_right, .swipes-counter, .timestamp),
+    #nonQRFormItems,
+    #virgo-ext-toggle,
+    #virgo-ext-toggle i,
+    #send_but,
+    #Backgrounds .bg_example,
+    #Backgrounds .bg_folder_tile,
+    #Backgrounds #bg-scroll-top
+  ),
+  html[data-virgo-active="1"] #virgo-top-sensor::after,
+  html[data-virgo-active="1"] #virgo-welcome-view-popover .virgo-wv-switch::after,
+  html[data-virgo-active="1"] .drawer-content .inline-drawer-icon::before,
+  html[data-virgo-active="1"] #WorldInfo #world_popup_entries_list > .world_entry[data-bai-bai-world-info-mobile-header-layout="true"] .bai-bai-wi-mobile-expand-slot .inline-drawer-toggle::before,
+  html[data-virgo-active="1"] #top-settings-holder > :not(.drawer):not(style):not(script):not(link):not(template):not(.drawer-content):not(#virgo-bar-utils):not(.displayNone):not([hidden]):not(.hidden),
+  html[data-virgo-active="1"]:is([data-virgo-ext-dock="open"], [data-virgo-welcome-dock="open"]) :is(
+    #qr--bar :is(.qr--button, button, .menu_button, [role="button"], a.interactable, div.interactable),
+    #send_form > .virgo-ext-tray-item,
+    #send_form > .virgo-ext-tray-item :is(button, .menu_button, .qr--button, [role="button"], a.interactable, div.interactable)
+  ) {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
   }
 }

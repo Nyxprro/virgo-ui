@@ -128,6 +128,8 @@ function ensureBodyMutationObserver() {
     bodyMutationObserver = new MutationObserver((mutations) => {
         if (!mounted || !watchedBodyClasses.size) return;
         for (const m of mutations) {
+            // 流式吐字期跳过 #chat / .mes_text / .mes_reasoning 内的子节点与 class 变更（如代码高亮/光标切换）
+            if (isInsideChatStreamingTarget(m.target)) continue;
             if (m.type === 'attributes') {
                 if (
                     classAttrTouchesWatchedClass(m.oldValue) ||
@@ -138,7 +140,6 @@ function ensureBodyMutationObserver() {
                     return;
                 }
             } else if (m.type === 'childList') {
-                if (isInsideChatStreamingTarget(m.target)) continue;
                 for (const node of m.addedNodes) {
                     if (nodeTouchesWatchedClass(node)) {
                         scheduleSyncWatchedBodyClasses();
