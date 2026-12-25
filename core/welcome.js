@@ -1,11 +1,40 @@
 /*
- * Virgo UI — 方案 B：Apple TV 风格单排横向画廊主页模块
+ * Virgo UI — 欢迎页多视图画廊、按角色合并多存档与按需搜索模块
  * 职责：
  * 1. 仅监听 `#chat` 直接子节点变化（零流式吐字开销），自动同步 `html[data-virgo-welcome="1"]`。
- * 2. 注入克制的时段问候抬头与极淡设置入口（不移动原生节点，卸载零残留）。
- * 3. 超过 3 张最近对话卡片时，自动启用横向平滑画廊：左右毛玻璃圆形翻页箭头 + 鼠标滚轮横滑 + 极简页码微点；
- *    3 张及以内时自动居中且隐藏箭头与页码，保持一屏零滚动条。
+ * 2. 极简 Apple 抬头：常态仅保留 [魔法棒] + [视图] 两枚图标（卡片 ≥ 6 时浮出极淡 🔍 搜索钮）；
+ *    轻点 [视图] 在 body 挂载毛玻璃浮泡，统一提供：排列方式（画廊 / 网格 / 列表 · 桌面/手机独立记忆）、
+ *    按角色合并多存档开关（默认关闭）与原生「最近对话上限设置…」代理入口。
+ * 3. 零 DOM 搬迁：按 data-avatar / data-group 自动归组，折叠子存档保留原生节点在 DOM 中不丢事件，
+ *    左上角 N 档 胶囊与卡片 ⋯ 菜单兜底入口共用 body 级毛玻璃「角色存档清单」浮层；
+ *    搜索实时穿透被折叠的子存档并仅基于当前可见卡片驱动翻页、微点/页码与高清立绘按需解码。
  */
+
+const LAYOUT_DESKTOP_KEY = 'virgo-welcome-layout-desktop';
+const LAYOUT_MOBILE_KEY = 'virgo-welcome-layout-mobile';
+const GROUP_CHARS_KEY = 'virgo-welcome-group-chars';
+
+const VALID_LAYOUTS = new Set(['carousel', 'grid', 'list']);
+const LAYOUT_OPTIONS = [
+    { id: 'carousel', label: '画廊', icon: 'fa-images' },
+    { id: 'grid', label: '网格', icon: 'fa-table-cells-large' },
+    { id: 'list', label: '列表', icon: 'fa-list' }
+];
+
+const AUTO_TIMESTAMP_SUBTITLE_RE =
+    /^(?:\d{4}[-/.]\d{1,2}[-/.]\d{1,2}(?:[\sT@_-]*\d{1,2}\s*h\s*\d{1,2}\s*m(?:\s*\d{1,2}\s*s)?(?:\s*\d+\s*ms)?|[\sT@_-]+\d{1,2}:\d{2}(?::\d{2})?)?|\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4}(?:\s+\d{1,2}:\d{2})?)$/i;
+
+const OWN_DOM_CLASSES = [
+    'virgo-carousel-dot',
+    'virgo-carousel-counter',
+    'virgo-carousel-nav',
+    'virgo-carousel-dots',
+    'virgo-card-more-btn',
+    'virgo-archive-badge',
+    'virgo-card-archives-action',
+    'virgo-list-chat-subtitle',
+    'virgo-welcome-empty-search'
+];
 
 function getTimeGreeting() {
     const hour = new Date().getHours();
@@ -14,6 +43,34 @@ function getTimeGreeting() {
     if (hour >= 14 && hour < 18) return '下午好';
     if (hour >= 18 && hour < 23) return '晚上好';
     return '夜深了';
+}
+
+function readPref(key, fallback = null) {
+    try {
+        const val = window.localStorage.getItem(key);
+        return val === null ? fallback : val;
+    } catch {
+        return fallback;
+    }
+}
+
+function writePref(key, value) {
+    try {
+        if (value === null || value === undefined) window.localStorage.removeItem(key);
+        else window.localStorage.setItem(key, String(value));
+    } catch {}
+}
+
+function normalizeLayout(val) {
+    return VALID_LAYOUTS.has(val) ? val : 'carousel';
+}
+
+function isOwnInjectedNode(node) {
+    if (!(node instanceof Element)) return false;
+    for (const cls of OWN_DOM_CLASSES) {
+        if (node.classList.contains(cls)) return true;
+    }
+    return false;
 }
 
 // 将 SillyTavern 默认 96×144 低清缩略图（/thumbnail?type=avatar&file=...）解析为高清原图 /characters/<file>
@@ -38,6 +95,109 @@ function resolveHiResAvatarUrl(rawSrc) {
     } catch {
         return null;
     }
+}
+
+// 提取有意义的自定义存档副标：剥离与角色名重复的前缀、.jsonl 后缀，并过滤默认时间戳式文件名
+function stripCharPrefixAndExt(charName, rawFile) {
+    let text = String(rawFile || '').trim().replace(/\.jsonl$/i, '').trim();
+    if (!text) return '';
+    const cleanChar = String(charName || '').trim();
+    if (cleanChar) {
+        if (text.toLowerCase() === cleanChar.toLowerCase()) return '';
+        if (text.toLowerCase().startsWith(cleanChar.toLowerCase())) {
+            text = text.slice(cleanChar.length).replace(/^[\s\-–—_:：·/\\]+/, '').trim();
+        }
+    }
+    return text;
+}
+
+function extractMeaningfulChatSubtitle(charName, rawFile) {
+    const text = stripCharPrefixAndExt(charName, rawFile);
+    if (!text) return '';
+    if (AUTO_TIMESTAMP_SUBTITLE_RE.test(text)) return '';
+    return text;
+}
+
+// 为角色存档清单格式化更可读的标题：优先自定义名；若为默认时间戳文件名则美化为简洁日期时间，避免重复角色名与 @19h10m00s 噪音
+function formatArchiveDisplayTitle(meta, idx) {
+    if (meta.subtitle) return meta.subtitle;
+    const stripped = stripCharPrefixAndExt(meta.charName, meta.rawFile);
+    if (stripped) {
+        const tsMatch = stripped.match(/^(\d{4}[-/.]\d{1,2}[-/.]\d{1,2})[\sT@_-]+(\d{1,2})\s*h\s*(\d{1,2})\s*m/i);
+        if (tsMatch) {
+            return `${tsMatch[1]} ${tsMatch[2].padStart(2, '0')}:${tsMatch[3].padStart(2, '0')}`;
+        }
+        return stripped;
+    }
+    return meta.dateLong || meta.dateShort || `存档 #${idx + 1}`;
+}
+
+function isBlankDataGif(src) {
+    return typeof src === 'string' && /^data:image\/gif;base64,/i.test(src.trim());
+}
+
+function getEffectiveAvatarSrc(img) {
+    if (!(img instanceof HTMLImageElement)) return '';
+    const lazySrc = (img.dataset?.baiBaiToolkitLazyAvatarSrc || '').trim();
+    if (lazySrc) return lazySrc;
+    const curSrc = (img.currentSrc || '').trim();
+    if (curSrc && !isBlankDataGif(curSrc)) return curSrc;
+    const attrSrc = (img.getAttribute('src') || '').trim();
+    if (attrSrc && !isBlankDataGif(attrSrc)) return attrSrc;
+    return '';
+}
+
+function isCardPinned(card) {
+    return Boolean(card?.querySelector('.recentChatPinned, .chatActions .pinChat.active'));
+}
+
+function readCardMeta(card) {
+    const charName = (card.querySelector('.chatName .characterName')?.textContent || '').trim();
+    const rawFileAttr = (card.getAttribute('data-file') || '').trim();
+    let rawChatSpan = '';
+    const chatNameEl = card.querySelector('.chatName');
+    if (chatNameEl) {
+        const spans = chatNameEl.querySelectorAll(':scope > span:not(.virgo-list-chat-subtitle)');
+        if (spans.length > 0) {
+            rawChatSpan = (spans[spans.length - 1].textContent || '').trim();
+        }
+    }
+    const rawFile = rawFileAttr || rawChatSpan;
+    const subtitle = extractMeaningfulChatSubtitle(charName, rawFile);
+    const msgEl = card.querySelector('.chatMessage');
+    const msgTitle = (msgEl?.getAttribute('title') || '').trim();
+    const msgText = (msgEl?.textContent || '').trim();
+    const message = msgText || msgTitle;
+    const dateEl = card.querySelector('.chatDate');
+    const dateShort = (dateEl?.textContent || '').trim();
+    const dateLong = (dateEl?.getAttribute('title') || '').trim();
+    const countText = (card.querySelector('.chatStats .counterBlock small')?.textContent || '').trim();
+    const avatarImg = card.querySelector('.avatar img');
+    const avatarSrc = getEffectiveAvatarSrc(avatarImg);
+    const pinned = isCardPinned(card);
+    const searchHaystack = `${charName}\n${rawFile}\n${rawChatSpan}\n${msgText}\n${msgTitle}`.toLowerCase();
+    return {
+        charName,
+        rawFile,
+        subtitle,
+        message,
+        dateShort,
+        dateLong,
+        countText,
+        avatarSrc,
+        pinned,
+        searchHaystack
+    };
+}
+
+function getCardGroupKey(card, fallbackIndex) {
+    const groupId = (card.getAttribute('data-group') || '').trim();
+    if (groupId) return `group:${groupId}`;
+    const avatar = (card.getAttribute('data-avatar') || '').trim();
+    if (avatar) return `avatar:${avatar}`;
+    const charName = (card.querySelector('.chatName .characterName')?.textContent || '').trim();
+    if (charName) return `name:${charName}`;
+    return `single:${fallbackIndex}`;
 }
 
 export function createWelcomeManager({ onBackdropChange } = {}) {
@@ -68,136 +228,561 @@ export function createWelcomeManager({ onBackdropChange } = {}) {
         observedPanel = panel;
 
         const onPanelCleanup = (fn) => panelCleanups.push(fn);
+        const narrowScreenMedia = window.matchMedia('(max-width: 768px)');
 
-        // 1. 极简 Apple 时段问候抬头
-        let hero = panel.querySelector(':scope > .virgo-welcome-hero');
-        if (!hero) {
-            hero = doc.createElement('div');
-            hero.className = 'virgo-welcome-hero';
+        // 0. 视图与合并偏好（桌面与手机排列模式独立记忆；合并开关默认关闭）
+        let desktopLayout = normalizeLayout(readPref(LAYOUT_DESKTOP_KEY, 'carousel'));
+        let mobileLayout = normalizeLayout(readPref(LAYOUT_MOBILE_KEY, 'carousel'));
+        let groupByChar = readPref(GROUP_CHARS_KEY, '0') === '1';
+        let currentLayout = narrowScreenMedia.matches ? mobileLayout : desktopLayout;
 
-            const titleWrap = doc.createElement('div');
-            titleWrap.className = 'virgo-welcome-heading';
+        let searchOpen = false;
+        let searchQuery = '';
+        let viewPopoverOpen = false;
+        let activeArchiveGroupKey = null;
+        let currentGroupsMap = new Map();
+        let targetScrollLeft = null;
+        let targetResetTimer = 0;
 
-            const greeting = doc.createElement('h1');
-            greeting.className = 'virgo-welcome-greeting';
-            greeting.textContent = getTimeGreeting();
+        const getEffectiveLayout = () => (narrowScreenMedia.matches ? mobileLayout : desktopLayout);
 
-            const sub = doc.createElement('span');
-            sub.className = 'virgo-welcome-sub';
-            sub.textContent = '最近对话';
-
-            titleWrap.append(greeting, sub);
-            hero.appendChild(titleWrap);
-
-            const actionsWrap = doc.createElement('div');
-            actionsWrap.className = 'virgo-welcome-actions';
-
-            const extDockBtn = doc.createElement('div');
-            extDockBtn.className = 'virgo-welcome-ext-btn interactable';
-            extDockBtn.setAttribute('role', 'button');
-            extDockBtn.tabIndex = 0;
-            extDockBtn.setAttribute('aria-expanded', 'false');
-            extDockBtn.title = '展开扩展工具栏';
-            extDockBtn.setAttribute('aria-label', '展开扩展工具栏');
-            extDockBtn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>';
-
-            const syncWelcomeDockBtn = (open) => {
-                const tip = open ? '收起扩展工具栏' : '展开扩展工具栏';
-                extDockBtn.setAttribute('aria-expanded', String(open));
-                extDockBtn.title = tip;
-                extDockBtn.setAttribute('aria-label', tip);
-            };
-
-            const setWelcomeDockOpen = (open) => {
-                if (!active) return;
-                if (open) {
-                    root.setAttribute('data-virgo-welcome-dock', 'open');
-                    doc.dispatchEvent(new CustomEvent('virgo:welcome-dock-open'));
-                } else {
-                    root.removeAttribute('data-virgo-welcome-dock');
-                }
-                syncWelcomeDockBtn(open);
-            };
-
-            const toggleWelcomeDock = () => {
-                const isOpen = root.getAttribute('data-virgo-welcome-dock') === 'open';
-                setWelcomeDockOpen(!isOpen);
-            };
-
-            extDockBtn.addEventListener('click', (e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                toggleWelcomeDock();
-            });
-            extDockBtn.addEventListener('keydown', (e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    toggleWelcomeDock();
-                }
-            });
-
-            const onWelcomeCanvasClick = (e) => {
-                if (root.getAttribute('data-virgo-welcome-dock') !== 'open') return;
-                const target = e.target;
-                if (!(target instanceof Element)) return;
-                if (target.closest('.virgo-welcome-ext-btn, #form_sheld, #options, #extensionsMenu, .popup, dialog, .drawer-content, .select2-container, .select2-dropdown')) {
-                    return;
-                }
-                if (target.closest('#chat, #bg1, #bg_custom')) {
-                    setWelcomeDockOpen(false);
-                }
-            };
-
-            const onWelcomeEsc = (e) => {
-                if (e.key !== 'Escape') return;
-                if (root.getAttribute('data-virgo-welcome-dock') !== 'open') return;
-                if (doc.querySelector('.popup:not([hidden]), dialog[open]')) return;
-                setWelcomeDockOpen(false);
-            };
-
-            doc.addEventListener('click', onWelcomeCanvasClick, true);
-            doc.addEventListener('keydown', onWelcomeEsc);
-            onPanelCleanup(() => {
-                doc.removeEventListener('click', onWelcomeCanvasClick, true);
-                doc.removeEventListener('keydown', onWelcomeEsc);
-                root.removeAttribute('data-virgo-welcome-dock');
-            });
-
-            actionsWrap.appendChild(extDockBtn);
-
-            const nativeSettingsBtn = panel.querySelector('.recentChatsSettings');
-            if (nativeSettingsBtn) {
-                const gearProxy = doc.createElement('div');
-                gearProxy.className = 'virgo-welcome-gear interactable';
-                gearProxy.setAttribute('role', 'button');
-                gearProxy.tabIndex = 0;
-                gearProxy.title = nativeSettingsBtn.getAttribute('title') || '最近聊天设置';
-                gearProxy.setAttribute('aria-label', gearProxy.title);
-                gearProxy.innerHTML = '<i class="fa-solid fa-sliders" aria-hidden="true"></i>';
-                gearProxy.addEventListener('click', (e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    nativeSettingsBtn.click();
-                });
-                gearProxy.addEventListener('keydown', (e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        nativeSettingsBtn.click();
-                    }
-                });
-                actionsWrap.appendChild(gearProxy);
-            }
-
-            hero.appendChild(actionsWrap);
-            panel.prepend(hero);
-        }
-        onPanelCleanup(() => hero?.remove());
-
-        // 2. 横向画廊左右毛玻璃翻页箭头 + 底部极简状态微点
         const recentWrap = panel.querySelector('.welcomeRecent');
         if (!recentWrap) return;
 
+        const getList = () => recentWrap.querySelector('.recentChatList');
+        const resetCarouselScroll = () => {
+            if (currentLayout !== 'carousel') return;
+            const list = getList();
+            if (!list) return;
+            targetScrollLeft = null;
+            if (targetResetTimer) {
+                window.clearTimeout(targetResetTimer);
+                targetResetTimer = 0;
+            }
+            list.scrollLeft = 0;
+        };
+        const getCards = () => {
+            const list = getList();
+            return list ? Array.from(list.querySelectorAll(':scope > .recentChat')) : [];
+        };
+        const getVisibleCards = () =>
+            getCards().filter(
+                (c) => !c.classList.contains('virgo-card-collapsed') && !c.classList.contains('virgo-card-filtered')
+            );
+
+        // 1. 极简 Apple 时段问候抬头（常态仅留 [魔法棒] + [视图]，卡片 ≥ 6 时浮出极淡 🔍）
+        let hero = panel.querySelector(':scope > .virgo-welcome-hero');
+        if (hero) hero.remove();
+
+        hero = doc.createElement('div');
+        hero.className = 'virgo-welcome-hero';
+
+        const titleWrap = doc.createElement('div');
+        titleWrap.className = 'virgo-welcome-heading';
+
+        const greeting = doc.createElement('h1');
+        greeting.className = 'virgo-welcome-greeting';
+        greeting.textContent = getTimeGreeting();
+
+        const sub = doc.createElement('span');
+        sub.className = 'virgo-welcome-sub';
+        sub.textContent = '最近对话';
+
+        titleWrap.append(greeting, sub);
+        hero.appendChild(titleWrap);
+
+        const actionsWrap = doc.createElement('div');
+        actionsWrap.className = 'virgo-welcome-actions';
+
+        // 1.1 按需搜索图标（卡片 ≥ 6 时显现）
+        const searchBtn = doc.createElement('div');
+        searchBtn.className = 'virgo-welcome-search-btn interactable';
+        searchBtn.setAttribute('role', 'button');
+        searchBtn.tabIndex = 0;
+        searchBtn.setAttribute('aria-expanded', 'false');
+        searchBtn.title = '筛选最近对话';
+        searchBtn.setAttribute('aria-label', '筛选最近对话');
+        searchBtn.innerHTML = '<i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>';
+        searchBtn.hidden = true;
+
+        // 1.2 魔法棒扩展工具栏按钮
+        const extDockBtn = doc.createElement('div');
+        extDockBtn.className = 'virgo-welcome-ext-btn interactable';
+        extDockBtn.setAttribute('role', 'button');
+        extDockBtn.tabIndex = 0;
+        extDockBtn.setAttribute('aria-expanded', 'false');
+        extDockBtn.title = '展开扩展工具栏';
+        extDockBtn.setAttribute('aria-label', '展开扩展工具栏');
+        extDockBtn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>';
+
+        const syncWelcomeDockBtn = (open) => {
+            const tip = open ? '收起扩展工具栏' : '展开扩展工具栏';
+            extDockBtn.setAttribute('aria-expanded', String(open));
+            extDockBtn.title = tip;
+            extDockBtn.setAttribute('aria-label', tip);
+        };
+
+        const setWelcomeDockOpen = (open) => {
+            if (!active) return;
+            if (open) {
+                root.setAttribute('data-virgo-welcome-dock', 'open');
+                doc.dispatchEvent(new CustomEvent('virgo:welcome-dock-open'));
+            } else {
+                root.removeAttribute('data-virgo-welcome-dock');
+            }
+            syncWelcomeDockBtn(open);
+        };
+
+        const toggleWelcomeDock = () => {
+            const isOpen = root.getAttribute('data-virgo-welcome-dock') === 'open';
+            setWelcomeDockOpen(!isOpen);
+        };
+
+        extDockBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            setViewPopoverOpen(false);
+            toggleWelcomeDock();
+        });
+        extDockBtn.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                e.stopPropagation();
+                setViewPopoverOpen(false);
+                toggleWelcomeDock();
+            }
+        });
+
+        // 1.3 视图浮泡触发钮（统一收纳排列方式、合并开关与原生最近对话上限设置）
+        const viewBtn = doc.createElement('div');
+        viewBtn.className = 'virgo-welcome-view-btn interactable';
+        viewBtn.setAttribute('role', 'button');
+        viewBtn.tabIndex = 0;
+        viewBtn.setAttribute('aria-haspopup', 'dialog');
+        viewBtn.setAttribute('aria-expanded', 'false');
+        viewBtn.title = '主页视图与收纳设置';
+        viewBtn.setAttribute('aria-label', '主页视图与收纳设置');
+        viewBtn.innerHTML = '<i class="fa-solid fa-sliders" aria-hidden="true"></i>';
+
+        actionsWrap.append(searchBtn, extDockBtn, viewBtn);
+        hero.appendChild(actionsWrap);
+
+        // 1.4 就地展开细毛玻璃搜索条（挂在 hero 下方，默认隐藏）
+        const searchBar = doc.createElement('div');
+        searchBar.className = 'virgo-welcome-search-bar';
+        searchBar.hidden = true;
+
+        const searchIcon = doc.createElement('i');
+        searchIcon.className = 'fa-solid fa-magnifying-glass virgo-welcome-search-ico';
+        searchIcon.setAttribute('aria-hidden', 'true');
+
+        const searchInput = doc.createElement('input');
+        searchInput.type = 'search';
+        searchInput.className = 'virgo-welcome-search-input';
+        searchInput.placeholder = '搜索角色名、存档名或聊天摘要…';
+        searchInput.setAttribute('aria-label', '搜索最近对话');
+        searchInput.autocomplete = 'off';
+        searchInput.spellcheck = false;
+
+        const searchCountBadge = doc.createElement('span');
+        searchCountBadge.className = 'virgo-welcome-search-count';
+        searchCountBadge.hidden = true;
+
+        const searchClearBtn = doc.createElement('button');
+        searchClearBtn.type = 'button';
+        searchClearBtn.className = 'virgo-welcome-search-clear interactable';
+        searchClearBtn.title = '清空搜索';
+        searchClearBtn.setAttribute('aria-label', '清空搜索');
+        searchClearBtn.innerHTML = '<i class="fa-solid fa-xmark" aria-hidden="true"></i>';
+
+        searchBar.append(searchIcon, searchInput, searchCountBadge, searchClearBtn);
+
+        panel.prepend(searchBar);
+        panel.prepend(hero);
+        onPanelCleanup(() => {
+            hero.remove();
+            searchBar.remove();
+        });
+
+        // 2. 挂载于 body 的「视图」毛玻璃浮泡（彻底避开容器裁切，z-index 严格低于原生 .popup / dialog）
+        doc.getElementById('virgo-welcome-view-popover')?.remove();
+        const viewPopover = doc.createElement('div');
+        viewPopover.id = 'virgo-welcome-view-popover';
+        viewPopover.setAttribute('role', 'dialog');
+        viewPopover.setAttribute('aria-label', '主页视图设置');
+        viewPopover.hidden = true;
+
+        const layoutSection = doc.createElement('div');
+        layoutSection.className = 'virgo-wv-section';
+
+        const layoutLabel = doc.createElement('div');
+        layoutLabel.className = 'virgo-wv-label';
+        layoutLabel.textContent = '排列方式';
+
+        const layoutSegmented = doc.createElement('div');
+        layoutSegmented.className = 'virgo-wv-segmented';
+        layoutSegmented.setAttribute('role', 'radiogroup');
+        layoutSegmented.setAttribute('aria-label', '排列方式');
+
+        const layoutBtnMap = new Map();
+        for (const opt of LAYOUT_OPTIONS) {
+            const btn = doc.createElement('button');
+            btn.type = 'button';
+            btn.className = 'virgo-wv-seg-btn interactable';
+            btn.dataset.layout = opt.id;
+            btn.setAttribute('role', 'radio');
+            btn.setAttribute('aria-checked', 'false');
+            btn.innerHTML = `<i class="fa-solid ${opt.icon}" aria-hidden="true"></i><span>${opt.label}</span>`;
+            btn.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                setLayoutMode(opt.id);
+            });
+            layoutSegmented.appendChild(btn);
+            layoutBtnMap.set(opt.id, btn);
+        }
+        layoutSection.append(layoutLabel, layoutSegmented);
+
+        const groupRow = doc.createElement('button');
+        groupRow.type = 'button';
+        groupRow.className = 'virgo-wv-toggle-row interactable';
+        groupRow.setAttribute('role', 'switch');
+        groupRow.setAttribute('aria-checked', String(groupByChar));
+
+        const groupTextWrap = doc.createElement('span');
+        groupTextWrap.className = 'virgo-wv-toggle-text';
+        const groupTitle = doc.createElement('span');
+        groupTitle.className = 'virgo-wv-toggle-title';
+        groupTitle.textContent = '按角色合并多存档';
+        const groupDesc = doc.createElement('span');
+        groupDesc.className = 'virgo-wv-toggle-desc';
+        groupDesc.textContent = '同角色多存档收进单张封面';
+        groupTextWrap.append(groupTitle, groupDesc);
+
+        const groupSwitch = doc.createElement('span');
+        groupSwitch.className = 'virgo-wv-switch';
+        groupSwitch.setAttribute('aria-hidden', 'true');
+
+        groupRow.append(groupTextWrap, groupSwitch);
+        groupRow.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            groupByChar = !groupByChar;
+            writePref(GROUP_CHARS_KEY, groupByChar ? '1' : '0');
+            syncViewPopoverUI();
+            applyCardsState();
+            resetCarouselScroll();
+            scheduleSync();
+        });
+
+        const limitHint = doc.createElement('div');
+        limitHint.className = 'virgo-wv-limit-hint';
+        limitHint.hidden = true;
+
+        const popoverDivider = doc.createElement('div');
+        popoverDivider.className = 'virgo-wv-divider';
+
+        const nativeSettingsRow = doc.createElement('button');
+        nativeSettingsRow.type = 'button';
+        nativeSettingsRow.className = 'virgo-wv-action-row interactable';
+        nativeSettingsRow.innerHTML =
+            '<i class="fa-solid fa-gear" aria-hidden="true"></i>' +
+            '<span class="virgo-wv-action-label">最近对话上限设置…</span>' +
+            '<i class="fa-solid fa-chevron-right virgo-wv-action-arrow" aria-hidden="true"></i>';
+        nativeSettingsRow.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            setViewPopoverOpen(false);
+            closeArchiveModal();
+            const nativeSettingsBtn = panel.querySelector('.recentChatsSettings');
+            nativeSettingsBtn?.click();
+        });
+
+        viewPopover.append(layoutSection, groupRow, limitHint, popoverDivider, nativeSettingsRow);
+        doc.body.appendChild(viewPopover);
+        onPanelCleanup(() => {
+            viewPopoverOpen = false;
+            viewPopover.remove();
+        });
+
+        const positionViewPopover = () => {
+            if (!viewPopoverOpen || viewPopover.hidden) return;
+            const rect = viewBtn.getBoundingClientRect();
+            const vw = window.innerWidth || 1280;
+            const vh = window.innerHeight || 800;
+            const popW = viewPopover.offsetWidth || 256;
+            const popH = viewPopover.offsetHeight || 190;
+            let left = rect.right - popW;
+            left = Math.max(10, Math.min(vw - popW - 10, left));
+            let top = rect.bottom + 8;
+            if (top + popH > vh - 12 && rect.top - popH - 8 > 12) {
+                top = rect.top - popH - 8;
+            }
+            viewPopover.style.left = `${Math.round(left)}px`;
+            viewPopover.style.top = `${Math.round(top)}px`;
+        };
+
+        const syncViewPopoverUI = () => {
+            const eff = getEffectiveLayout();
+            for (const [id, btn] of layoutBtnMap) {
+                const isActive = id === eff;
+                btn.classList.toggle('is-active', isActive);
+                btn.setAttribute('aria-checked', String(isActive));
+            }
+            groupRow.setAttribute('aria-checked', String(groupByChar));
+            groupRow.classList.toggle('is-on', groupByChar);
+
+            const totalCards = getCards().length;
+            const hasNativeSettings = Boolean(panel.querySelector('.recentChatsSettings'));
+            popoverDivider.hidden = !hasNativeSettings;
+            nativeSettingsRow.hidden = !hasNativeSettings;
+
+            if (groupByChar && totalCards >= 15 && hasNativeSettings) {
+                limitHint.textContent = `当前已加载 ${totalCards} 条近期记录，可在下方调大上限以收纳更多存档`;
+                limitHint.hidden = false;
+            } else {
+                limitHint.hidden = true;
+            }
+        };
+
+        const setViewPopoverOpen = (open) => {
+            const next = Boolean(open && active);
+            viewPopoverOpen = next;
+            viewBtn.setAttribute('aria-expanded', String(next));
+            viewBtn.classList.toggle('is-active', next);
+            viewPopover.hidden = !next;
+            if (next) {
+                closeAllCardActions();
+                syncViewPopoverUI();
+                positionViewPopover();
+            }
+        };
+
+        viewBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            setViewPopoverOpen(!viewPopoverOpen);
+        });
+        viewBtn.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                e.stopPropagation();
+                setViewPopoverOpen(!viewPopoverOpen);
+            }
+        });
+
+        // 3. 统一挂载于 body 的毛玻璃「角色存档清单」浮层（画廊 / 网格 / 列表共用）
+        doc.getElementById('virgo-welcome-archive-modal')?.remove();
+        const archiveModal = doc.createElement('div');
+        archiveModal.id = 'virgo-welcome-archive-modal';
+        archiveModal.setAttribute('role', 'dialog');
+        archiveModal.setAttribute('aria-modal', 'true');
+        archiveModal.setAttribute('aria-label', '角色存档清单');
+        archiveModal.hidden = true;
+
+        const archiveSheet = doc.createElement('div');
+        archiveSheet.className = 'virgo-archive-sheet';
+
+        const archiveHeader = doc.createElement('div');
+        archiveHeader.className = 'virgo-archive-header';
+
+        const archiveAvatarWrap = doc.createElement('div');
+        archiveAvatarWrap.className = 'virgo-archive-avatar';
+        const archiveAvatarImg = doc.createElement('img');
+        archiveAvatarImg.alt = '';
+        archiveAvatarImg.decoding = 'async';
+        archiveAvatarWrap.appendChild(archiveAvatarImg);
+
+        const archiveTitleWrap = doc.createElement('div');
+        archiveTitleWrap.className = 'virgo-archive-heading';
+        const archiveTitleEl = doc.createElement('div');
+        archiveTitleEl.className = 'virgo-archive-title';
+        const archiveCountEl = doc.createElement('div');
+        archiveCountEl.className = 'virgo-archive-count';
+        archiveTitleWrap.append(archiveTitleEl, archiveCountEl);
+
+        const archiveCloseBtn = doc.createElement('button');
+        archiveCloseBtn.type = 'button';
+        archiveCloseBtn.className = 'virgo-archive-close interactable';
+        archiveCloseBtn.title = '关闭';
+        archiveCloseBtn.setAttribute('aria-label', '关闭存档清单');
+        archiveCloseBtn.innerHTML = '<i class="fa-solid fa-xmark" aria-hidden="true"></i>';
+
+        archiveHeader.append(archiveAvatarWrap, archiveTitleWrap, archiveCloseBtn);
+
+        const archiveListEl = doc.createElement('div');
+        archiveListEl.className = 'virgo-archive-list';
+        archiveListEl.setAttribute('role', 'list');
+
+        archiveSheet.append(archiveHeader, archiveListEl);
+        archiveModal.appendChild(archiveSheet);
+        doc.body.appendChild(archiveModal);
+
+        const closeArchiveModal = () => {
+            activeArchiveGroupKey = null;
+            archiveModal.hidden = true;
+            archiveListEl.innerHTML = '';
+        };
+
+        archiveCloseBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            closeArchiveModal();
+        });
+        archiveModal.addEventListener('click', (e) => {
+            if (e.target === archiveModal) {
+                e.preventDefault();
+                e.stopPropagation();
+                closeArchiveModal();
+            }
+        });
+        onPanelCleanup(() => {
+            closeArchiveModal();
+            archiveModal.remove();
+        });
+
+        const renderArchiveModalForGroup = (groupKey) => {
+            const cards = currentGroupsMap.get(groupKey);
+            if (!cards || cards.length === 0) {
+                closeArchiveModal();
+                return;
+            }
+            const leadMeta = readCardMeta(cards[0]);
+            archiveTitleEl.textContent = leadMeta.charName || '未命名角色';
+            archiveCountEl.textContent = `共 ${cards.length} 个近期存档`;
+            if (leadMeta.avatarSrc) {
+                archiveAvatarImg.src = leadMeta.avatarSrc;
+                archiveAvatarWrap.hidden = false;
+            } else {
+                archiveAvatarWrap.hidden = true;
+            }
+
+            archiveListEl.innerHTML = '';
+            cards.forEach((card, idx) => {
+                const meta = readCardMeta(card);
+                const row = doc.createElement('div');
+                row.className = 'virgo-archive-item interactable';
+                if (meta.pinned) row.classList.add('is-pinned');
+                row.setAttribute('role', 'listitem');
+                row.tabIndex = 0;
+
+                const main = doc.createElement('div');
+                main.className = 'virgo-archive-item-main';
+
+                const topLine = doc.createElement('div');
+                topLine.className = 'virgo-archive-item-top';
+
+                if (meta.pinned) {
+                    const pinTag = doc.createElement('i');
+                    pinTag.className = 'fa-solid fa-thumbtack virgo-archive-item-pin';
+                    pinTag.title = '已置顶';
+                    topLine.appendChild(pinTag);
+                }
+
+                const nameSpan = doc.createElement('span');
+                nameSpan.className = 'virgo-archive-item-name';
+                nameSpan.textContent = formatArchiveDisplayTitle(meta, idx);
+                topLine.appendChild(nameSpan);
+
+                if (idx === 0 && !meta.pinned) {
+                    const latestTag = doc.createElement('span');
+                    latestTag.className = 'virgo-archive-item-latest';
+                    latestTag.textContent = '最近';
+                    topLine.appendChild(latestTag);
+                }
+                main.appendChild(topLine);
+
+                if (meta.message) {
+                    const snippet = doc.createElement('div');
+                    snippet.className = 'virgo-archive-item-msg';
+                    snippet.textContent = meta.message;
+                    main.appendChild(snippet);
+                }
+
+                const metaLine = doc.createElement('div');
+                metaLine.className = 'virgo-archive-item-meta';
+                if (meta.dateShort) {
+                    const dt = doc.createElement('span');
+                    dt.className = 'virgo-archive-item-date';
+                    dt.textContent = meta.dateShort;
+                    if (meta.dateLong) dt.title = meta.dateLong;
+                    metaLine.appendChild(dt);
+                }
+                if (meta.countText) {
+                    const cnt = doc.createElement('span');
+                    cnt.className = 'virgo-archive-item-count';
+                    cnt.innerHTML = `<i class="fa-solid fa-comment fa-xs" aria-hidden="true"></i>${meta.countText}`;
+                    metaLine.appendChild(cnt);
+                }
+                main.appendChild(metaLine);
+
+                const rowActions = doc.createElement('div');
+                rowActions.className = 'virgo-archive-item-actions';
+
+                const makeProxyAction = (selector, iconClass, title, opts = {}) => {
+                    const nativeBtn = card.querySelector(selector);
+                    if (!nativeBtn) return null;
+                    const btn = doc.createElement('button');
+                    btn.type = 'button';
+                    btn.className = `virgo-archive-act-btn interactable ${opts.extraClass || ''}`.trim();
+                    btn.title = title;
+                    btn.setAttribute('aria-label', title);
+                    btn.innerHTML = `<i class="fa-solid ${iconClass} fa-fw" aria-hidden="true"></i>`;
+                    btn.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        if (opts.closeBefore) {
+                            closeArchiveModal();
+                        }
+                        nativeBtn.click();
+                    });
+                    return btn;
+                };
+
+                const pinProxy = makeProxyAction('.chatActions .pinChat', 'fa-thumbtack', meta.pinned ? '取消置顶' : '置顶存档', {
+                    extraClass: meta.pinned ? 'is-active' : '',
+                    closeBefore: false
+                });
+                const renameProxy = makeProxyAction('.chatActions .renameChat', 'fa-pen-to-square', '重命名存档', {
+                    closeBefore: true
+                });
+                const deleteProxy = makeProxyAction('.chatActions .deleteChat', 'fa-trash', '删除存档', {
+                    extraClass: 'is-danger',
+                    closeBefore: true
+                });
+                if (pinProxy) rowActions.appendChild(pinProxy);
+                if (renameProxy) rowActions.appendChild(renameProxy);
+                if (deleteProxy) rowActions.appendChild(deleteProxy);
+
+                const openArchive = (e) => {
+                    if (e.target instanceof Element && e.target.closest('.virgo-archive-item-actions')) return;
+                    e.preventDefault();
+                    e.stopPropagation();
+                    closeArchiveModal();
+                    card.click();
+                };
+                row.addEventListener('click', openArchive);
+                row.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') openArchive(e);
+                });
+
+                row.append(main, rowActions);
+                archiveListEl.appendChild(row);
+            });
+        };
+
+        const openArchiveModal = (groupKey) => {
+            if (!active) return;
+            const cards = currentGroupsMap.get(groupKey);
+            if (!cards || cards.length === 0) return;
+            setViewPopoverOpen(false);
+            closeAllCardActions();
+            activeArchiveGroupKey = groupKey;
+            renderArchiveModalForGroup(groupKey);
+            archiveModal.hidden = false;
+        };
+
+        // 4. 画廊左右毛玻璃翻页箭头 + 底部极简微点/页码胶囊 + 空搜索提示
         const makeArrowBtn = (dir, iconClass, label) => {
             const btn = doc.createElement('div');
             btn.className = `virgo-carousel-nav virgo-carousel-${dir} interactable`;
@@ -215,21 +800,31 @@ export function createWelcomeManager({ onBackdropChange } = {}) {
         dotsWrap.className = 'virgo-carousel-dots';
         dotsWrap.setAttribute('aria-hidden', 'true');
 
-        recentWrap.append(prevBtn, nextBtn, dotsWrap);
+        const emptySearchEl = doc.createElement('div');
+        emptySearchEl.className = 'virgo-welcome-empty-search';
+        emptySearchEl.hidden = true;
+        const emptySearchText = doc.createElement('span');
+        emptySearchText.className = 'virgo-welcome-empty-text';
+        const emptySearchResetBtn = doc.createElement('button');
+        emptySearchResetBtn.type = 'button';
+        emptySearchResetBtn.className = 'virgo-welcome-empty-reset interactable';
+        emptySearchResetBtn.textContent = '清空筛选';
+        emptySearchResetBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            clearSearch(false);
+        });
+        emptySearchEl.append(emptySearchText, emptySearchResetBtn);
+
+        recentWrap.append(prevBtn, nextBtn, dotsWrap, emptySearchEl);
         onPanelCleanup(() => {
             prevBtn.remove();
             nextBtn.remove();
             dotsWrap.remove();
+            emptySearchEl.remove();
         });
 
-        const getList = () => recentWrap.querySelector('.recentChatList');
-        const getCards = () => {
-            const list = getList();
-            return list ? Array.from(list.querySelectorAll(':scope > .recentChat')) : [];
-        };
-
-        // 1) 解除 TauriTavern 在横向容器/初始 .hidden 卡片上的 loading="lazy" 阻塞；
-        // 2) 对 SillyTavern 低清 96×144 缩略图按视口近邻静默预加载并经 decode() 异步解码后再无闪切换至高清原图（404 时零损回退原缩略图）
+        // 5. 高清立绘按需预加载（画廊模式监听横向 .recentChatList；网格/列表切换至竖向 #chat）
         const upgradePosterImg = (img) => {
             if (!active || !(img instanceof HTMLImageElement)) return;
             if (img.getAttribute('loading') === 'lazy' || img.loading === 'lazy') {
@@ -240,16 +835,31 @@ export function createWelcomeManager({ onBackdropChange } = {}) {
                 img.decoding = 'async';
             }
             const rawSrc = img.getAttribute('src') || '';
-            const hiResUrl = resolveHiResAvatarUrl(rawSrc);
+            const lazySrc = (img.dataset?.baiBaiToolkitLazyAvatarSrc || '').trim();
+            const effectiveSrc = lazySrc || rawSrc;
+            const hiResUrl = resolveHiResAvatarUrl(effectiveSrc);
             if (!hiResUrl) return;
+            if (img.dataset.virgoHiResLoaded === hiResUrl) {
+                if (img.src !== hiResUrl || lazySrc) {
+                    delete img.dataset.baiBaiToolkitLazyAvatarSrc;
+                    img.classList.remove('bai-bai-toolkit-lazy-avatar-pending');
+                    img.closest('.avatar')?.classList.remove('bai-bai-toolkit-lazy-avatar-shell');
+                    if (img.src !== hiResUrl) img.src = hiResUrl;
+                }
+                return;
+            }
             if (img.dataset.virgoHiRes === hiResUrl || img.dataset.virgoHiResFailed === hiResUrl) return;
 
-            img.dataset.virgoOrigSrc = rawSrc;
+            img.dataset.virgoOrigSrc = effectiveSrc;
             img.dataset.virgoHiRes = hiResUrl;
 
             const applyLoaded = () => {
                 if (!active || !img.isConnected) return;
                 if (img.dataset.virgoHiRes !== hiResUrl) return;
+                img.dataset.virgoHiResLoaded = hiResUrl;
+                delete img.dataset.baiBaiToolkitLazyAvatarSrc;
+                img.classList.remove('bai-bai-toolkit-lazy-avatar-pending');
+                img.closest('.avatar')?.classList.remove('bai-bai-toolkit-lazy-avatar-shell');
                 img.src = hiResUrl;
             };
 
@@ -278,23 +888,21 @@ export function createWelcomeManager({ onBackdropChange } = {}) {
         };
 
         let posterIo = null;
-        const observedCards = new WeakSet();
-        const ensurePosterImagesEager = () => {
-            const cards = getCards();
-            for (let i = 0; i < cards.length; i++) {
-                const card = cards[i];
-                // 首屏及下一页共 6 张直接升级；更远卡片交给横向近邻 IntersectionObserver 懒升级防冷启爆内存
-                if (i < 6 || !posterIo) {
-                    upgradeCardPosters(card);
-                } else if (!observedCards.has(card)) {
-                    observedCards.add(card);
-                    posterIo.observe(card);
-                }
-            }
-        };
+        let posterIoMode = null;
+        let observedCards = new WeakSet();
 
-        const listForIo = getList();
-        if (listForIo && typeof IntersectionObserver !== 'undefined') {
+        const rebuildPosterObserver = (layoutMode) => {
+            const nextMode = layoutMode === 'carousel' ? 'horizontal' : 'vertical';
+            if (posterIo && posterIoMode === nextMode) return;
+            posterIo?.disconnect();
+            posterIo = null;
+            posterIoMode = nextMode;
+            observedCards = new WeakSet();
+
+            if (typeof IntersectionObserver === 'undefined') return;
+            const ioRoot = nextMode === 'horizontal' ? getList() : doc.getElementById('chat');
+            if (!ioRoot) return;
+
             posterIo = new IntersectionObserver(
                 (entries) => {
                     for (const entry of entries) {
@@ -303,14 +911,33 @@ export function createWelcomeManager({ onBackdropChange } = {}) {
                         posterIo?.unobserve(entry.target);
                     }
                 },
-                { root: listForIo, rootMargin: '0px 360px' }
+                {
+                    root: ioRoot,
+                    rootMargin: nextMode === 'horizontal' ? '0px 360px' : '360px 0px'
+                }
             );
-            onPanelCleanup(() => {
-                posterIo?.disconnect();
-                posterIo = null;
-            });
-        }
+        };
+        onPanelCleanup(() => {
+            posterIo?.disconnect();
+            posterIo = null;
+            posterIoMode = null;
+        });
 
+        const ensurePosterImagesEager = () => {
+            const visible = getVisibleCards();
+            const eagerLimit = currentLayout === 'carousel' ? 6 : 12;
+            for (let i = 0; i < visible.length; i++) {
+                const card = visible[i];
+                if (i < eagerLimit || !posterIo) {
+                    upgradeCardPosters(card);
+                } else if (!observedCards.has(card)) {
+                    observedCards.add(card);
+                    posterIo.observe(card);
+                }
+            }
+        };
+
+        // 6. 触屏 ⋯ 操作菜单与全局空白/Esc 关闭管理
         let hasOpenCardActions = false;
         const closeAllCardActions = () => {
             if (!hasOpenCardActions) return;
@@ -320,6 +947,18 @@ export function createWelcomeManager({ onBackdropChange } = {}) {
                     card.classList.remove('virgo-actions-open');
                     card.querySelector(':scope > .virgo-card-more-btn')?.setAttribute('aria-expanded', 'false');
                 }
+            }
+        };
+
+        const toggleCardActionsFor = (card) => {
+            if (!card) return;
+            setViewPopoverOpen(false);
+            const willOpen = !card.classList.contains('virgo-actions-open');
+            closeAllCardActions();
+            if (willOpen) {
+                card.classList.add('virgo-actions-open');
+                card.querySelector(':scope > .virgo-card-more-btn')?.setAttribute('aria-expanded', 'true');
+                hasOpenCardActions = true;
             }
         };
 
@@ -335,64 +974,421 @@ export function createWelcomeManager({ onBackdropChange } = {}) {
                 moreBtn.setAttribute('aria-label', '更多操作');
                 moreBtn.setAttribute('aria-expanded', 'false');
                 moreBtn.innerHTML = '<i class="fa-solid fa-ellipsis" aria-hidden="true"></i>';
-                const toggleCardActions = (e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    const willOpen = !card.classList.contains('virgo-actions-open');
-                    closeAllCardActions();
-                    if (willOpen) {
-                        card.classList.add('virgo-actions-open');
-                        moreBtn.setAttribute('aria-expanded', 'true');
-                        hasOpenCardActions = true;
-                    }
-                };
-                moreBtn.addEventListener('click', toggleCardActions);
                 moreBtn.addEventListener('keydown', (e) => {
-                    if (e.key === 'Enter' || e.key === ' ') toggleCardActions(e);
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        toggleCardActionsFor(card);
+                    }
                 });
                 card.appendChild(moreBtn);
             }
         };
 
-        const onCardActionOutsideClick = (e) => {
-            if (!hasOpenCardActions) return;
-            const openCard = recentWrap.querySelector('.recentChat.virgo-actions-open');
-            if (!openCard) {
-                hasOpenCardActions = false;
+        // 7. 核心状态同步：按角色合并多存档 + 列表有意义副标 + 按需搜索穿透筛选
+        const clearCardArchiveUI = (card) => {
+            card.classList.remove('virgo-has-archives');
+            card.querySelector(':scope > .virgo-archive-badge')?.remove();
+            card.querySelector('.chatActions > .virgo-card-archives-action')?.remove();
+        };
+
+        const syncCardListSubtitle = (card, meta) => {
+            const chatNameEl = card.querySelector('.chatName');
+            if (!chatNameEl) return;
+            let tag = chatNameEl.querySelector(':scope > .virgo-list-chat-subtitle');
+            if (meta.subtitle) {
+                if (!tag) {
+                    tag = doc.createElement('span');
+                    tag.className = 'virgo-list-chat-subtitle';
+                    chatNameEl.appendChild(tag);
+                }
+                if (tag.textContent !== meta.subtitle) {
+                    tag.textContent = meta.subtitle;
+                    tag.title = meta.subtitle;
+                }
+            } else if (tag) {
+                tag.remove();
+            }
+        };
+
+        const syncCardArchiveBadge = (card, groupKey, count) => {
+            card.classList.add('virgo-has-archives');
+
+            let badge = card.querySelector(':scope > .virgo-archive-badge');
+            if (!badge) {
+                badge = doc.createElement('button');
+                badge.type = 'button';
+                badge.className = 'virgo-archive-badge interactable';
+                badge.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        const key = badge.dataset.virgoGroupKey;
+                        if (key) openArchiveModal(key);
+                    }
+                });
+                card.appendChild(badge);
+            }
+            badge.dataset.virgoGroupKey = groupKey;
+            const label = `查看该角色全部 ${count} 个存档`;
+            badge.title = label;
+            badge.setAttribute('aria-label', label);
+            const expectedText = `${count} 档`;
+            if (badge.dataset.virgoCount !== String(count)) {
+                badge.dataset.virgoCount = String(count);
+                badge.innerHTML = `<i class="fa-solid fa-layer-group" aria-hidden="true"></i><span>${expectedText}</span>`;
+            }
+
+            // 同步向 .chatActions 胶囊提供「查看全部 N 个存档」兜底按钮（防手机误触）
+            const actions = card.querySelector('.chatActions');
+            if (actions) {
+                let fallbackBtn = actions.querySelector(':scope > .virgo-card-archives-action');
+                if (!fallbackBtn) {
+                    fallbackBtn = doc.createElement('button');
+                    fallbackBtn.type = 'button';
+                    fallbackBtn.className = 'menu_button menu_button_icon virgo-card-archives-action';
+                    fallbackBtn.innerHTML = '<i class="fa-solid fa-layer-group fa-fw" aria-hidden="true"></i>';
+                    fallbackBtn.addEventListener('keydown', (e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            closeAllCardActions();
+                            const key = fallbackBtn.dataset.virgoGroupKey;
+                            if (key) openArchiveModal(key);
+                        }
+                    });
+                    actions.prepend(fallbackBtn);
+                }
+                fallbackBtn.dataset.virgoGroupKey = groupKey;
+                fallbackBtn.title = label;
+                fallbackBtn.setAttribute('aria-label', label);
+            }
+        };
+
+        const applyCardsState = () => {
+            if (!active) return;
+            const cards = getCards();
+            const totalCount = cards.length;
+            const q = searchQuery.trim().toLowerCase();
+            const isSearching = q.length > 0;
+
+            // 控制按需 🔍 按钮显隐（卡片 ≥ 6 或搜索栏已打开时显现）
+            const shouldShowSearchBtn = totalCount >= 6 || searchOpen || isSearching;
+            searchBtn.hidden = !shouldShowSearchBtn;
+            searchBtn.classList.toggle('is-active', searchOpen || isSearching);
+            searchBtn.setAttribute('aria-expanded', String(searchOpen));
+
+            // 1) 构建角色归组表与每卡无 :has() 置顶标记 + 列表副标
+            const groups = new Map();
+            const metaMap = new Map();
+            cards.forEach((card, idx) => {
+                const meta = readCardMeta(card);
+                metaMap.set(card, meta);
+                card.classList.toggle('virgo-card-pinned', meta.pinned);
+                syncCardListSubtitle(card, meta);
+
+                const key = getCardGroupKey(card, idx);
+                let bucket = groups.get(key);
+                if (!bucket) {
+                    bucket = [];
+                    groups.set(key, bucket);
+                }
+                bucket.push(card);
+            });
+            currentGroupsMap = groups;
+
+            // 2) 应用搜索筛选 / 角色合并折叠（搜索时穿透被折叠子存档，清空后立刻恢复合并态）
+            let visibleCount = 0;
+            if (isSearching) {
+                root.removeAttribute('data-virgo-welcome-grouped');
+                for (const card of cards) {
+                    card.classList.remove('virgo-card-collapsed');
+                    clearCardArchiveUI(card);
+                    const meta = metaMap.get(card);
+                    const hit = Boolean(meta && meta.searchHaystack.includes(q));
+                    card.classList.toggle('virgo-card-filtered', !hit);
+                    if (hit) visibleCount++;
+                }
+            } else {
+                if (groupByChar) root.setAttribute('data-virgo-welcome-grouped', '1');
+                else root.removeAttribute('data-virgo-welcome-grouped');
+
+                for (const card of cards) {
+                    card.classList.remove('virgo-card-filtered');
+                }
+
+                if (groupByChar) {
+                    for (const [key, bucket] of groups) {
+                        // 主卡优先选置顶（否则取最新首项），与 ST/TT 原生排序一致
+                        const primary = bucket.find((c) => metaMap.get(c)?.pinned) || bucket[0];
+                        for (const card of bucket) {
+                            if (card === primary) {
+                                card.classList.remove('virgo-card-collapsed');
+                                visibleCount++;
+                                if (bucket.length > 1) {
+                                    syncCardArchiveBadge(card, key, bucket.length);
+                                } else {
+                                    clearCardArchiveUI(card);
+                                }
+                            } else {
+                                card.classList.add('virgo-card-collapsed');
+                                clearCardArchiveUI(card);
+                            }
+                        }
+                    }
+                } else {
+                    for (const card of cards) {
+                        card.classList.remove('virgo-card-collapsed');
+                        clearCardArchiveUI(card);
+                        visibleCount++;
+                    }
+                }
+            }
+
+            // 3) 同步搜索计数、副标题与空搜索提示
+            if (isSearching) {
+                searchCountBadge.textContent = `${visibleCount} / ${totalCount}`;
+                searchCountBadge.hidden = false;
+                sub.textContent = `筛选 · ${visibleCount} 项`;
+                if (visibleCount === 0 && totalCount > 0) {
+                    emptySearchText.textContent = `未找到匹配「${searchQuery.trim()}」的近期对话`;
+                    emptySearchEl.hidden = false;
+                } else {
+                    emptySearchEl.hidden = true;
+                }
+            } else {
+                searchCountBadge.hidden = true;
+                emptySearchEl.hidden = true;
+                if (groupByChar && totalCount > visibleCount) {
+                    sub.textContent = `最近对话 · ${visibleCount} 位角色`;
+                } else {
+                    sub.textContent = '最近对话';
+                }
+            }
+
+            // 若角色存档浮层正在开启中，同步刷新其内容
+            if (activeArchiveGroupKey && !archiveModal.hidden) {
+                renderArchiveModalForGroup(activeArchiveGroupKey);
+            }
+            if (viewPopoverOpen) syncViewPopoverUI();
+
+            ensurePosterImagesEager();
+            ensureCardActionToggles();
+            scheduleSync();
+        };
+
+        // 8. 排列模式切换与双端独立记忆
+        const applyLayoutAttr = (forceRebuildIo = false) => {
+            const next = getEffectiveLayout();
+            const changed = next !== currentLayout;
+            currentLayout = next;
+            root.setAttribute('data-virgo-welcome-layout', next);
+            if (changed || forceRebuildIo) {
+                rebuildPosterObserver(next);
+                ensurePosterImagesEager();
+            }
+            if (viewPopoverOpen) syncViewPopoverUI();
+            scheduleSync();
+        };
+
+        const setLayoutMode = (mode) => {
+            const norm = normalizeLayout(mode);
+            if (narrowScreenMedia.matches) {
+                mobileLayout = norm;
+                writePref(LAYOUT_MOBILE_KEY, norm);
+            } else {
+                desktopLayout = norm;
+                writePref(LAYOUT_DESKTOP_KEY, norm);
+            }
+            applyLayoutAttr(true);
+            // 切回画廊时回到左端起点避免残留偏置
+            resetCarouselScroll();
+        };
+
+        // 9. 搜索栏开关交互
+        const setSearchOpen = (open, focusInput = true) => {
+            searchOpen = Boolean(open);
+            searchBar.hidden = !searchOpen;
+            if (!searchOpen && searchQuery) {
+                searchQuery = '';
+                searchInput.value = '';
+                applyCardsState();
+                resetCarouselScroll();
+                scheduleSync();
+            } else {
+                searchBtn.classList.toggle('is-active', searchOpen || searchQuery.trim().length > 0);
+                searchBtn.setAttribute('aria-expanded', String(searchOpen));
+            }
+            if (searchOpen && focusInput) {
+                window.requestAnimationFrame(() => searchInput.focus());
+            }
+        };
+
+        const clearSearch = (closeBar = false) => {
+            searchQuery = '';
+            searchInput.value = '';
+            if (closeBar) {
+                setSearchOpen(false, false);
+            } else {
+                applyCardsState();
+                resetCarouselScroll();
+                scheduleSync();
+                searchInput.focus();
+            }
+        };
+
+        searchBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            setViewPopoverOpen(false);
+            setSearchOpen(!searchOpen, true);
+        });
+        searchBtn.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                e.stopPropagation();
+                setViewPopoverOpen(false);
+                setSearchOpen(!searchOpen, true);
+            }
+        });
+        searchInput.addEventListener('input', () => {
+            searchQuery = searchInput.value;
+            applyCardsState();
+            resetCarouselScroll();
+            scheduleSync();
+        });
+        searchInput.addEventListener('keydown', (e) => {
+            if (e.isComposing || e.keyCode === 229) return;
+            if (e.key === 'Escape') {
+                e.preventDefault();
+                e.stopPropagation();
+                if (searchInput.value) clearSearch(false);
+                else setSearchOpen(false, false);
+            }
+        });
+        searchClearBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (searchInput.value) clearSearch(false);
+            else setSearchOpen(false, false);
+        });
+
+        // 10. 全局捕获与空白/Esc 收起逻辑
+        // 在 window 捕获阶段先于任何 document 捕获监听（如 ST-BaiBai-Tools）拦截 N 档角标与触屏 ⋯ 按钮，
+        // 避免点角标/更多按钮时被第三方插件捕获误开聊天；同时放行原生 .recentChat.click() 正常穿透。
+        const onWindowClickCapture = (e) => {
+            if (!active) return;
+            const target = e.target;
+            if (target instanceof Element && panel.contains(target)) {
+                const archiveBadge = target.closest('.virgo-archive-badge');
+                if (archiveBadge) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const key = archiveBadge.dataset.virgoGroupKey;
+                    if (key) openArchiveModal(key);
+                    return;
+                }
+                const archivesAction = target.closest('.virgo-card-archives-action');
+                if (archivesAction) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    closeAllCardActions();
+                    const key = archivesAction.dataset.virgoGroupKey;
+                    if (key) openArchiveModal(key);
+                    return;
+                }
+                const moreBtn = target.closest('.virgo-card-more-btn');
+                if (moreBtn) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    toggleCardActionsFor(moreBtn.closest('.recentChat'));
+                    return;
+                }
+            }
+            if (viewPopoverOpen) {
+                if (!(target instanceof Element) || !target.closest('#virgo-welcome-view-popover, .virgo-welcome-view-btn')) {
+                    setViewPopoverOpen(false);
+                }
+            }
+            if (root.getAttribute('data-virgo-welcome-dock') === 'open') {
+                if (
+                    target instanceof Element &&
+                    !target.closest(
+                        '.virgo-welcome-ext-btn, #form_sheld, #options, #extensionsMenu, .popup, dialog, .drawer-content, .select2-container, .select2-dropdown, #virgo-welcome-view-popover, #virgo-welcome-archive-modal'
+                    ) &&
+                    target.closest('#chat, #bg1, #bg_custom')
+                ) {
+                    setWelcomeDockOpen(false);
+                }
+            }
+            if (hasOpenCardActions) {
+                const openCard = recentWrap.querySelector('.recentChat.virgo-actions-open');
+                if (!openCard) {
+                    hasOpenCardActions = false;
+                } else if (!(target instanceof Element)) {
+                    closeAllCardActions();
+                } else if (target.closest('.chatActions')) {
+                    window.requestAnimationFrame(closeAllCardActions);
+                } else {
+                    if (openCard.contains(target)) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                    }
+                    closeAllCardActions();
+                }
+            }
+        };
+
+        const onGlobalEsc = (e) => {
+            if (e.isComposing || e.keyCode === 229) return;
+            if (e.key !== 'Escape') return;
+            if (!archiveModal.hidden) {
+                e.preventDefault();
+                closeArchiveModal();
                 return;
             }
-            const target = e.target;
-            if (!(target instanceof Element)) {
+            if (viewPopoverOpen) {
+                e.preventDefault();
+                setViewPopoverOpen(false);
+                return;
+            }
+            if (hasOpenCardActions) {
                 closeAllCardActions();
                 return;
             }
-            if (target.closest('.virgo-card-more-btn')) return;
-            if (target.closest('.chatActions')) {
-                window.requestAnimationFrame(closeAllCardActions);
-                return;
+            if (root.getAttribute('data-virgo-welcome-dock') === 'open') {
+                if (doc.querySelector('.popup:not([hidden]), dialog[open]')) return;
+                setWelcomeDockOpen(false);
             }
-            if (openCard.contains(target)) {
-                e.preventDefault();
-                e.stopPropagation();
-            }
-            closeAllCardActions();
         };
 
-        const onCardActionEsc = (e) => {
-            if (e.key === 'Escape') closeAllCardActions();
-        };
-
-        doc.addEventListener('click', onCardActionOutsideClick, true);
-        doc.addEventListener('keydown', onCardActionEsc);
+        window.addEventListener('click', onWindowClickCapture, true);
+        doc.addEventListener('keydown', onGlobalEsc);
         onPanelCleanup(() => {
-            doc.removeEventListener('click', onCardActionOutsideClick, true);
-            doc.removeEventListener('keydown', onCardActionEsc);
+            window.removeEventListener('click', onWindowClickCapture, true);
+            doc.removeEventListener('keydown', onGlobalEsc);
+            root.removeAttribute('data-virgo-welcome-dock');
+            root.removeAttribute('data-virgo-welcome-layout');
+            root.removeAttribute('data-virgo-welcome-grouped');
             closeAllCardActions();
-            recentWrap.querySelectorAll('.virgo-card-more-btn').forEach((el) => el.remove());
+            for (const card of getCards()) {
+                card.classList.remove(
+                    'virgo-card-pinned',
+                    'virgo-has-archives',
+                    'virgo-card-collapsed',
+                    'virgo-card-filtered',
+                    'virgo-actions-open'
+                );
+                card.querySelector(':scope > .virgo-card-more-btn')?.remove();
+                card.querySelector(':scope > .virgo-archive-badge')?.remove();
+                card.querySelector('.chatActions > .virgo-card-archives-action')?.remove();
+                card.querySelector('.chatName > .virgo-list-chat-subtitle')?.remove();
+            }
         });
 
+        // 11. 画廊模式翻页计算（仅基于当前可见卡片；>9 停靠点自动收束为极简「当前 / 总数」胶囊）
         const getStepPx = () => {
-            const cards = getCards();
+            const cards = getVisibleCards();
             if (cards.length >= 2) {
                 const delta = cards[1].offsetLeft - cards[0].offsetLeft;
                 if (delta > 0) return delta;
@@ -403,8 +1399,7 @@ export function createWelcomeManager({ onBackdropChange } = {}) {
             return 292;
         };
 
-        const narrowScreenMedia = window.matchMedia('(max-width: 768px)');
-        let lastDotCount = -1;
+        let lastDotsSignature = '';
         let syncRaf = 0;
 
         const syncCarouselUI = () => {
@@ -413,7 +1408,16 @@ export function createWelcomeManager({ onBackdropChange } = {}) {
             const list = getList();
             if (!list) return;
 
-            const cards = getCards();
+            if (currentLayout !== 'carousel') {
+                list.classList.remove('virgo-carousel-centered');
+                prevBtn.classList.add('is-hidden');
+                nextBtn.classList.add('is-hidden');
+                dotsWrap.classList.add('is-hidden');
+                if (viewPopoverOpen) positionViewPopover();
+                return;
+            }
+
+            const cards = getVisibleCards();
             const isNarrow = narrowScreenMedia.matches;
             const maxScroll = Math.max(0, list.scrollWidth - list.clientWidth);
             const hasOverflow = isNarrow
@@ -433,7 +1437,6 @@ export function createWelcomeManager({ onBackdropChange } = {}) {
             prevBtn.classList.toggle('is-hidden', left <= 4);
             nextBtn.classList.toggle('is-hidden', left >= maxScroll - 4);
 
-            // 桌面：按停靠位置数计算微点（如 5 卡 3 视口 -> 3 点）；手机窄屏：每张卡对应 1 个微点随滑动实时高亮
             const step = getStepPx();
             const stopCount = isNarrow
                 ? cards.length
@@ -445,19 +1448,33 @@ export function createWelcomeManager({ onBackdropChange } = {}) {
                 : Math.min(stopCount - 1, Math.max(0, Math.round(left / step)));
 
             dotsWrap.classList.remove('is-hidden');
-            if (stopCount !== lastDotCount) {
-                lastDotCount = stopCount;
-                dotsWrap.innerHTML = '';
-                for (let i = 0; i < stopCount; i++) {
-                    const dot = doc.createElement('span');
-                    dot.className = 'virgo-carousel-dot';
-                    dot.dataset.stop = String(i);
-                    dotsWrap.appendChild(dot);
+            if (stopCount > 9) {
+                const sig = `counter:${stopCount}`;
+                if (sig !== lastDotsSignature) {
+                    lastDotsSignature = sig;
+                    dotsWrap.innerHTML = '';
+                    const pill = doc.createElement('span');
+                    pill.className = 'virgo-carousel-counter';
+                    dotsWrap.appendChild(pill);
                 }
-            }
-            const dots = dotsWrap.children;
-            for (let i = 0; i < dots.length; i++) {
-                dots[i].classList.toggle('is-active', i === activeStop);
+                const pill = dotsWrap.firstElementChild;
+                if (pill) pill.textContent = `${activeStop + 1} / ${stopCount}`;
+            } else {
+                const sig = `dots:${stopCount}`;
+                if (sig !== lastDotsSignature) {
+                    lastDotsSignature = sig;
+                    dotsWrap.innerHTML = '';
+                    for (let i = 0; i < stopCount; i++) {
+                        const dot = doc.createElement('span');
+                        dot.className = 'virgo-carousel-dot';
+                        dot.dataset.stop = String(i);
+                        dotsWrap.appendChild(dot);
+                    }
+                }
+                const dots = dotsWrap.children;
+                for (let i = 0; i < dots.length; i++) {
+                    dots[i].classList.toggle('is-active', i === activeStop);
+                }
             }
         };
 
@@ -468,9 +1485,6 @@ export function createWelcomeManager({ onBackdropChange } = {}) {
         onPanelCleanup(() => {
             if (syncRaf) window.cancelAnimationFrame(syncRaf);
         });
-
-        let targetScrollLeft = null;
-        let targetResetTimer = 0;
 
         const scrollToTarget = (nextLeft) => {
             const list = getList();
@@ -522,15 +1536,15 @@ export function createWelcomeManager({ onBackdropChange } = {}) {
             scrollToTarget(stop * getStepPx());
         });
 
-        // 鼠标滚轮直接转化为丝滑横向翻页（原生横向触控板直通浏览器惯性；纵向微步暂解 scroll-snap 防回弹卡死，离散滚轮步进平滑）
+        // 鼠标滚轮：仅画廊模式转为横向平滑翻页；网格与列表模式立即放行原生竖滚
         let wheelSnapTimer = 0;
         const onWheel = (e) => {
+            if (currentLayout !== 'carousel') return;
             const list = getList();
             if (!list) return;
             const maxScroll = list.scrollWidth - list.clientWidth;
             if (maxScroll <= 4) return;
 
-            // 原生横向双指滑动直接交给浏览器合成器与 scroll-snap 处理，零卡顿
             if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
             const delta = e.deltaY;
             if (!delta) return;
@@ -575,7 +1589,7 @@ export function createWelcomeManager({ onBackdropChange } = {}) {
             if (cur) cur.style.scrollSnapType = '';
         });
 
-        // 监听列表滚动、卡片异步加载与窗口缩放
+        // 监听列表滚动、#chat 竖滚（重定位浮泡）、卡片异步变化与断点切换
         const listEl = getList();
         if (listEl) {
             const onListScroll = () => {
@@ -590,55 +1604,84 @@ export function createWelcomeManager({ onBackdropChange } = {}) {
             onPanelCleanup(() => ro.disconnect());
         }
 
+        const chatEl = doc.getElementById('chat');
+        if (chatEl) {
+            const onChatScroll = () => {
+                if (viewPopoverOpen) positionViewPopover();
+                closeAllCardActions();
+            };
+            chatEl.addEventListener('scroll', onChatScroll, { passive: true });
+            onPanelCleanup(() => chatEl.removeEventListener('scroll', onChatScroll));
+        }
+
         const mo = new MutationObserver((mutations) => {
+            let needsStateRefresh = false;
             for (const m of mutations) {
+                const target = m.target;
+                if (
+                    target instanceof Element &&
+                    (isOwnInjectedNode(target) ||
+                        target.closest(
+                            '.virgo-carousel-dots, .virgo-archive-badge, .virgo-welcome-empty-search, .virgo-card-more-btn, .virgo-card-archives-action, .virgo-list-chat-subtitle'
+                        ))
+                ) {
+                    continue;
+                }
                 if (m.type === 'attributes') {
-                    const target = m.target;
                     if (
+                        m.attributeName === 'src' &&
                         target instanceof HTMLImageElement &&
                         target.closest('.recentChat .avatar') &&
                         target.src !== target.dataset.virgoHiRes
                     ) {
                         upgradePosterImg(target);
+                    } else if (
+                        m.attributeName === 'class' &&
+                        target instanceof Element &&
+                        target.classList.contains('pinChat')
+                    ) {
+                        needsStateRefresh = true;
                     }
                     continue;
                 }
                 for (const node of [...m.addedNodes, ...m.removedNodes]) {
-                    if (
-                        node instanceof Element &&
-                        (node.classList.contains('virgo-carousel-dot') ||
-                            node.classList.contains('virgo-carousel-nav') ||
-                            node.classList.contains('virgo-carousel-dots') ||
-                            node.classList.contains('virgo-card-more-btn'))
-                    ) {
-                        continue;
-                    }
-                    ensurePosterImagesEager();
-                    ensureCardActionToggles();
-                    scheduleSync();
-                    return;
+                    if (isOwnInjectedNode(node)) continue;
+                    needsStateRefresh = true;
+                    break;
                 }
+                if (needsStateRefresh) break;
+            }
+            if (needsStateRefresh) {
+                applyCardsState();
             }
         });
-        mo.observe(recentWrap, { childList: true, subtree: true, attributes: true, attributeFilter: ['src'] });
+        mo.observe(recentWrap, {
+            childList: true,
+            subtree: true,
+            attributes: true,
+            attributeFilter: ['src', 'class']
+        });
         onPanelCleanup(() => mo.disconnect());
 
-        window.addEventListener('resize', scheduleSync, { passive: true });
-        narrowScreenMedia.addEventListener('change', scheduleSync);
+        const onViewportChange = () => {
+            applyLayoutAttr(false);
+            if (viewPopoverOpen) positionViewPopover();
+        };
+        window.addEventListener('resize', onViewportChange, { passive: true });
+        narrowScreenMedia.addEventListener('change', onViewportChange);
         onPanelCleanup(() => {
-            window.removeEventListener('resize', scheduleSync);
-            narrowScreenMedia.removeEventListener('change', scheduleSync);
+            window.removeEventListener('resize', onViewportChange);
+            narrowScreenMedia.removeEventListener('change', onViewportChange);
         });
 
-        ensurePosterImagesEager();
-        ensureCardActionToggles();
-        scheduleSync();
+        // 初始同步
+        applyLayoutAttr(true);
+        applyCardsState();
         let initSyncTimer = window.setTimeout(() => {
             initSyncTimer = 0;
             if (!active || !panel.isConnected) return;
-            ensurePosterImagesEager();
-            ensureCardActionToggles();
-            scheduleSync();
+            applyLayoutAttr(false);
+            applyCardsState();
         }, 120);
         onPanelCleanup(() => {
             if (initSyncTimer) {
@@ -663,6 +1706,8 @@ export function createWelcomeManager({ onBackdropChange } = {}) {
         } else {
             root.removeAttribute('data-virgo-welcome');
             root.removeAttribute('data-virgo-welcome-dock');
+            root.removeAttribute('data-virgo-welcome-layout');
+            root.removeAttribute('data-virgo-welcome-grouped');
             cleanupPanelBindings();
         }
 
@@ -702,19 +1747,28 @@ export function createWelcomeManager({ onBackdropChange } = {}) {
         cleanups.length = 0;
         root.removeAttribute('data-virgo-welcome');
         root.removeAttribute('data-virgo-welcome-dock');
+        root.removeAttribute('data-virgo-welcome-layout');
+        root.removeAttribute('data-virgo-welcome-grouped');
         doc.querySelectorAll('.recentChat .avatar img[data-virgo-orig-src]').forEach((img) => {
             const orig = img.dataset.virgoOrigSrc;
             if (orig) img.setAttribute('src', orig);
             delete img.dataset.virgoOrigSrc;
             delete img.dataset.virgoHiRes;
+            delete img.dataset.virgoHiResLoaded;
             delete img.dataset.virgoHiResFailed;
         });
-        doc.querySelectorAll('.recentChat.virgo-actions-open').forEach((el) =>
-            el.classList.remove('virgo-actions-open')
+        doc.querySelectorAll('.recentChat').forEach((el) =>
+            el.classList.remove(
+                'virgo-actions-open',
+                'virgo-card-pinned',
+                'virgo-has-archives',
+                'virgo-card-collapsed',
+                'virgo-card-filtered'
+            )
         );
-        doc.querySelectorAll('.virgo-welcome-hero, .virgo-carousel-nav, .virgo-carousel-dots, .virgo-card-more-btn').forEach((el) =>
-            el.remove()
-        );
+        doc.querySelectorAll(
+            '.virgo-welcome-hero, .virgo-welcome-search-bar, .virgo-welcome-empty-search, .virgo-carousel-nav, .virgo-carousel-dots, .virgo-card-more-btn, .virgo-archive-badge, .virgo-card-archives-action, .virgo-list-chat-subtitle, #virgo-welcome-view-popover, #virgo-welcome-archive-modal'
+        ).forEach((el) => el.remove());
     };
 
     return {

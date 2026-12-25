@@ -11,7 +11,7 @@ import { createWelcomeManager } from './core/welcome.js';
 import { createComposerManager } from './core/composer.js';
 import { createFontManager, FONT_PRESETS, normalizeFontPreset, normalizeFontScope, purgeLocalFontDatabase } from './core/fonts.js';
 
-const VERSION = '1.0.75';
+const VERSION = '1.0.76';
 const REPO_SLUG = 'Nyxprro/virgo-ui';
 const SETTINGS_KEY = 'virgoUI';
 const ENABLED_STORAGE_KEY = 'virgo-ui-enabled';
@@ -30,7 +30,10 @@ const ALL_STORAGE_KEYS = [
     'virgo-color-scheme',
     'virgo-bar-pinned',
     'virgo-bg-mob-cols',
-    'virgo-ext-dock-open'
+    'virgo-ext-dock-open',
+    'virgo-welcome-layout-desktop',
+    'virgo-welcome-layout-mobile',
+    'virgo-welcome-group-chars'
 ];
 const DEFAULT_BG_TRANSPARENCY = 35;
 const STYLE_LINK_ID = 'virgo-ui-stylesheet';

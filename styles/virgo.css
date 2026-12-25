@@ -758,9 +758,11 @@ html[data-virgo-active="1"] #virgo-top-sensor::after {
     opacity 180ms ease, transform 220ms var(--v-spring) !important;
 }
 
-html[data-virgo-active="1"] #virgo-top-sensor:hover::after {
-  width: 72px;
-  background-color: var(--v-indicator-hover);
+@media (hover: hover) {
+  html[data-virgo-active="1"] #virgo-top-sensor:hover::after {
+    width: 72px;
+    background-color: var(--v-indicator-hover);
+  }
 }
 
 html[data-virgo-active="1"][data-virgo-bar="open"] #virgo-top-sensor {
@@ -905,11 +907,13 @@ html[data-virgo-active="1"] .virgo-dock-btn {
   transition: color 160ms ease, background-color 160ms ease, transform 160ms var(--v-spring) !important;
 }
 
-html[data-virgo-active="1"] #top-settings-holder .drawer-icon:hover,
-html[data-virgo-active="1"] .virgo-dock-btn:hover {
-  color: var(--v-text-ui);
-  background-color: var(--v-surface-hover) !important;
-  transform: translateY(-0.5px);
+@media (hover: hover) {
+  html[data-virgo-active="1"] #top-settings-holder .drawer-icon:hover,
+  html[data-virgo-active="1"] .virgo-dock-btn:hover {
+    color: var(--v-text-ui);
+    background-color: var(--v-surface-hover) !important;
+    transform: translateY(-0.5px);
+  }
 }
 
 html[data-virgo-active="1"] #top-settings-holder .drawer-icon.openIcon,
@@ -1453,8 +1457,10 @@ html[data-virgo-active="1"] #chat .mes .timestamp {
   transition: opacity 150ms ease;
 }
 
-html[data-virgo-active="1"] #chat .mes:hover .timestamp {
-  opacity: 0.72;
+@media (hover: hover) {
+  html[data-virgo-active="1"] #chat .mes:hover .timestamp {
+    opacity: 0.72;
+  }
 }
 
 /* .mes_block 透明脱壳：.ch_name 锁定与头像本体垂直居中齐平（不受下方楼层号/计时器增高拖拽错位） */
@@ -1561,12 +1567,19 @@ html[data-virgo-active="1"] #chat .mes .mes_buttons {
   transition: opacity 180ms ease, transform 180ms var(--v-spring) !important;
 }
 
-html[data-virgo-active="1"] #chat .mes:hover .mes_buttons,
 html[data-virgo-active="1"] #chat .mes:focus-within .mes_buttons,
 html[data-virgo-active="1"] #chat .mes.virgo-mes-actions-open .mes_buttons {
   opacity: 1;
   transform: translateY(0);
   pointer-events: auto;
+}
+
+@media (hover: hover) {
+  html[data-virgo-active="1"] #chat .mes:hover .mes_buttons {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+  }
 }
 
 html[data-virgo-active="1"] #chat .mes .mes_button,
@@ -1580,11 +1593,13 @@ html[data-virgo-active="1"] #chat .mes .extraMesButtons > div {
   transition: color 140ms ease, background-color 140ms ease, opacity 140ms ease !important;
 }
 
-html[data-virgo-active="1"] #chat .mes .mes_button:hover,
-html[data-virgo-active="1"] #chat .mes .extraMesButtons > div:hover {
-  color: var(--v-text-ui);
-  background-color: var(--v-surface-hover);
-  opacity: 1 !important;
+@media (hover: hover) {
+  html[data-virgo-active="1"] #chat .mes .mes_button:hover,
+  html[data-virgo-active="1"] #chat .mes .extraMesButtons > div:hover {
+    color: var(--v-text-ui);
+    background-color: var(--v-surface-hover);
+    opacity: 1 !important;
+  }
 }
 
 html[data-virgo-active="1"] #chat .mes :is(.swipe_left, .swipe_right) {
@@ -1595,15 +1610,22 @@ html[data-virgo-active="1"] #chat .mes :is(.swipe_left, .swipe_right) {
   transition: opacity 180ms ease, color 140ms ease !important;
 }
 
-html[data-virgo-active="1"] #chat .mes:hover :is(.swipe_left, .swipe_right),
 html[data-virgo-active="1"] #chat .mes:focus-within :is(.swipe_left, .swipe_right),
 html[data-virgo-active="1"] #chat .mes.virgo-mes-actions-open :is(.swipe_left, .swipe_right) {
   opacity: 0.72;
 }
 
-html[data-virgo-active="1"] #chat .mes :is(.swipe_left, .swipe_right):hover {
-  opacity: 1;
-  color: var(--v-accent);
+@media (hover: hover) {
+  html[data-virgo-active="1"] #chat .mes:hover :is(.swipe_left, .swipe_right) {
+    opacity: 0.72;
+  }
+}
+
+@media (hover: hover) {
+  html[data-virgo-active="1"] #chat .mes :is(.swipe_left, .swipe_right):hover {
+    opacity: 1;
+    color: var(--v-accent);
+  }
 }
 
 /* 右下角页码计数（如 1/1）：默认随楼层静默隐身，悬停 / 聚焦 / 展开操作时柔和浮现 */
@@ -1619,16 +1641,27 @@ html[data-virgo-active="1"] #chat .mes .swipes-counter {
   transition: opacity 180ms ease, color 140ms ease !important;
 }
 
-html[data-virgo-active="1"] #chat .mes:hover .swipes-counter:not([hidden]),
 html[data-virgo-active="1"] #chat .mes:focus-within .swipes-counter:not([hidden]),
 html[data-virgo-active="1"] #chat .mes.virgo-mes-actions-open .swipes-counter:not([hidden]) {
   opacity: 0.72;
 }
 
-html[data-virgo-active="1"] #chat .mes .swipes-counter.swipe-picker-enabled:hover,
+@media (hover: hover) {
+  html[data-virgo-active="1"] #chat .mes:hover .swipes-counter:not([hidden]) {
+    opacity: 0.72;
+  }
+}
+
 html[data-virgo-active="1"] #chat .mes .swipes-counter.swipe-picker-enabled:focus-visible {
   opacity: 1;
   color: var(--v-text-ui);
+}
+
+@media (hover: hover) {
+  html[data-virgo-active="1"] #chat .mes .swipes-counter.swipe-picker-enabled:hover {
+    opacity: 1;
+    color: var(--v-text-ui);
+  }
 }
 
 /* ==========================================================================
@@ -1746,10 +1779,12 @@ html[data-virgo-active="1"] #chat .mes_reasoning_header {
   transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease !important;
 }
 
-html[data-virgo-active="1"] #chat .mes_reasoning_header:hover {
-  background-color: var(--v-tint-control) !important;
-  border-color: var(--v-border) !important;
-  color: var(--v-text-ui) !important;
+@media (hover: hover) {
+  html[data-virgo-active="1"] #chat .mes_reasoning_header:hover {
+    background-color: var(--v-tint-control) !important;
+    border-color: var(--v-border) !important;
+    color: var(--v-text-ui) !important;
+  }
 }
 
 html[data-virgo-active="1"] #chat .mes_reasoning {
@@ -1945,14 +1980,16 @@ html[data-virgo-active="1"]:is([data-virgo-ext-dock="open"], [data-virgo-welcome
   display: none !important;
 }
 
-html[data-virgo-active="1"]:is([data-virgo-ext-dock="open"], [data-virgo-welcome-dock="open"]) #qr--bar :is(.qr--button, button, .menu_button, [role="button"], a.interactable, div.interactable):not(#qr--popoutTrigger):not(.displayNone):not([hidden]):not(.hidden):not(.qrq-hidden-by-plugin):not(.qrm-hidden):not(.qrm-collapsed):not(.qrm-chip):not(.qrm-toggle):hover,
-html[data-virgo-active="1"]:is([data-virgo-ext-dock="open"], [data-virgo-welcome-dock="open"]) #qr--bar > #qr--popoutTrigger:not(.displayNone):not([hidden]):not(.hidden):not(.qrq-hidden-by-plugin):hover,
-html[data-virgo-active="1"]:is([data-virgo-ext-dock="open"], [data-virgo-welcome-dock="open"]) #send_form > .virgo-ext-tray-item:not(#qr--bar):is(button, .menu_button, .qr--button, [role="button"], a.interactable, div.interactable):not(.displayNone):not([hidden]):not(.hidden):not(.qrq-hidden-by-plugin):hover,
-html[data-virgo-active="1"]:is([data-virgo-ext-dock="open"], [data-virgo-welcome-dock="open"]) #send_form > .virgo-ext-tray-item:not(#qr--bar) :is(button, .menu_button, .qr--button, [role="button"], a.interactable, div.interactable):not(.displayNone):not([hidden]):not(.hidden):not(.qrq-hidden-by-plugin):hover {
-  background-color: var(--v-pill-hover-bg) !important;
-  border-color: var(--v-pill-hover-border) !important;
-  color: var(--v-pill-hover-color) !important;
-  transform: translateY(-1px);
+@media (hover: hover) {
+  html[data-virgo-active="1"]:is([data-virgo-ext-dock="open"], [data-virgo-welcome-dock="open"]) #qr--bar :is(.qr--button, button, .menu_button, [role="button"], a.interactable, div.interactable):not(#qr--popoutTrigger):not(.displayNone):not([hidden]):not(.hidden):not(.qrq-hidden-by-plugin):not(.qrm-hidden):not(.qrm-collapsed):not(.qrm-chip):not(.qrm-toggle):hover,
+  html[data-virgo-active="1"]:is([data-virgo-ext-dock="open"], [data-virgo-welcome-dock="open"]) #qr--bar > #qr--popoutTrigger:not(.displayNone):not([hidden]):not(.hidden):not(.qrq-hidden-by-plugin):hover,
+  html[data-virgo-active="1"]:is([data-virgo-ext-dock="open"], [data-virgo-welcome-dock="open"]) #send_form > .virgo-ext-tray-item:not(#qr--bar):is(button, .menu_button, .qr--button, [role="button"], a.interactable, div.interactable):not(.displayNone):not([hidden]):not(.hidden):not(.qrq-hidden-by-plugin):hover,
+  html[data-virgo-active="1"]:is([data-virgo-ext-dock="open"], [data-virgo-welcome-dock="open"]) #send_form > .virgo-ext-tray-item:not(#qr--bar) :is(button, .menu_button, .qr--button, [role="button"], a.interactable, div.interactable):not(.displayNone):not([hidden]):not(.hidden):not(.qrq-hidden-by-plugin):hover {
+    background-color: var(--v-pill-hover-bg) !important;
+    border-color: var(--v-pill-hover-border) !important;
+    color: var(--v-pill-hover-color) !important;
+    transform: translateY(-1px);
+  }
 }
 
 @keyframes virgo-pill-in {
@@ -2087,9 +2124,11 @@ html[data-virgo-active="1"] :where(#leftSendForm > :is(div, button, a):not(.disp
   transition: color 150ms ease, background-color 150ms ease, transform 160ms var(--v-spring) !important;
 }
 
-html[data-virgo-active="1"] :where(#leftSendForm > :is(div, button, a):not(.displayNone):not([hidden]):not(.hidden), #rightSendForm > :is(div, button, a):not(.stscript_btn):not(#send_but):not(.mes_stop):not(.displayNone):not([hidden]):not(.hidden)):hover {
-  color: var(--v-text-ui);
-  background-color: var(--v-composer-icon-hover-bg);
+@media (hover: hover) {
+  html[data-virgo-active="1"] :where(#leftSendForm > :is(div, button, a):not(.displayNone):not([hidden]):not(.hidden), #rightSendForm > :is(div, button, a):not(.stscript_btn):not(#send_but):not(.mes_stop):not(.displayNone):not([hidden]):not(.hidden)):hover {
+    color: var(--v-text-ui);
+    background-color: var(--v-composer-icon-hover-bg);
+  }
 }
 
 /* 底部伴生弹出菜单（左下角选项 #options、魔杖扩展菜单 #extensionsMenu、/ 斜杠命令补全 .autoComplete，严禁覆写容器 display） */
@@ -2184,18 +2223,24 @@ html[data-virgo-active="1"] :is(
   transition: opacity 140ms ease !important;
 }
 
-html[data-virgo-active="1"] :is(#options .options-content a, #extensionsMenu > .extension_container > div, #extensionsMenu > div:not(.extension_container)):hover {
-  opacity: 1 !important;
-  background-color: var(--v-tint-hover) !important;
+@media (hover: hover) {
+  html[data-virgo-active="1"] :is(#options .options-content a, #extensionsMenu > .extension_container > div, #extensionsMenu > div:not(.extension_container)):hover {
+    opacity: 1 !important;
+    background-color: var(--v-tint-hover) !important;
+  }
 }
 
-html[data-virgo-active="1"] :is(#options .options-content a, #extensionsMenu > .extension_container > div, #extensionsMenu > div:not(.extension_container)):hover > :is(i, svg, .extensionsMenuExtensionButton) {
-  opacity: 1;
+@media (hover: hover) {
+  html[data-virgo-active="1"] :is(#options .options-content a, #extensionsMenu > .extension_container > div, #extensionsMenu > div:not(.extension_container)):hover > :is(i, svg, .extensionsMenuExtensionButton) {
+    opacity: 1;
+  }
 }
 
-html[data-virgo-active="1"] #options .options-content a#option_delete_mes:hover {
-  background-color: var(--v-danger-bg) !important;
-  color: var(--v-danger) !important;
+@media (hover: hover) {
+  html[data-virgo-active="1"] #options .options-content a#option_delete_mes:hover {
+    background-color: var(--v-danger-bg) !important;
+    color: var(--v-danger) !important;
+  }
 }
 
 html[data-virgo-active="1"] :is(.autoComplete, .autoComplete-details) {
@@ -2230,9 +2275,11 @@ html[data-virgo-active="1"][data-virgo-ext-dock="open"] #virgo-ext-toggle {
   background-color: transparent !important;
 }
 
-html[data-virgo-active="1"][data-virgo-ext-dock="open"] #virgo-ext-toggle:hover {
-  color: var(--v-accent) !important;
-  background-color: var(--v-composer-icon-hover-bg) !important;
+@media (hover: hover) {
+  html[data-virgo-active="1"][data-virgo-ext-dock="open"] #virgo-ext-toggle:hover {
+    color: var(--v-accent) !important;
+    background-color: var(--v-composer-icon-hover-bg) !important;
+  }
 }
 
 html[data-virgo-active="1"][data-virgo-ext-dock="open"] #virgo-ext-toggle > i {
@@ -2277,11 +2324,13 @@ html[data-virgo-active="1"] #send_but::before {
   transform: translate(-1px, 0.5px);
 }
 
-html[data-virgo-active="1"] #send_but:hover {
-  background-color: var(--v-send-idle-hover-bg) !important;
-  border-color: var(--v-send-idle-hover-border) !important;
-  color: var(--v-text-ui) !important;
-  transform: scale(1.04);
+@media (hover: hover) {
+  html[data-virgo-active="1"] #send_but:hover {
+    background-color: var(--v-send-idle-hover-bg) !important;
+    border-color: var(--v-send-idle-hover-border) !important;
+    color: var(--v-text-ui) !important;
+    transform: scale(1.04);
+  }
 }
 
 html[data-virgo-active="1"] #send_form.virgo-has-text #send_but {
@@ -2291,9 +2340,11 @@ html[data-virgo-active="1"] #send_form.virgo-has-text #send_but {
   box-shadow: 0 2px 10px var(--v-accent-glow) !important;
 }
 
-html[data-virgo-active="1"] #send_form.virgo-has-text #send_but:hover {
-  background-color: var(--v-accent-hover) !important;
-  transform: scale(1.05);
+@media (hover: hover) {
+  html[data-virgo-active="1"] #send_form.virgo-has-text #send_but:hover {
+    background-color: var(--v-accent-hover) !important;
+    transform: scale(1.05);
+  }
 }
 
 html[data-virgo-active="1"] #send_but:active {
@@ -2400,12 +2451,14 @@ html[data-virgo-active="1"] .popup .fa-circle-info {
   transition: color 150ms ease, opacity 150ms ease !important;
 }
 
-html[data-virgo-active="1"] .drawer-content .note-link-span:hover,
-html[data-virgo-active="1"] .drawer-content .fa-circle-question:hover,
-html[data-virgo-active="1"] .drawer-content .fa-circle-info:hover,
-html[data-virgo-active="1"] .popup .note-link-span:hover {
-  color: var(--v-text-ui) !important;
-  opacity: 0.92;
+@media (hover: hover) {
+  html[data-virgo-active="1"] .drawer-content .note-link-span:hover,
+  html[data-virgo-active="1"] .drawer-content .fa-circle-question:hover,
+  html[data-virgo-active="1"] .drawer-content .fa-circle-info:hover,
+  html[data-virgo-active="1"] .popup .note-link-span:hover {
+    color: var(--v-text-ui) !important;
+    opacity: 0.92;
+  }
 }
 
 /* 左侧/右侧/世界书面板顶部的固定锁：从 24px 粗锁收束为 28px 轻幽灵图标按钮 */
@@ -2433,12 +2486,14 @@ html[data-virgo-active="1"] #WI_button_panel_pin_div label {
   transition: background-color 150ms ease, color 150ms ease !important;
 }
 
-html[data-virgo-active="1"] #lm_button_panel_pin_div label:hover,
-html[data-virgo-active="1"] #rm_button_panel_pin_div label:hover,
-html[data-virgo-active="1"] #WI_panel_pin_div label:hover,
-html[data-virgo-active="1"] #WI_button_panel_pin_div label:hover {
-  background-color: var(--v-tint-hover);
-  color: var(--v-text-ui);
+@media (hover: hover) {
+  html[data-virgo-active="1"] #lm_button_panel_pin_div label:hover,
+  html[data-virgo-active="1"] #rm_button_panel_pin_div label:hover,
+  html[data-virgo-active="1"] #WI_panel_pin_div label:hover,
+  html[data-virgo-active="1"] #WI_button_panel_pin_div label:hover {
+    background-color: var(--v-tint-hover);
+    color: var(--v-text-ui);
+  }
 }
 
 html[data-virgo-active="1"] :is(#lm_button_panel_pin, #rm_button_panel_pin, #WI_panel_pin):checked + label {
@@ -2452,10 +2507,16 @@ html[data-virgo-active="1"] .drawer-content .right_menu_button {
   transition: color 150ms ease, background-color 150ms ease !important;
 }
 
-html[data-virgo-active="1"] .drawer-content .right_menu_button:hover,
 html[data-virgo-active="1"] .drawer-content .right_menu_button.active {
   filter: none !important;
   color: var(--v-text-ui);
+}
+
+@media (hover: hover) {
+  html[data-virgo-active="1"] .drawer-content .right_menu_button:hover {
+    filter: none !important;
+    color: var(--v-text-ui);
+  }
 }
 
 /* 8.3 去线化重构：极简微字分组标 + 无框透光折叠行 + Apple 纤细折线箭头 */
@@ -2501,15 +2562,17 @@ html[data-virgo-active="1"] .popup .inline-drawer-header {
   transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease, color 150ms ease !important;
 }
 
-html[data-virgo-active="1"] #extensions_settings .inline-drawer-toggle.inline-drawer-header:hover,
-html[data-virgo-active="1"] #extensions_settings2 .inline-drawer-toggle.inline-drawer-header:hover,
-html[data-virgo-active="1"] .drawer-content .standoutHeader.inline-drawer-header:hover,
-html[data-virgo-active="1"] .drawer-content .inline-drawer-header:hover,
-html[data-virgo-active="1"] .popup .inline-drawer-header:hover {
-  background-color: var(--v-ctrl-hover-bg) !important;
-  border-color: var(--v-ctrl-hover-border) !important;
-  box-shadow: var(--v-ctrl-hover-shadow) !important;
-  filter: none !important;
+@media (hover: hover) {
+  html[data-virgo-active="1"] #extensions_settings .inline-drawer-toggle.inline-drawer-header:hover,
+  html[data-virgo-active="1"] #extensions_settings2 .inline-drawer-toggle.inline-drawer-header:hover,
+  html[data-virgo-active="1"] .drawer-content .standoutHeader.inline-drawer-header:hover,
+  html[data-virgo-active="1"] .drawer-content .inline-drawer-header:hover,
+  html[data-virgo-active="1"] .popup .inline-drawer-header:hover {
+    background-color: var(--v-ctrl-hover-bg) !important;
+    border-color: var(--v-ctrl-hover-border) !important;
+    box-shadow: var(--v-ctrl-hover-shadow) !important;
+    filter: none !important;
+  }
 }
 
 html[data-virgo-active="1"] .drawer-content .standoutHeader ~ .inline-drawer-content,
@@ -2541,8 +2604,10 @@ html[data-virgo-active="1"] .popup .inline-drawer-icon:is(.fa-circle-chevron-dow
   transition: color 150ms ease, background-color 150ms ease !important;
 }
 
-html[data-virgo-active="1"] .drawer-content .inline-drawer-header:hover .inline-drawer-icon:is(.fa-circle-chevron-down, .down) {
-  color: var(--v-text-muted) !important;
+@media (hover: hover) {
+  html[data-virgo-active="1"] .drawer-content .inline-drawer-header:hover .inline-drawer-icon:is(.fa-circle-chevron-down, .down) {
+    color: var(--v-text-muted) !important;
+  }
 }
 
 html[data-virgo-active="1"] .drawer-content .inline-drawer-icon:is(.fa-circle-chevron-down, .fa-circle-chevron-up, .down, .up)::before,
@@ -2593,11 +2658,26 @@ html[data-virgo-active="1"] .drawer-content :where(.menu_button):not(.red_button
   color: var(--v-text-ui);
 }
 
-html[data-virgo-active="1"] :where(.menu_button):not(.red_button, .redWarningBG, .popup-button-ok, .mes_edit_cancel, .mes_edit_done, .disabled, [disabled]):hover {
-  background-color: var(--v-ctrl-hover-bg);
-  border-color: var(--v-ctrl-hover-border);
-  box-shadow: var(--v-ctrl-hover-shadow);
-  color: var(--v-text-ui);
+@media (hover: hover) {
+  html[data-virgo-active="1"] .menu_button:not(.red_button, .redWarningBG, .popup-button-ok, .mes_edit_cancel, .mes_edit_done, .toggleable.toggled, .active, .virgo-ghost-icon-btn, .disabled, [disabled]):hover {
+    background-color: var(--v-ctrl-hover-bg);
+    border-color: var(--v-ctrl-hover-border);
+    box-shadow: var(--v-ctrl-hover-shadow);
+    color: var(--v-text-ui);
+  }
+}
+
+/* 触屏设备屏蔽宿主 style.css 的粘滞 :hover（如 --white30a / --active 残留浮白，且不带 !important 防误伤专属按钮） */
+@media (hover: none) {
+  html[data-virgo-active="1"] .menu_button:not(.red_button, .redWarningBG, .popup-button-ok, .mes_edit_cancel, .mes_edit_done, .toggleable.toggled, .active, .virgo-ghost-icon-btn, .disabled, [disabled]):hover {
+    background-color: var(--v-ctrl-bg);
+    border-color: var(--v-ctrl-border);
+    box-shadow: var(--v-ctrl-shadow);
+  }
+
+  html[data-virgo-active="1"] .menu_button.api_button:not(.active, .toggled, .disabled, [disabled]):hover {
+    background-color: var(--v-ctrl-bg);
+  }
 }
 
 html[data-virgo-active="1"] :where(.menu_button):not(.disabled, [disabled]):active {
@@ -2611,8 +2691,10 @@ html[data-virgo-active="1"] :where(.menu_button) > :is(i, .fa-solid, .fa-regular
   transition: opacity 140ms ease !important;
 }
 
-html[data-virgo-active="1"] :where(.menu_button):hover > :is(i, .fa-solid, .fa-regular) {
-  opacity: 0.96;
+@media (hover: hover) {
+  html[data-virgo-active="1"] :where(.menu_button):hover > :is(i, .fa-solid, .fa-regular) {
+    opacity: 0.96;
+  }
 }
 
 html[data-virgo-active="1"] :where(.menu_button.toggleable.toggled, .menu_button.active) {
@@ -2639,10 +2721,12 @@ html[data-virgo-active="1"] .drawer-content :where(.menu_button.virgo-ghost-icon
   opacity: 0.9;
 }
 
-html[data-virgo-active="1"] .drawer-content :where(.menu_button.virgo-ghost-icon-btn, .menu_button:is(.fa-solid, .fa-regular, .fa-brands):empty):not(.disabled, [disabled]):hover {
-  background-color: var(--v-tint-hover) !important;
-  border-color: transparent !important;
-  color: var(--v-text-ui) !important;
+@media (hover: hover) {
+  html[data-virgo-active="1"] .drawer-content :where(.menu_button.virgo-ghost-icon-btn, .menu_button:is(.fa-solid, .fa-regular, .fa-brands):empty):not(.disabled, [disabled]):hover {
+    background-color: var(--v-tint-hover) !important;
+    border-color: transparent !important;
+    color: var(--v-text-ui) !important;
+  }
 }
 
 html[data-virgo-active="1"] .drawer-content :where(.menu_button.virgo-ghost-icon-btn, .menu_button:is(.fa-solid, .fa-regular, .fa-brands):empty):not(.disabled, [disabled]):active {
@@ -2662,9 +2746,11 @@ html[data-virgo-active="1"] .drawer-content :where(.menu_button.virgo-ghost-icon
   color: var(--v-text-muted) !important;
 }
 
-html[data-virgo-active="1"] .drawer-content :where(.menu_button.virgo-ghost-icon-danger, .menu_button.red_button:empty, .menu_button.redWarningBG:empty):not(.disabled, [disabled]):hover {
-  background-color: var(--v-danger-bg) !important;
-  color: var(--v-danger) !important;
+@media (hover: hover) {
+  html[data-virgo-active="1"] .drawer-content :where(.menu_button.virgo-ghost-icon-danger, .menu_button.red_button:empty, .menu_button.redWarningBG:empty):not(.disabled, [disabled]):hover {
+    background-color: var(--v-danger-bg) !important;
+    color: var(--v-danger) !important;
+  }
 }
 
 html[data-virgo-active="1"] :where(.red_button, .redWarningBG, .mes_edit_cancel.menu_button) {
@@ -2676,9 +2762,23 @@ html[data-virgo-active="1"] :where(.red_button, .redWarningBG, .mes_edit_cancel.
   transition: background-color 150ms ease, border-color 150ms ease, transform 140ms var(--v-spring) !important;
 }
 
-html[data-virgo-active="1"] :where(.red_button, .redWarningBG, .mes_edit_cancel.menu_button):hover {
-  background-color: color-mix(in srgb, var(--v-danger) 24%, transparent) !important;
-  border-color: color-mix(in srgb, var(--v-danger) 30%, transparent) !important;
+@media (hover: hover) {
+  html[data-virgo-active="1"] :where(.red_button, .redWarningBG, .mes_edit_cancel.menu_button):hover {
+    background-color: color-mix(in srgb, var(--v-danger) 24%, transparent) !important;
+    border-color: color-mix(in srgb, var(--v-danger) 30%, transparent) !important;
+  }
+}
+
+@media (hover: none) {
+  html[data-virgo-active="1"] :is(.red_button, .redWarningBG):not(.virgo-ghost-icon-danger):not(:empty):hover {
+    background-color: var(--v-danger-bg) !important;
+    border-color: transparent !important;
+  }
+
+  html[data-virgo-active="1"] .drawer-content :is(.menu_button.virgo-ghost-icon-danger, .menu_button.red_button:empty, .menu_button.redWarningBG:empty):hover {
+    background-color: transparent !important;
+    color: var(--v-text-muted) !important;
+  }
 }
 
 /* 普通弹窗确认/关闭主钮（非危险红钮）：晴空果蓝轻主次强调，告别“关闭”变大红警告按钮 */
@@ -2696,9 +2796,11 @@ html[data-virgo-active="1"] .popup-button-ok:not(.red_button):not(.redWarningBG)
   transition: background-color 150ms ease, border-color 150ms ease, transform 140ms var(--v-spring) !important;
 }
 
-html[data-virgo-active="1"] .popup-button-ok:not(.red_button):not(.redWarningBG):hover {
-  background-color: color-mix(in srgb, var(--v-accent) 20%, transparent) !important;
-  border-color: color-mix(in srgb, var(--v-accent) 44%, transparent) !important;
+@media (hover: hover) {
+  html[data-virgo-active="1"] .popup-button-ok:not(.red_button):not(.redWarningBG):hover {
+    background-color: color-mix(in srgb, var(--v-accent) 20%, transparent) !important;
+    border-color: color-mix(in srgb, var(--v-accent) 44%, transparent) !important;
+  }
 }
 
 html[data-virgo-active="1"] :where(.mes_edit_done.menu_button) {
@@ -2727,10 +2829,12 @@ html[data-virgo-active="1"] :where(.drawer-content, .popup) :is(input:not([type]
   min-height: 32px;
 }
 
-html[data-virgo-active="1"] :where(.drawer-content, .popup) :is(input:not([type]), input[type="text"], input[type="number"], input[type="search"], input[type="password"], input[type="url"], input[type="email"], select:not(.select2-hidden-accessible), textarea:not(#send_textarea, .select2-search__field)):hover {
-  background-color: var(--v-input-focus-bg) !important;
-  border-color: var(--v-ctrl-hover-border) !important;
-  box-shadow: var(--v-ctrl-hover-shadow) !important;
+@media (hover: hover) {
+  html[data-virgo-active="1"] :where(.drawer-content, .popup) :is(input:not([type]), input[type="text"], input[type="number"], input[type="search"], input[type="password"], input[type="url"], input[type="email"], select:not(.select2-hidden-accessible), textarea:not(#send_textarea, .select2-search__field)):hover {
+    background-color: var(--v-input-focus-bg) !important;
+    border-color: var(--v-ctrl-hover-border) !important;
+    box-shadow: var(--v-ctrl-hover-shadow) !important;
+  }
 }
 
 html[data-virgo-active="1"] .drawer-content code,
@@ -2853,10 +2957,16 @@ html[data-virgo-active="1"] :where(.drawer-content, .popup) select optgroup {
     transition: background-color 120ms ease, color 120ms ease !important;
   }
 
-  html[data-virgo-active="1"] :where(.drawer-content, .popup) select:not([multiple]):not([size]):not(.select2-hidden-accessible) option:hover,
   html[data-virgo-active="1"] :where(.drawer-content, .popup) select:not([multiple]):not([size]):not(.select2-hidden-accessible) option:focus-visible {
     background-color: var(--v-tint-hover) !important;
     outline: none !important;
+  }
+
+  @media (hover: hover) {
+    html[data-virgo-active="1"] :where(.drawer-content, .popup) select:not([multiple]):not([size]):not(.select2-hidden-accessible) option:hover {
+      background-color: var(--v-tint-hover) !important;
+      outline: none !important;
+    }
   }
 
   html[data-virgo-active="1"] :where(.drawer-content, .popup) select:not([multiple]):not([size]):not(.select2-hidden-accessible) option:checked {
@@ -2928,9 +3038,11 @@ html[data-virgo-active="1"] :where(.drawer-content, .popup) :is(input[type="rang
   cursor: pointer;
 }
 
-html[data-virgo-active="1"] :where(.drawer-content, .popup) :is(input[type="range"], .neo-range-slider):hover {
-  background-color: color-mix(in srgb, var(--v-text-muted) 42%, transparent) !important;
-  filter: none !important;
+@media (hover: hover) {
+  html[data-virgo-active="1"] :where(.drawer-content, .popup) :is(input[type="range"], .neo-range-slider):hover {
+    background-color: color-mix(in srgb, var(--v-text-muted) 42%, transparent) !important;
+    filter: none !important;
+  }
 }
 
 html[data-virgo-active="1"] :where(.drawer-content, .popup) :is(input[type="range"], .neo-range-slider)::-webkit-slider-thumb {
@@ -2945,9 +3057,11 @@ html[data-virgo-active="1"] :where(.drawer-content, .popup) :is(input[type="rang
   transition: transform 150ms var(--v-spring), box-shadow 150ms ease !important;
 }
 
-html[data-virgo-active="1"] :where(.drawer-content, .popup) :is(input[type="range"], .neo-range-slider):hover::-webkit-slider-thumb {
-  transform: scale(1.12);
-  box-shadow: var(--v-thumb-hover-shadow) !important;
+@media (hover: hover) {
+  html[data-virgo-active="1"] :where(.drawer-content, .popup) :is(input[type="range"], .neo-range-slider):hover::-webkit-slider-thumb {
+    transform: scale(1.12);
+    box-shadow: var(--v-thumb-hover-shadow) !important;
+  }
 }
 
 html[data-virgo-active="1"] :where(.drawer-content, .popup) .neo-range-input {
@@ -3020,9 +3134,11 @@ html[data-virgo-active="1"] :where(.drawer-content, .popup, #dialogue_popup, #ch
   transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease !important;
 }
 
-html[data-virgo-active="1"] :where(.drawer-content, .popup, #dialogue_popup, #character_popup, #select_chat_popup, #bulk_tag_popup) input[type="checkbox"]:not(.del_checkbox, .displayNone, [hidden], #rm_button_panel_pin, #lm_button_panel_pin, #WI_panel_pin):hover {
-  border-color: color-mix(in srgb, var(--v-accent) 62%, var(--v-border-strong)) !important;
-  background-color: var(--v-ctrl-hover-bg) !important;
+@media (hover: hover) {
+  html[data-virgo-active="1"] :where(.drawer-content, .popup, #dialogue_popup, #character_popup, #select_chat_popup, #bulk_tag_popup) input[type="checkbox"]:not(.del_checkbox, .displayNone, [hidden], #rm_button_panel_pin, #lm_button_panel_pin, #WI_panel_pin):hover {
+    border-color: color-mix(in srgb, var(--v-accent) 62%, var(--v-border-strong)) !important;
+    background-color: var(--v-ctrl-hover-bg) !important;
+  }
 }
 
 html[data-virgo-active="1"] :where(.drawer-content, .popup, #dialogue_popup, #character_popup, #select_chat_popup, #bulk_tag_popup) input[type="checkbox"]:not(.del_checkbox, .displayNone, [hidden], #rm_button_panel_pin, #lm_button_panel_pin, #WI_panel_pin):focus-visible {
@@ -3077,8 +3193,10 @@ html[data-virgo-active="1"] .drawer-content :is(.checkbox_label, #power-user-opt
   transition: background-color 140ms ease !important;
 }
 
-html[data-virgo-active="1"] .drawer-content :is(.checkbox_label, #power-user-option-checkboxes label, #anchor_checkbox label):hover {
-  background-color: var(--v-tint-control);
+@media (hover: hover) {
+  html[data-virgo-active="1"] .drawer-content :is(.checkbox_label, #power-user-option-checkboxes label, #anchor_checkbox label):hover {
+    background-color: var(--v-tint-control);
+  }
 }
 
 html[data-virgo-active="1"] .drawer-content .title_restorable {
@@ -3130,8 +3248,10 @@ html[data-virgo-active="1"] #rm_print_characters_block :is(.character_select, .g
   transition: background-color 150ms ease, border-color 160ms ease, box-shadow 180ms ease !important;
 }
 
-html[data-virgo-active="1"] #rm_print_characters_block :is(.character_select, .group_select, .bogus_folder_select):hover {
-  background-color: var(--v-tint-control);
+@media (hover: hover) {
+  html[data-virgo-active="1"] #rm_print_characters_block :is(.character_select, .group_select, .bogus_folder_select):hover {
+    background-color: var(--v-tint-control);
+  }
 }
 
 html[data-virgo-active="1"] #rm_print_characters_block :is(.character_select, .group_select, .bogus_folder_select):is(.active, .selected) {
@@ -3177,10 +3297,12 @@ html[data-virgo-active="1"] .drawer-content .paginationjs-pages ul li a {
   transition: background-color 140ms ease, color 140ms ease !important;
 }
 
-html[data-virgo-active="1"] .drawer-content .paginationjs-pages ul li:not(.disabled) a:hover {
-  background-color: var(--v-tint-hover) !important;
-  color: var(--v-text-ui) !important;
-  opacity: 1 !important;
+@media (hover: hover) {
+  html[data-virgo-active="1"] .drawer-content .paginationjs-pages ul li:not(.disabled) a:hover {
+    background-color: var(--v-tint-hover) !important;
+    color: var(--v-text-ui) !important;
+    opacity: 1 !important;
+  }
 }
 
 html[data-virgo-active="1"] .drawer-content .paginationjs-pages ul li.active a {
@@ -3232,11 +3354,13 @@ html[data-virgo-active="1"] .select2-container .select2-selection--single {
   padding: 2px 26px 2px 8px !important;
 }
 
-html[data-virgo-active="1"] .select2-container .select2-selection--multiple:hover,
-html[data-virgo-active="1"] .select2-container .select2-selection--single:hover {
-  background-color: var(--v-input-focus-bg) !important;
-  border-color: var(--v-ctrl-hover-border) !important;
-  box-shadow: var(--v-ctrl-hover-shadow) !important;
+@media (hover: hover) {
+  html[data-virgo-active="1"] .select2-container .select2-selection--multiple:hover,
+  html[data-virgo-active="1"] .select2-container .select2-selection--single:hover {
+    background-color: var(--v-input-focus-bg) !important;
+    border-color: var(--v-ctrl-hover-border) !important;
+    box-shadow: var(--v-ctrl-hover-shadow) !important;
+  }
 }
 
 html[data-virgo-active="1"] .select2-container.select2-container--focus .select2-selection--multiple,
@@ -3300,9 +3424,11 @@ html[data-virgo-active="1"] span.select2.select2-container .select2-selection__c
   line-height: 1 !important;
 }
 
-html[data-virgo-active="1"] span.select2.select2-container .select2-selection__choice__remove:hover {
-  background-color: var(--v-danger-bg) !important;
-  color: var(--v-danger) !important;
+@media (hover: hover) {
+  html[data-virgo-active="1"] span.select2.select2-container .select2-selection__choice__remove:hover {
+    background-color: var(--v-danger-bg) !important;
+    color: var(--v-danger) !important;
+  }
 }
 
 html[data-virgo-active="1"] .select2-container .select2-selection--single .select2-selection__arrow {
@@ -3326,9 +3452,11 @@ html[data-virgo-active="1"] .select2-container .select2-selection .select2-selec
   opacity: 0.7;
 }
 
-html[data-virgo-active="1"] .select2-container .select2-selection .select2-selection__clear:hover {
-  color: var(--v-text-ui) !important;
-  opacity: 1;
+@media (hover: hover) {
+  html[data-virgo-active="1"] .select2-container .select2-selection .select2-selection__clear:hover {
+    color: var(--v-text-ui) !important;
+    opacity: 1;
+  }
 }
 
 html[data-virgo-active="1"] .select2-container--open {
@@ -3569,9 +3697,11 @@ html[data-virgo-active="1"] #completion_prompt_manager #completion_prompt_manage
   transition: background-color 140ms ease, border-color 140ms ease !important;
 }
 
-html[data-virgo-active="1"] #completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt:hover {
-  background-color: var(--v-chip-hover-bg) !important;
-  border-color: var(--v-edge-subtle) !important;
+@media (hover: hover) {
+  html[data-virgo-active="1"] #completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt:hover {
+    background-color: var(--v-chip-hover-bg) !important;
+    border-color: var(--v-edge-subtle) !important;
+  }
 }
 
 html[data-virgo-active="1"] #completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt a,
@@ -3586,9 +3716,11 @@ html[data-virgo-active="1"] #completion_prompt_manager #completion_prompt_manage
   opacity: 0.62;
 }
 
-html[data-virgo-active="1"] #completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt.completion_prompt_manager_prompt_disabled:hover {
-  background-color: var(--v-tint-control) !important;
-  opacity: 0.85;
+@media (hover: hover) {
+  html[data-virgo-active="1"] #completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt.completion_prompt_manager_prompt_disabled:hover {
+    background-color: var(--v-tint-control) !important;
+    opacity: 0.85;
+  }
 }
 
 html[data-virgo-active="1"] #completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt.completion_prompt_manager_prompt_disabled a,
@@ -3732,10 +3864,12 @@ html[data-virgo-active="1"] #rm_api_block .api_button {
   box-shadow: 0 2px 10px var(--v-accent-soft);
 }
 
-html[data-virgo-active="1"] #rm_api_block .api_button:hover {
-  background-color: var(--v-accent-hover) !important;
-  border-color: transparent !important;
-  color: var(--v-accent-fg) !important;
+@media (hover: hover) {
+  html[data-virgo-active="1"] #rm_api_block .api_button:hover {
+    background-color: var(--v-accent-hover) !important;
+    border-color: transparent !important;
+    color: var(--v-accent-fg) !important;
+  }
 }
 
 /* 状态行与底栏收口（去扎眼旧橙色链接） */
@@ -3762,8 +3896,10 @@ html[data-virgo-active="1"] #rm_api_block #viewSecrets {
   transition: color 150ms ease !important;
 }
 
-html[data-virgo-active="1"] #rm_api_block #viewSecrets:hover {
-  color: var(--v-accent) !important;
+@media (hover: hover) {
+  html[data-virgo-active="1"] #rm_api_block #viewSecrets:hover {
+    color: var(--v-accent) !important;
+  }
 }
 
 /* 8.12 用户设置抽屉（#user-settings-block）专项精修：一体连贯背景 + 1px 发丝竖线 + 极简秩序对齐 */
@@ -3952,8 +4088,10 @@ html[data-virgo-active="1"] #user-settings-block .checkbox_label > input[type="c
   transition: color 130ms ease !important;
 }
 
-html[data-virgo-active="1"] #user-settings-block .checkbox_label:hover > input[type="checkbox"]:not(:checked) + :is(small, span) {
-  color: var(--v-text-ui) !important;
+@media (hover: hover) {
+  html[data-virgo-active="1"] #user-settings-block .checkbox_label:hover > input[type="checkbox"]:not(:checked) + :is(small, span) {
+    color: var(--v-text-ui) !important;
+  }
 }
 
 /* 压柔复选框与滑块旁的纯白设备/实验图标（🖥️ 📱 🧪 M↓），不再喧宾夺主 */
@@ -4053,8 +4191,10 @@ html[data-virgo-active="1"] #Backgrounds #bg_tabs .bg_tabs_list .bg_tab_button a
   transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease !important;
 }
 
-html[data-virgo-active="1"] #Backgrounds #bg_tabs .bg_tabs_list .bg_tab_button:hover a {
-  color: var(--v-text-ui) !important;
+@media (hover: hover) {
+  html[data-virgo-active="1"] #Backgrounds #bg_tabs .bg_tabs_list .bg_tab_button:hover a {
+    color: var(--v-text-ui) !important;
+  }
 }
 
 html[data-virgo-active="1"] #Backgrounds #bg_tabs .bg_tabs_list .bg_tab_button.ui-tabs-active {
@@ -4102,10 +4242,12 @@ html[data-virgo-active="1"] #Backgrounds .bg_example {
     border-color 160ms ease, outline-color 160ms ease !important;
 }
 
-html[data-virgo-active="1"] #Backgrounds .bg_example:hover {
-  transform: translateY(-1.5px) scale(1.015);
-  border-color: var(--v-edge-subtle) !important;
-  box-shadow: var(--v-bg-tile-hover-shadow) !important;
+@media (hover: hover) {
+  html[data-virgo-active="1"] #Backgrounds .bg_example:hover {
+    transform: translateY(-1.5px) scale(1.015);
+    border-color: var(--v-edge-subtle) !important;
+    box-shadow: var(--v-bg-tile-hover-shadow) !important;
+  }
 }
 
 html[data-virgo-active="1"] #Backgrounds .bg_example.selected-background,
@@ -4264,9 +4406,11 @@ html[data-virgo-active="1"] #PersonaManagement #create_dummy_persona > i {
   opacity: 0.92 !important;
 }
 
-html[data-virgo-active="1"] #PersonaManagement #create_dummy_persona:hover {
-  background-color: color-mix(in srgb, var(--v-accent) 20%, transparent) !important;
-  border-color: color-mix(in srgb, var(--v-accent) 44%, transparent) !important;
+@media (hover: hover) {
+  html[data-virgo-active="1"] #PersonaManagement #create_dummy_persona:hover {
+    background-color: color-mix(in srgb, var(--v-accent) 20%, transparent) !important;
+    border-color: color-mix(in srgb, var(--v-accent) 44%, transparent) !important;
+  }
 }
 
 html[data-virgo-active="1"] #PersonaManagement #persona_search_bar {
@@ -4416,8 +4560,10 @@ html[data-virgo-active="1"] #PersonaManagement #user_avatar_block.gridView .avat
   display: none !important;
 }
 
-html[data-virgo-active="1"] #PersonaManagement #user_avatar_block .avatar-container:hover {
-  background-color: var(--v-tint-control) !important;
+@media (hover: hover) {
+  html[data-virgo-active="1"] #PersonaManagement #user_avatar_block .avatar-container:hover {
+    background-color: var(--v-tint-control) !important;
+  }
 }
 
 html[data-virgo-active="1"] #PersonaManagement #user_avatar_block .avatar-container.selected {
@@ -4634,10 +4780,12 @@ html[data-virgo-active="1"] #PersonaManagement .persona_management_current_perso
   cursor: pointer;
 }
 
-html[data-virgo-active="1"] #PersonaManagement .persona_management_current_persona > h4.flex-container .editor_maximize:hover {
-  background-color: var(--v-tint-hover);
-  color: var(--v-text-ui);
-  opacity: 1;
+@media (hover: hover) {
+  html[data-virgo-active="1"] #PersonaManagement .persona_management_current_persona > h4.flex-container .editor_maximize:hover {
+    background-color: var(--v-tint-hover);
+    color: var(--v-text-ui);
+    opacity: 1;
+  }
 }
 
 html[data-virgo-active="1"] #PersonaManagement #persona_description {
@@ -4773,8 +4921,10 @@ html[data-virgo-active="1"] #PersonaManagement .persona_management_global_settin
   transition: color 130ms ease !important;
 }
 
-html[data-virgo-active="1"] #PersonaManagement .persona_management_global_settings .checkbox_label:hover > input[type="checkbox"]:not(:checked) + :is(small, span) {
-  color: var(--v-text-ui) !important;
+@media (hover: hover) {
+  html[data-virgo-active="1"] #PersonaManagement .persona_management_global_settings .checkbox_label:hover > input[type="checkbox"]:not(:checked) + :is(small, span) {
+    color: var(--v-text-ui) !important;
+  }
 }
 
 @media (max-width: 768px) {
@@ -4825,9 +4975,11 @@ html[data-virgo-active="1"] #right-nav-panel #rm_button_characters {
   transition: background-color 150ms ease, color 150ms ease !important;
 }
 
-html[data-virgo-active="1"] #right-nav-panel #rm_button_characters:hover {
-  background-color: var(--v-tint-hover);
-  color: var(--v-text-ui);
+@media (hover: hover) {
+  html[data-virgo-active="1"] #right-nav-panel #rm_button_characters:hover {
+    background-color: var(--v-tint-hover);
+    color: var(--v-text-ui);
+  }
 }
 
 html[data-virgo-active="1"] #right-nav-panel #HotSwapWrapper {
@@ -4873,8 +5025,10 @@ html[data-virgo-active="1"] body.no-hotswap #right-nav-panel #HotSwapWrapper :is
   display: none !important;
 }
 
-html[data-virgo-active="1"] #right-nav-panel #HotSwapWrapper .hotswap:hover {
-  scrollbar-color: var(--v-scrollbar) transparent;
+@media (hover: hover) {
+  html[data-virgo-active="1"] #right-nav-panel #HotSwapWrapper .hotswap:hover {
+    scrollbar-color: var(--v-scrollbar) transparent;
+  }
 }
 
 html[data-virgo-active="1"] #right-nav-panel #HotSwapWrapper .hotswap::-webkit-scrollbar {
@@ -4950,10 +5104,12 @@ html[data-virgo-active="1"] #right-nav-panel #HotSwapWrapper .hotswap .avatar.av
   object-fit: cover !important;
 }
 
-html[data-virgo-active="1"] #right-nav-panel #HotSwapWrapper .hotswap .avatar:hover {
-  opacity: 1 !important;
-  transform: translateY(-1px) scale(1.06);
-  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.22);
+@media (hover: hover) {
+  html[data-virgo-active="1"] #right-nav-panel #HotSwapWrapper .hotswap .avatar:hover {
+    opacity: 1 !important;
+    transform: translateY(-1px) scale(1.06);
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.22);
+  }
 }
 
 html[data-virgo-active="1"] #right-nav-panel #HotSwapWrapper .virgo-hotswap-toggle:not([hidden]) {
@@ -4982,9 +5138,11 @@ html[data-virgo-active="1"] #right-nav-panel #HotSwapWrapper.virgo-hotswap-expan
   color: var(--v-accent) !important;
 }
 
-html[data-virgo-active="1"] #right-nav-panel #HotSwapWrapper .virgo-hotswap-toggle:not([hidden]):hover {
-  background-color: var(--v-tint-hover) !important;
-  color: var(--v-text-ui) !important;
+@media (hover: hover) {
+  html[data-virgo-active="1"] #right-nav-panel #HotSwapWrapper .virgo-hotswap-toggle:not([hidden]):hover {
+    background-color: var(--v-tint-hover) !important;
+    color: var(--v-text-ui) !important;
+  }
 }
 
 html[data-virgo-active="1"] #right-nav-panel #HotSwapWrapper .virgo-hotswap-toggle > i {
@@ -5039,9 +5197,11 @@ html[data-virgo-active="1"] #right-nav-panel #rm_button_search {
   transition: background-color 150ms ease, color 150ms ease !important;
 }
 
-html[data-virgo-active="1"] #right-nav-panel #rm_button_search:hover {
-  background-color: var(--v-tint-hover);
-  color: var(--v-text-ui);
+@media (hover: hover) {
+  html[data-virgo-active="1"] #right-nav-panel #rm_button_search:hover {
+    background-color: var(--v-tint-hover);
+    color: var(--v-text-ui);
+  }
 }
 
 html[data-virgo-active="1"] #right-nav-panel #form_character_search_form {
@@ -5082,11 +5242,13 @@ html[data-virgo-active="1"] .drawer-content .rm_tag_filter .tag.actionable {
   transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 140ms var(--v-spring) !important;
 }
 
-html[data-virgo-active="1"] .drawer-content .rm_tag_filter .tag.actionable:hover {
-  background-color: var(--v-tint-hover) !important;
-  color: var(--v-text-ui) !important;
-  opacity: 1 !important;
-  filter: none !important;
+@media (hover: hover) {
+  html[data-virgo-active="1"] .drawer-content .rm_tag_filter .tag.actionable:hover {
+    background-color: var(--v-tint-hover) !important;
+    color: var(--v-text-ui) !important;
+    opacity: 1 !important;
+    filter: none !important;
+  }
 }
 
 html[data-virgo-active="1"] .drawer-content .rm_tag_filter .tag.actionable:active {
@@ -5105,9 +5267,11 @@ html[data-virgo-active="1"] .drawer-content .rm_tag_filter .tag.actionable.filte
   color: var(--v-warning) !important;
 }
 
-html[data-virgo-active="1"] .drawer-content .rm_tag_filter .tag.actionable.clearAllFilters:hover {
-  background-color: var(--v-danger-bg) !important;
-  color: var(--v-danger) !important;
+@media (hover: hover) {
+  html[data-virgo-active="1"] .drawer-content .rm_tag_filter .tag.actionable.clearAllFilters:hover {
+    background-color: var(--v-danger-bg) !important;
+    color: var(--v-danger) !important;
+  }
 }
 
 /* 排除态（.tag.excluded）：彻底铲除 3em 红黑描边巨型 ×，改为轻红雾底 + 右上角 13px 精致红底白 × 徽章 */
@@ -5238,9 +5402,11 @@ html[data-virgo-active="1"] #right-nav-panel #bulkSelectedCount:empty {
   display: none !important;
 }
 
-html[data-virgo-active="1"] #right-nav-panel #bulkDeleteButton:hover {
-  background-color: var(--v-danger-bg) !important;
-  color: var(--v-danger) !important;
+@media (hover: hover) {
+  html[data-virgo-active="1"] #right-nav-panel #bulkDeleteButton:hover {
+    background-color: var(--v-danger-bg) !important;
+    color: var(--v-danger) !important;
+  }
 }
 
 /* 角色列表项：垂直居中对齐 + 空简介/标签折叠 + 版本号降噪 + 精致标签微胶囊 */
@@ -5456,9 +5622,11 @@ html[data-virgo-active="1"] #rm_print_characters_block.group_overlay_mode_select
   border: 1px solid var(--v-hairline) !important;
 }
 
-html[data-virgo-active="1"] #rm_print_characters_block.group_overlay_mode_select .character_select:hover {
-  background-color: var(--v-tint-control) !important;
-  border-color: var(--v-edge-subtle) !important;
+@media (hover: hover) {
+  html[data-virgo-active="1"] #rm_print_characters_block.group_overlay_mode_select .character_select:hover {
+    background-color: var(--v-tint-control) !important;
+    border-color: var(--v-edge-subtle) !important;
+  }
 }
 
 html[data-virgo-active="1"] #rm_print_characters_block.group_overlay_mode_select .character_select.character_selected {
@@ -5478,8 +5646,10 @@ html[data-virgo-active="1"] #character_context_menu ul li {
   transition: background-color 140ms ease !important;
 }
 
-html[data-virgo-active="1"] #character_context_menu ul li:hover {
-  background-color: var(--v-tint-hover) !important;
+@media (hover: hover) {
+  html[data-virgo-active="1"] #character_context_menu ul li:hover {
+    background-color: var(--v-tint-hover) !important;
+  }
 }
 
 html[data-virgo-active="1"] #character_context_menu ul li button {
@@ -5493,8 +5663,10 @@ html[data-virgo-active="1"] #character_context_menu ul li button {
   background-color: transparent !important;
 }
 
-html[data-virgo-active="1"] #character_context_menu ul li button:hover {
-  background-color: transparent !important;
+@media (hover: hover) {
+  html[data-virgo-active="1"] #character_context_menu ul li button:hover {
+    background-color: transparent !important;
+  }
 }
 
 html[data-virgo-active="1"] #character_context_menu ul li #character_context_menu_delete {
@@ -5547,8 +5719,10 @@ html[data-virgo-active="1"] #rm_extensions_block label[for="extensions_notify_up
   transition: color 130ms ease !important;
 }
 
-html[data-virgo-active="1"] #rm_extensions_block label[for="extensions_notify_updates"]:hover > input[type="checkbox"]:not(:checked) + span {
-  color: var(--v-text-ui) !important;
+@media (hover: hover) {
+  html[data-virgo-active="1"] #rm_extensions_block label[for="extensions_notify_updates"]:hover > input[type="checkbox"]:not(:checked) + span {
+    color: var(--v-text-ui) !important;
+  }
 }
 
 html[data-virgo-active="1"] #rm_extensions_block #extensions_details,
@@ -5572,9 +5746,11 @@ html[data-virgo-active="1"] #rm_extensions_block #third_party_extension_button >
   opacity: 0.92 !important;
 }
 
-html[data-virgo-active="1"] #rm_extensions_block #third_party_extension_button:hover {
-  background-color: color-mix(in srgb, var(--v-accent) 20%, transparent) !important;
-  border-color: color-mix(in srgb, var(--v-accent) 44%, transparent) !important;
+@media (hover: hover) {
+  html[data-virgo-active="1"] #rm_extensions_block #third_party_extension_button:hover {
+    background-color: color-mix(in srgb, var(--v-accent) 20%, transparent) !important;
+    border-color: color-mix(in srgb, var(--v-accent) 44%, transparent) !important;
+  }
 }
 
 /* 左右两栏等宽分列（保留酒馆原生双栏挂载结构，不搬迁第三方节点） */
@@ -5599,8 +5775,10 @@ html[data-virgo-active="1"] #rm_extensions_block .inline-drawer:where(:not(.inli
   transition: border-color 150ms ease !important;
 }
 
-html[data-virgo-active="1"] #rm_extensions_block .inline-drawer:where(:not(.inline-drawer *)):hover {
-  border-color: var(--v-edge-subtle);
+@media (hover: hover) {
+  html[data-virgo-active="1"] #rm_extensions_block .inline-drawer:where(:not(.inline-drawer *)):hover {
+    border-color: var(--v-edge-subtle);
+  }
 }
 
 html[data-virgo-active="1"] #rm_extensions_block .inline-drawer:where(:not(.inline-drawer *)) > .inline-drawer-header {
@@ -5622,10 +5800,12 @@ html[data-virgo-active="1"] #rm_extensions_block .inline-drawer:where(:not(.inli
   color: var(--v-text-ui);
 }
 
-html[data-virgo-active="1"] #rm_extensions_block .inline-drawer:where(:not(.inline-drawer *)) > .inline-drawer-header:hover {
-  background-color: var(--v-tint-control) !important;
-  border: none !important;
-  box-shadow: none !important;
+@media (hover: hover) {
+  html[data-virgo-active="1"] #rm_extensions_block .inline-drawer:where(:not(.inline-drawer *)) > .inline-drawer-header:hover {
+    background-color: var(--v-tint-control) !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
 }
 
 html[data-virgo-active="1"] #rm_extensions_block .inline-drawer:where(:not(.inline-drawer *)) > .inline-drawer-content {
@@ -5673,15 +5853,22 @@ html[data-virgo-active="1"] #virgo-ext-card .virgo-update-btn > i {
   transition: opacity 150ms ease !important;
 }
 
-html[data-virgo-active="1"] #virgo-ext-card .virgo-update-btn:hover:not(:disabled) {
-  background-color: var(--v-ctrl-hover-bg) !important;
-  border-color: var(--v-ctrl-hover-border) !important;
-  color: var(--v-text-ui) !important;
+@media (hover: hover) {
+  html[data-virgo-active="1"] #virgo-ext-card .virgo-update-btn:hover:not(:disabled) {
+    background-color: var(--v-ctrl-hover-bg) !important;
+    border-color: var(--v-ctrl-hover-border) !important;
+    color: var(--v-text-ui) !important;
+  }
 }
 
-html[data-virgo-active="1"] #virgo-ext-card .virgo-update-btn:hover:not(:disabled) > i,
 html[data-virgo-active="1"] #virgo-ext-card .virgo-update-btn:is([data-state="available"], [data-state="up-to-date"], [data-state="updated"]) > i {
   opacity: 0.92 !important;
+}
+
+@media (hover: hover) {
+  html[data-virgo-active="1"] #virgo-ext-card .virgo-update-btn:hover:not(:disabled) > i {
+    opacity: 0.92 !important;
+  }
 }
 
 html[data-virgo-active="1"] #virgo-ext-card .virgo-update-btn:disabled {
@@ -5696,10 +5883,12 @@ html[data-virgo-active="1"] #virgo-ext-card .virgo-update-btn[data-state="availa
   box-shadow: none !important;
 }
 
-html[data-virgo-active="1"] #virgo-ext-card .virgo-update-btn[data-state="available"]:hover:not(:disabled) {
-  background-color: color-mix(in srgb, var(--v-accent) 22%, transparent) !important;
-  border-color: color-mix(in srgb, var(--v-accent) 48%, transparent) !important;
-  color: var(--v-accent) !important;
+@media (hover: hover) {
+  html[data-virgo-active="1"] #virgo-ext-card .virgo-update-btn[data-state="available"]:hover:not(:disabled) {
+    background-color: color-mix(in srgb, var(--v-accent) 22%, transparent) !important;
+    border-color: color-mix(in srgb, var(--v-accent) 48%, transparent) !important;
+    color: var(--v-accent) !important;
+  }
 }
 
 html[data-virgo-active="1"] #virgo-ext-card .virgo-update-btn[data-state="up-to-date"],
@@ -5710,10 +5899,12 @@ html[data-virgo-active="1"] #virgo-ext-card .virgo-update-btn[data-state="update
   box-shadow: none !important;
 }
 
-html[data-virgo-active="1"] #virgo-ext-card .virgo-update-btn[data-state="updated"]:hover:not(:disabled) {
-  background-color: color-mix(in srgb, var(--v-success) 22%, transparent) !important;
-  border-color: color-mix(in srgb, var(--v-success) 52%, transparent) !important;
-  color: var(--v-success) !important;
+@media (hover: hover) {
+  html[data-virgo-active="1"] #virgo-ext-card .virgo-update-btn[data-state="updated"]:hover:not(:disabled) {
+    background-color: color-mix(in srgb, var(--v-success) 22%, transparent) !important;
+    border-color: color-mix(in srgb, var(--v-success) 52%, transparent) !important;
+    color: var(--v-success) !important;
+  }
 }
 
 html[data-virgo-active="1"] #virgo-ext-card .virgo-update-status {
@@ -5922,9 +6113,11 @@ html[data-virgo-active="1"] #virgo-ext-card .virgo-font-remove-btn {
   transition: background-color 140ms ease, opacity 140ms ease !important;
 }
 
-html[data-virgo-active="1"] #virgo-ext-card .virgo-font-remove-btn:hover {
-  background-color: color-mix(in srgb, var(--v-accent) 18%, transparent) !important;
-  opacity: 1;
+@media (hover: hover) {
+  html[data-virgo-active="1"] #virgo-ext-card .virgo-font-remove-btn:hover {
+    background-color: color-mix(in srgb, var(--v-accent) 18%, transparent) !important;
+    opacity: 1;
+  }
 }
 
 html[data-virgo-active="1"] #virgo-ext-card .virgo-font-status {
@@ -5999,9 +6192,11 @@ html[data-virgo-active="1"] .extensions_info > .extensions_toolbar > button:firs
   box-shadow: none !important;
 }
 
-html[data-virgo-active="1"] .extensions_info > .extensions_toolbar > button:first-child:hover {
-  background-color: color-mix(in srgb, var(--v-accent) 20%, transparent) !important;
-  border-color: color-mix(in srgb, var(--v-accent) 44%, transparent) !important;
+@media (hover: hover) {
+  html[data-virgo-active="1"] .extensions_info > .extensions_toolbar > button:first-child:hover {
+    background-color: color-mix(in srgb, var(--v-accent) 20%, transparent) !important;
+    border-color: color-mix(in srgb, var(--v-accent) 44%, transparent) !important;
+  }
 }
 
 html[data-virgo-active="1"] .extensions_info h3 {
@@ -6063,8 +6258,10 @@ html[data-virgo-active="1"] .extensions_info > div > .extension_block:last-child
   border-bottom-right-radius: 12px !important;
 }
 
-html[data-virgo-active="1"] .extensions_info .extension_block:hover {
-  background-color: var(--v-tint-control) !important;
+@media (hover: hover) {
+  html[data-virgo-active="1"] .extensions_info .extension_block:hover {
+    background-color: var(--v-tint-control) !important;
+  }
 }
 
 html[data-virgo-active="1"] .extensions_info .extension_block > .extension_toggle {
@@ -6094,10 +6291,12 @@ html[data-virgo-active="1"] .extensions_info .extension_block a {
   text-decoration: none !important;
 }
 
-html[data-virgo-active="1"] .extensions_info .extension_block a:hover .extension_name {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  text-decoration-color: var(--v-border-strong);
+@media (hover: hover) {
+  html[data-virgo-active="1"] .extensions_info .extension_block a:hover .extension_name {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-color: var(--v-border-strong);
+  }
 }
 
 html[data-virgo-active="1"] .extensions_info .extension_name {
@@ -6170,9 +6369,11 @@ html[data-virgo-active="1"] .extensions_info .extension_actions .menu_button:not
   opacity: 0.85 !important;
 }
 
-html[data-virgo-active="1"] .extensions_info .extension_actions .menu_button:not(.displayNone):not([hidden]):hover {
-  background-color: var(--v-tint-hover) !important;
-  color: var(--v-text-ui) !important;
+@media (hover: hover) {
+  html[data-virgo-active="1"] .extensions_info .extension_actions .menu_button:not(.displayNone):not([hidden]):hover {
+    background-color: var(--v-tint-hover) !important;
+    color: var(--v-text-ui) !important;
+  }
 }
 
 html[data-virgo-active="1"] .extensions_info .extension_actions .menu_button.btn_update:not(.displayNone):not([hidden]) {
@@ -6180,14 +6381,18 @@ html[data-virgo-active="1"] .extensions_info .extension_actions .menu_button.btn
   color: var(--v-success) !important;
 }
 
-html[data-virgo-active="1"] .extensions_info .extension_actions .menu_button.btn_update:not(.displayNone):not([hidden]):hover {
-  background-color: color-mix(in srgb, var(--v-success) 24%, transparent) !important;
-  color: var(--v-success) !important;
+@media (hover: hover) {
+  html[data-virgo-active="1"] .extensions_info .extension_actions .menu_button.btn_update:not(.displayNone):not([hidden]):hover {
+    background-color: color-mix(in srgb, var(--v-success) 24%, transparent) !important;
+    color: var(--v-success) !important;
+  }
 }
 
-html[data-virgo-active="1"] .extensions_info .extension_actions .menu_button.btn_delete:not(.displayNone):not([hidden]):hover {
-  background-color: var(--v-danger-bg) !important;
-  color: var(--v-danger) !important;
+@media (hover: hover) {
+  html[data-virgo-active="1"] .extensions_info .extension_actions .menu_button.btn_delete:not(.displayNone):not([hidden]):hover {
+    background-color: var(--v-danger-bg) !important;
+    color: var(--v-danger) !important;
+  }
 }
 
 /* 底部 Extras API 模块提示：柔化刺眼大红为克制次要说明 */
@@ -6308,9 +6513,11 @@ html[data-virgo-active="1"] #WorldInfo #wiTopBlock > .range-block:not(#WIMultiSe
   color: var(--v-text-muted) !important;
 }
 
-html[data-virgo-active="1"] #WorldInfo #wiTopBlock > .range-block:not(#WIMultiSelector) > .inline-drawer > .inline-drawer-header:hover {
-  background-color: var(--v-tint-control) !important;
-  color: var(--v-text-ui) !important;
+@media (hover: hover) {
+  html[data-virgo-active="1"] #WorldInfo #wiTopBlock > .range-block:not(#WIMultiSelector) > .inline-drawer > .inline-drawer-header:hover {
+    background-color: var(--v-tint-control) !important;
+    color: var(--v-text-ui) !important;
+  }
 }
 
 html[data-virgo-active="1"] #WorldInfo #wiTopBlock > .range-block:not(#WIMultiSelector) > .inline-drawer > .inline-drawer-header b {
@@ -6379,9 +6586,11 @@ html[data-virgo-active="1"] #WorldInfo #world_create_button > i {
   opacity: 0.92 !important;
 }
 
-html[data-virgo-active="1"] #WorldInfo #world_create_button:hover {
-  background-color: color-mix(in srgb, var(--v-accent) 20%, transparent) !important;
-  border-color: color-mix(in srgb, var(--v-accent) 44%, transparent) !important;
+@media (hover: hover) {
+  html[data-virgo-active="1"] #WorldInfo #world_create_button:hover {
+    background-color: color-mix(in srgb, var(--v-accent) 20%, transparent) !important;
+    border-color: color-mix(in srgb, var(--v-accent) 44%, transparent) !important;
+  }
 }
 
 html[data-virgo-active="1"] #WorldInfo #world_create_button + small {
@@ -6400,8 +6609,10 @@ html[data-virgo-active="1"] #WorldInfo #world_popup_new {
   border-radius: 8px !important;
 }
 
-html[data-virgo-active="1"] #WorldInfo #world_popup_new:hover {
-  background-color: color-mix(in srgb, var(--v-accent) 22%, transparent) !important;
+@media (hover: hover) {
+  html[data-virgo-active="1"] #WorldInfo #world_popup_new:hover {
+    background-color: color-mix(in srgb, var(--v-accent) 22%, transparent) !important;
+  }
 }
 
 html[data-virgo-active="1"] #WorldInfo #world_info_search {
@@ -6534,8 +6745,10 @@ html[data-virgo-active="1"] #WorldInfo .world_entry:not([data-bai-bai-world-info
   transition: background-color 140ms ease !important;
 }
 
-html[data-virgo-active="1"] #WorldInfo .world_entry:not([data-bai-bai-world-info-mobile-header-layout="true"]) .world_entry_form > .inline-drawer > .inline-drawer-header:hover {
-  background-color: var(--v-tint-control) !important;
+@media (hover: hover) {
+  html[data-virgo-active="1"] #WorldInfo .world_entry:not([data-bai-bai-world-info-mobile-header-layout="true"]) .world_entry_form > .inline-drawer > .inline-drawer-header:hover {
+    background-color: var(--v-tint-control) !important;
+  }
 }
 
 html[data-virgo-active="1"] #WorldInfo .world_entry .world_entry_form > .inline-drawer > .inline-drawer-header .drag-handle {
@@ -6613,9 +6826,11 @@ html[data-virgo-active="1"] #WorldInfo .world_entry textarea[name="comment"] {
   color: var(--v-text-ui) !important;
 }
 
-html[data-virgo-active="1"] #WorldInfo .world_entry textarea[name="comment"]:hover {
-  background-color: var(--v-ctrl-bg) !important;
-  border-color: var(--v-ctrl-border) !important;
+@media (hover: hover) {
+  html[data-virgo-active="1"] #WorldInfo .world_entry textarea[name="comment"]:hover {
+    background-color: var(--v-ctrl-bg) !important;
+    border-color: var(--v-ctrl-border) !important;
+  }
 }
 
 html[data-virgo-active="1"] #WorldInfo .world_entry textarea[name="comment"]:focus {
@@ -6715,9 +6930,11 @@ html[data-virgo-active="1"] #WorldInfo .world_entry .world_entry_form > .inline-
   justify-content: center !important;
 }
 
-html[data-virgo-active="1"] #WorldInfo .world_entry .delete_entry_button:hover {
-  background-color: var(--v-danger-bg) !important;
-  color: var(--v-danger) !important;
+@media (hover: hover) {
+  html[data-virgo-active="1"] #WorldInfo .world_entry .delete_entry_button:hover {
+    background-color: var(--v-danger-bg) !important;
+    color: var(--v-danger) !important;
+  }
 }
 
 /* 条目展开编辑区（.inline-drawer-outlet）：柔和抬升表面 + 全部微标左对齐 + 灭白滚动条 + 完整 Select2 */
@@ -6807,8 +7024,10 @@ html[data-virgo-active="1"] #WorldInfo .world_entry_edit .switch_input_type_icon
   cursor: pointer;
 }
 
-html[data-virgo-active="1"] #WorldInfo .world_entry_edit .switch_input_type_icon:hover {
-  opacity: 1;
+@media (hover: hover) {
+  html[data-virgo-active="1"] #WorldInfo .world_entry_edit .switch_input_type_icon:hover {
+    opacity: 1;
+  }
 }
 
 html[data-virgo-active="1"] #WorldInfo .world_entry_edit [name="perEntryOverridesBlock"] :is(input, select) {
@@ -6847,9 +7066,11 @@ html[data-virgo-active="1"] #WorldInfo .world_entry_edit [name="contentAndCharFi
   opacity: 0.65;
 }
 
-html[data-virgo-active="1"] #WorldInfo .world_entry_edit [name="contentAndCharFilterBlock"] .editor_maximize:hover {
-  background-color: var(--v-tint-hover);
-  opacity: 1;
+@media (hover: hover) {
+  html[data-virgo-active="1"] #WorldInfo .world_entry_edit [name="contentAndCharFilterBlock"] .editor_maximize:hover {
+    background-color: var(--v-tint-hover);
+    opacity: 1;
+  }
 }
 
 html[data-virgo-active="1"] #WorldInfo .world_entry_edit [name="contentAndCharFilterBlock"] label[for^="content"] > small > span > span:nth-child(2) {
@@ -7046,10 +7267,12 @@ html[data-virgo-active="1"] .popup .virgo-greetings-toggle-all:not([hidden]) {
   box-shadow: none !important;
 }
 
-html[data-virgo-active="1"] .popup .virgo-greetings-toggle-all:not([hidden]):hover {
-  background-color: var(--v-tint-hover) !important;
-  border-color: var(--v-edge-subtle) !important;
-  color: var(--v-text-ui) !important;
+@media (hover: hover) {
+  html[data-virgo-active="1"] .popup .virgo-greetings-toggle-all:not([hidden]):hover {
+    background-color: var(--v-tint-hover) !important;
+    border-color: var(--v-edge-subtle) !important;
+    color: var(--v-text-ui) !important;
+  }
 }
 
 html[data-virgo-active="1"] .popup .alternate_greetings_description {
@@ -7189,9 +7412,11 @@ html[data-virgo-active="1"] .popup .virgo-greeting-handle {
   transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease !important;
 }
 
-html[data-virgo-active="1"] .popup .virgo-greeting-handle:hover {
-  background-color: var(--v-tint-hover) !important;
-  color: var(--v-text-ui) !important;
+@media (hover: hover) {
+  html[data-virgo-active="1"] .popup .virgo-greeting-handle:hover {
+    background-color: var(--v-tint-hover) !important;
+    color: var(--v-text-ui) !important;
+  }
 }
 
 html[data-virgo-active="1"] .popup .virgo-greeting-handle:active {
@@ -7222,9 +7447,11 @@ html[data-virgo-active="1"] .popup .alternate_greeting_actions > .right_menu_but
   transition: background-color 140ms ease, color 140ms ease !important;
 }
 
-html[data-virgo-active="1"] .popup .alternate_greeting_actions > .right_menu_button:hover:not(:disabled) {
-  background-color: var(--v-tint-hover) !important;
-  color: var(--v-text-ui) !important;
+@media (hover: hover) {
+  html[data-virgo-active="1"] .popup .alternate_greeting_actions > .right_menu_button:hover:not(:disabled) {
+    background-color: var(--v-tint-hover) !important;
+    color: var(--v-text-ui) !important;
+  }
 }
 
 html[data-virgo-active="1"] .popup .alternate_greeting_actions > .right_menu_button:disabled {
@@ -7252,9 +7479,11 @@ html[data-virgo-active="1"] .popup .alternate_greeting_actions > .delete_alterna
   transition: background-color 140ms ease, color 140ms ease !important;
 }
 
-html[data-virgo-active="1"] .popup .alternate_greeting_actions > .delete_alternate_greeting:hover {
-  background-color: var(--v-danger-bg) !important;
-  color: var(--v-danger) !important;
+@media (hover: hover) {
+  html[data-virgo-active="1"] .popup .alternate_greeting_actions > .delete_alternate_greeting:hover {
+    background-color: var(--v-danger-bg) !important;
+    color: var(--v-danger) !important;
+  }
 }
 
 /* ==========================================================================
@@ -7392,11 +7621,16 @@ html[data-virgo-active="1"][data-virgo-welcome="1"] .virgo-welcome-hero {
 html[data-virgo-active="1"][data-virgo-welcome="1"] .virgo-welcome-heading {
   display: flex;
   align-items: baseline;
-  gap: 16px;
+  gap: 14px;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
 }
 
 html[data-virgo-active="1"][data-virgo-welcome="1"] .virgo-welcome-greeting {
   margin: 0;
+  flex-shrink: 0;
+  white-space: nowrap;
   font-size: 29px;
   font-weight: 600;
   letter-spacing: -0.028em;
@@ -7405,6 +7639,10 @@ html[data-virgo-active="1"][data-virgo-welcome="1"] .virgo-welcome-greeting {
 }
 
 html[data-virgo-active="1"][data-virgo-welcome="1"] .virgo-welcome-sub {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-size: 13.5px;
   font-weight: 400;
   color: var(--v-text-muted);
@@ -7419,7 +7657,8 @@ html[data-virgo-active="1"][data-virgo-welcome="1"] .virgo-welcome-actions {
   flex-shrink: 0;
 }
 
-html[data-virgo-active="1"][data-virgo-welcome="1"] .virgo-welcome-gear,
+html[data-virgo-active="1"][data-virgo-welcome="1"] .virgo-welcome-search-btn,
+html[data-virgo-active="1"][data-virgo-welcome="1"] .virgo-welcome-view-btn,
 html[data-virgo-active="1"][data-virgo-welcome="1"] .virgo-welcome-ext-btn {
   width: 32px;
   height: 32px;
@@ -7433,17 +7672,126 @@ html[data-virgo-active="1"][data-virgo-welcome="1"] .virgo-welcome-ext-btn {
   transition: opacity 180ms ease, background-color 160ms ease, color 160ms ease !important;
 }
 
-html[data-virgo-active="1"][data-virgo-welcome="1"] .virgo-welcome-gear:hover,
-html[data-virgo-active="1"][data-virgo-welcome="1"] .virgo-welcome-ext-btn:hover {
-  opacity: 1;
-  color: var(--v-text-ui);
-  background-color: var(--v-tint-hover);
+html[data-virgo-active="1"][data-virgo-welcome="1"] .virgo-welcome-search-btn[hidden] {
+  display: none !important;
 }
 
+@media (hover: hover) {
+  html[data-virgo-active="1"][data-virgo-welcome="1"] .virgo-welcome-search-btn:hover,
+  html[data-virgo-active="1"][data-virgo-welcome="1"] .virgo-welcome-view-btn:hover,
+  html[data-virgo-active="1"][data-virgo-welcome="1"] .virgo-welcome-ext-btn:hover {
+    opacity: 1;
+    color: var(--v-text-ui);
+    background-color: var(--v-tint-hover);
+  }
+}
+
+html[data-virgo-active="1"][data-virgo-welcome="1"] .virgo-welcome-search-btn.is-active,
+html[data-virgo-active="1"][data-virgo-welcome="1"] .virgo-welcome-view-btn.is-active,
 html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-dock="open"] .virgo-welcome-ext-btn {
   opacity: 1;
   color: var(--v-accent);
   background-color: var(--v-accent-soft);
+}
+
+/* 按需展开的细毛玻璃搜索条（零布局跳跃，默认隐藏） */
+html[data-virgo-active="1"][data-virgo-welcome="1"] .virgo-welcome-search-bar[hidden] {
+  display: none !important;
+}
+
+html[data-virgo-active="1"][data-virgo-welcome="1"] .virgo-welcome-search-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 38px;
+  padding: 0 8px 0 13px;
+  border-radius: 12px;
+  background-color: var(--v-glass-bg);
+  background-image: var(--v-liquid-sheen);
+  backdrop-filter: blur(18px) saturate(145%);
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+  border: 1px solid var(--v-border);
+  box-shadow: var(--v-chip-shadow);
+  box-sizing: border-box;
+  transition: border-color 160ms ease, box-shadow 160ms ease !important;
+}
+
+html[data-virgo-active="1"][data-virgo-welcome="1"] .virgo-welcome-search-bar:focus-within {
+  border-color: color-mix(in srgb, var(--v-accent) 55%, transparent);
+  box-shadow: 0 0 0 2.5px var(--v-accent-soft);
+}
+
+html[data-virgo-active="1"][data-virgo-welcome="1"] .virgo-welcome-search-ico {
+  font-size: 13px;
+  color: var(--v-text-faint);
+  flex-shrink: 0;
+}
+
+html[data-virgo-active="1"][data-virgo-welcome="1"] .virgo-welcome-search-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: none !important;
+  outline: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--v-text-ui) !important;
+  font-family: inherit !important;
+  font-size: 13.5px !important;
+  line-height: 1.4 !important;
+}
+
+html[data-virgo-active="1"][data-virgo-welcome="1"] .virgo-welcome-search-input::placeholder {
+  color: var(--v-text-faint) !important;
+  opacity: 1 !important;
+}
+
+html[data-virgo-active="1"][data-virgo-welcome="1"] .virgo-welcome-search-input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+html[data-virgo-active="1"][data-virgo-welcome="1"] .virgo-welcome-search-count[hidden] {
+  display: none !important;
+}
+
+html[data-virgo-active="1"][data-virgo-welcome="1"] .virgo-welcome-search-count {
+  flex-shrink: 0;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--v-text-muted);
+  padding: 2px 7px;
+  border-radius: 999px;
+  background-color: var(--v-tint-control);
+}
+
+html[data-virgo-active="1"][data-virgo-welcome="1"] .virgo-welcome-search-clear {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--v-text-muted) !important;
+  font-size: 12px;
+  padding: 0 !important;
+  margin: 0 !important;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease !important;
+}
+
+@media (hover: hover) {
+  html[data-virgo-active="1"][data-virgo-welcome="1"] .virgo-welcome-search-clear:hover {
+    background-color: var(--v-tint-hover) !important;
+    color: var(--v-text-ui) !important;
+  }
 }
 
 /* 横向画廊容器（承载左右毛玻璃翻页箭头；兼容曾在原生主页点过“隐藏最近聊天”的 .recentHidden 状态，不改写用户偏好） */
@@ -7558,14 +7906,18 @@ html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomeRecent .recentChatLi
   transition: box-shadow 240ms ease !important;
 }
 
-html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomeRecent .recentChatList .recentChat:hover {
-  transform: translateY(-5px) !important;
-  background-color: var(--v-surface-2) !important;
-  box-shadow: var(--v-poster-hover-shadow) !important;
+@media (hover: hover) {
+  html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomeRecent .recentChatList .recentChat:hover {
+    transform: translateY(-5px) !important;
+    background-color: var(--v-surface-2) !important;
+    box-shadow: var(--v-poster-hover-shadow) !important;
+  }
 }
 
-html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomeRecent .recentChatList .recentChat:hover::after {
-  box-shadow: var(--v-poster-hover-rim);
+@media (hover: hover) {
+  html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomeRecent .recentChatList .recentChat:hover::after {
+    box-shadow: var(--v-poster-hover-rim);
+  }
 }
 
 /* 左右悬浮毛玻璃圆形翻页箭头（精准垂直居中于 2:3 海报卡中轴 · L1 轻液态玻璃光学点缀） */
@@ -7602,11 +7954,13 @@ html[data-virgo-active="1"][data-virgo-welcome="1"] .virgo-carousel-next {
   right: -58px;
 }
 
-html[data-virgo-active="1"][data-virgo-welcome="1"] .virgo-carousel-nav:hover {
-  opacity: 1;
-  color: var(--v-accent);
-  border-color: var(--v-accent-glow);
-  transform: translateY(-50%) scale(1.06);
+@media (hover: hover) {
+  html[data-virgo-active="1"][data-virgo-welcome="1"] .virgo-carousel-nav:hover {
+    opacity: 1;
+    color: var(--v-accent);
+    border-color: var(--v-accent-glow);
+    transform: translateY(-50%) scale(1.06);
+  }
 }
 
 html[data-virgo-active="1"][data-virgo-welcome="1"] .virgo-carousel-nav:active {
@@ -7642,13 +7996,32 @@ html[data-virgo-active="1"][data-virgo-welcome="1"] .virgo-carousel-dot {
   transition: width 240ms var(--v-spring), background-color 200ms ease, opacity 180ms ease !important;
 }
 
-html[data-virgo-active="1"][data-virgo-welcome="1"] .virgo-carousel-dot:hover {
-  background-color: var(--v-text-muted);
+@media (hover: hover) {
+  html[data-virgo-active="1"][data-virgo-welcome="1"] .virgo-carousel-dot:hover {
+    background-color: var(--v-text-muted);
+  }
 }
 
 html[data-virgo-active="1"][data-virgo-welcome="1"] .virgo-carousel-dot.is-active {
   width: 20px;
   background-color: var(--v-accent);
+}
+
+/* 超过 9 个停靠点时自动收束为极简「当前 / 总数」胶囊，杜绝微点成串溢出 */
+html[data-virgo-active="1"][data-virgo-welcome="1"] .virgo-carousel-counter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 11px;
+  border-radius: 999px;
+  background-color: var(--v-tint-control);
+  border: 1px solid var(--v-hairline);
+  color: var(--v-text-muted);
+  font-size: 11.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  line-height: 1.3;
 }
 
 /* 全幅铺满立绘层（正常文档流占满 Grid 1/1 格，无嵌套 overflow: hidden、无 backdrop-filter+mask-image，100% 免疫 WebView2 GPU 丢图） */
@@ -7716,8 +8089,10 @@ html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomeRecent .recentChatLi
   transition: transform 440ms var(--v-spring) !important;
 }
 
-html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomeRecent .recentChatList .recentChat:hover .avatar img {
-  transform: scale(1.038) !important;
+@media (hover: hover) {
+  html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomeRecent .recentChatList .recentChat:hover .avatar img {
+    transform: scale(1.038) !important;
+  }
 }
 
 /* 置顶角标（左上角毛玻璃小徽章，居于海报顶部） */
@@ -7738,6 +8113,53 @@ html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomeRecent .recentChatLi
   display: inline-flex;
   align-items: center;
   justify-content: center;
+}
+
+/* 左上角「N 档」毛玻璃角标：置顶卡通过 JS .virgo-card-pinned 自动向右避让并列，零 :has() */
+html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomeRecent .recentChatList .recentChat .virgo-archive-badge {
+  position: absolute !important;
+  top: 12px !important;
+  left: 12px !important;
+  z-index: 6;
+  height: 26px !important;
+  padding: 0 9px !important;
+  margin: 0 !important;
+  gap: 5px;
+  border-radius: 9px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background-color: rgba(18, 20, 26, 0.64) !important;
+  backdrop-filter: blur(12px) saturate(145%) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(145%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.20) !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18) !important;
+  color: rgba(255, 255, 255, 0.94) !important;
+  font-size: 11.5px !important;
+  font-weight: 550 !important;
+  font-variant-numeric: tabular-nums;
+  line-height: 1 !important;
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto !important;
+  transition: background-color 150ms ease, border-color 150ms ease, transform 160ms var(--v-spring) !important;
+}
+
+html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomeRecent .recentChatList .recentChat.virgo-card-pinned .virgo-archive-badge {
+  left: 44px !important;
+}
+
+html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomeRecent .recentChatList .recentChat .virgo-archive-badge i {
+  font-size: 10.5px;
+  color: var(--v-accent);
+}
+
+@media (hover: hover) {
+  html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomeRecent .recentChatList .recentChat .virgo-archive-badge:hover {
+    background-color: rgba(18, 20, 26, 0.82) !important;
+    border-color: var(--v-accent-glow) !important;
+    transform: translateY(-1px);
+  }
 }
 
 html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomeRecent .recentChatList .recentChat .virgo-card-more-btn {
@@ -7764,11 +8186,18 @@ html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomeRecent .recentChatLi
   transition: opacity 180ms ease, transform 200ms var(--v-spring) !important;
 }
 
-html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomeRecent .recentChatList .recentChat:hover .chatActions,
 html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomeRecent .recentChatList .recentChat:focus-within .chatActions {
   opacity: 1;
   transform: translateY(0);
   pointer-events: auto;
+}
+
+@media (hover: hover) {
+  html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomeRecent .recentChatList .recentChat:hover .chatActions {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+  }
 }
 
 html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomeRecent .recentChatList .recentChat .chatActions button {
@@ -7787,18 +8216,22 @@ html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomeRecent .recentChatLi
   justify-content: center !important;
 }
 
-html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomeRecent .recentChatList .recentChat .chatActions button:hover {
-  background-color: rgba(255, 255, 255, 0.16) !important;
-  color: #ffffff !important;
+@media (hover: hover) {
+  html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomeRecent .recentChatList .recentChat .chatActions button:hover {
+    background-color: rgba(255, 255, 255, 0.16) !important;
+    color: #ffffff !important;
+  }
 }
 
 html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomeRecent .recentChatList .recentChat .chatActions button.pinChat.active {
   color: var(--v-accent) !important;
 }
 
-html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomeRecent .recentChatList .recentChat .chatActions button.deleteChat:hover {
-  background-color: rgba(255, 105, 97, 0.24) !important;
-  color: #ff6961 !important;
+@media (hover: hover) {
+  html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomeRecent .recentChatList .recentChat .chatActions button.deleteChat:hover {
+    background-color: rgba(255, 105, 97, 0.24) !important;
+    color: #ff6961 !important;
+  }
 }
 
 /* 卡片底部沉浸信息区：同落 Grid 1/1 格底部，保持 position: static 确保内部 .chatActions 仍相对整卡右上角定位；仅留角色名 + 日期/消息数 */
@@ -7917,6 +8350,7 @@ html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomeRecent .recentChatLi
 
 html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomePanel .recentChatList .noRecentChat {
   flex: 1 1 100%;
+  grid-column: 1 / -1;
   padding: 56px 24px;
   border-radius: 18px;
   background-color: var(--v-surface);
@@ -7926,6 +8360,864 @@ html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomePanel .recentChatLis
   text-align: center;
 }
 
+/* 空搜索提示（仅筛选无结果时显现） */
+html[data-virgo-active="1"][data-virgo-welcome="1"] .virgo-welcome-empty-search[hidden] {
+  display: none !important;
+}
+
+html[data-virgo-active="1"][data-virgo-welcome="1"] .virgo-welcome-empty-search {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  margin-top: 12px;
+  padding: 44px 20px;
+  border-radius: 16px;
+  background-color: var(--v-surface);
+  border: 1px solid var(--v-border);
+  color: var(--v-text-muted);
+  font-size: 13.5px;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+html[data-virgo-active="1"][data-virgo-welcome="1"] .virgo-welcome-empty-reset {
+  padding: 6px 14px !important;
+  border-radius: 999px !important;
+  border: 1px solid var(--v-ctrl-border) !important;
+  background-color: var(--v-ctrl-bg) !important;
+  color: var(--v-accent) !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease !important;
+}
+
+@media (hover: hover) {
+  html[data-virgo-active="1"][data-virgo-welcome="1"] .virgo-welcome-empty-reset:hover {
+    background-color: var(--v-accent-soft) !important;
+    border-color: var(--v-accent-glow) !important;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   9.1 欢迎页网格（海报墙）与列表（紧凑档）排列模式（桌面 + 移动端均顶对齐防搜索跳动）
+   -------------------------------------------------------------------------- */
+
+html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="grid"] .welcomePanel,
+html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="grid"] body.bubblechat .welcomePanel {
+  --v-gallery-w: min(1060px, calc(100vw - 64px));
+  flex: 0 0 auto !important;
+  width: var(--v-gallery-w) !important;
+  max-width: var(--v-gallery-w) !important;
+  margin: 0 auto !important;
+  padding: 64px 0 64px 0 !important;
+  gap: 18px !important;
+  box-sizing: border-box !important;
+}
+
+html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="list"] .welcomePanel,
+html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="list"] body.bubblechat .welcomePanel {
+  --v-gallery-w: min(980px, calc(100vw - 64px));
+  flex: 0 0 auto !important;
+  width: var(--v-gallery-w) !important;
+  max-width: var(--v-gallery-w) !important;
+  margin: 0 auto !important;
+  padding: 64px 0 64px 0 !important;
+  gap: 16px !important;
+  box-sizing: border-box !important;
+}
+
+html[data-virgo-active="1"][data-virgo-welcome="1"]:is([data-virgo-welcome-layout="grid"], [data-virgo-welcome-layout="list"]) .virgo-carousel-nav,
+html[data-virgo-active="1"][data-virgo-welcome="1"]:is([data-virgo-welcome-layout="grid"], [data-virgo-welcome-layout="list"]) .virgo-carousel-dots {
+  display: none !important;
+}
+
+/* --- 网格模式（桌面自适应 4–5 列紧凑 2:3 海报墙） --- */
+html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="grid"] .welcomeRecent .recentChatList {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(172px, 1fr)) !important;
+  gap: 18px !important;
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 4px 0 12px 0 !important;
+  overflow: visible !important;
+  scroll-snap-type: none !important;
+}
+
+html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="grid"] .welcomeRecent .recentChatList .recentChat,
+html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="grid"] .welcomeRecent .recentChatList .recentChat.hidden {
+  flex: none !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  height: auto !important;
+  aspect-ratio: 2 / 3 !important;
+  border-radius: 16px !important;
+  scroll-snap-align: none !important;
+}
+
+html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="grid"] .welcomeRecent .recentChatList .recentChat .recentChatPinned {
+  top: 8px !important;
+  left: 8px !important;
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+}
+
+html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="grid"] .welcomeRecent .recentChatList .recentChat .virgo-archive-badge {
+  top: 8px !important;
+  left: 8px !important;
+  height: 24px !important;
+  padding: 0 7px !important;
+  border-radius: 8px !important;
+  font-size: 11px !important;
+}
+
+html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="grid"] .welcomeRecent .recentChatList .recentChat.virgo-card-pinned .virgo-archive-badge {
+  left: 36px !important;
+}
+
+html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="grid"] .welcomeRecent .recentChatList .recentChat .chatActions {
+  top: 8px !important;
+  right: 8px !important;
+  padding: 3px !important;
+}
+
+html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="grid"] .welcomeRecent .recentChatList .recentChat .chatActions button {
+  width: 24px !important;
+  height: 24px !important;
+  min-width: 24px !important;
+  font-size: 11.5px !important;
+}
+
+html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="grid"] .welcomeRecent .recentChatList .recentChat .recentChatInfo {
+  padding: 12px 12px 11px 12px !important;
+  row-gap: 3px !important;
+  column-gap: 6px !important;
+}
+
+html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="grid"] .welcomeRecent .recentChatList .recentChat .chatName .characterName {
+  font-size: 14px;
+}
+
+html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="grid"] .welcomeRecent .recentChatList .recentChat .chatDate,
+html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="grid"] .welcomeRecent .recentChatList .recentChat .chatStats {
+  font-size: 11.5px;
+}
+
+/* --- 列表模式（桌面 1–2 列横向轻卡片：左侧圆角小图 + 角色名/自定义副标 + 末句摘要 + 右下日期/消息数） --- */
+html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="list"] .welcomeRecent .recentChatList {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(390px, 1fr)) !important;
+  gap: 10px !important;
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 2px 0 12px 0 !important;
+  overflow: visible !important;
+  scroll-snap-type: none !important;
+}
+
+html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="list"] .welcomeRecent .recentChatList .recentChat,
+html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="list"] .welcomeRecent .recentChatList .recentChat.hidden {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 12px !important;
+  flex: none !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  height: auto !important;
+  aspect-ratio: auto !important;
+  padding: 10px 12px !important;
+  border-radius: 14px !important;
+  background-color: var(--v-surface) !important;
+  border: 1px solid var(--v-border) !important;
+  box-shadow: var(--v-chip-shadow) !important;
+  scroll-snap-align: none !important;
+  overflow: hidden !important;
+}
+
+@media (hover: hover) {
+  html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="list"] .welcomeRecent .recentChatList .recentChat:hover {
+    transform: translateY(-1px) !important;
+    background-color: var(--v-surface-hover) !important;
+    border-color: var(--v-edge-subtle) !important;
+    box-shadow: var(--v-ctrl-hover-shadow) !important;
+  }
+}
+
+html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="list"] .welcomeRecent .recentChatList .recentChat::before,
+html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="list"] .welcomeRecent .recentChatList .recentChat::after {
+  display: none !important;
+}
+
+html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="list"] .welcomeRecent .recentChatList .recentChat .avatar {
+  grid-area: auto !important;
+  flex: 0 0 56px !important;
+  width: 56px !important;
+  height: 74px !important;
+  border-radius: 10px !important;
+  overflow: hidden !important;
+  box-shadow: var(--v-avatar-ring) !important;
+}
+
+html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="list"] .welcomeRecent .recentChatList .recentChat .recentChatPinned {
+  top: 14px !important;
+  left: 16px !important;
+  width: 19px;
+  height: 19px;
+  border-radius: 6px;
+  font-size: 9.5px;
+}
+
+/* 列表模式「N 档」胶囊落位于卡片右下角文档流（彻底避免遮挡小头像人脸或与右上 ⋯/操作胶囊碰撞） */
+html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="list"] .welcomeRecent .recentChatList .recentChat .virgo-archive-badge,
+html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="list"] .welcomeRecent .recentChatList .recentChat.virgo-card-pinned .virgo-archive-badge {
+  position: static !important;
+  top: auto !important;
+  left: auto !important;
+  flex: 0 0 auto !important;
+  align-self: flex-end !important;
+  height: 24px !important;
+  padding: 0 9px !important;
+  margin-bottom: 1px !important;
+  gap: 4px;
+  border-radius: 999px !important;
+  background-color: var(--v-accent-soft) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 1px solid color-mix(in srgb, var(--v-accent) 26%, transparent) !important;
+  box-shadow: none !important;
+  color: var(--v-accent) !important;
+  font-size: 11px !important;
+}
+
+@media (hover: hover) {
+  html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="list"] .welcomeRecent .recentChatList .recentChat .virgo-archive-badge:hover {
+    background-color: color-mix(in srgb, var(--v-accent) 18%, transparent) !important;
+    border-color: color-mix(in srgb, var(--v-accent) 42%, transparent) !important;
+    transform: none;
+  }
+}
+
+html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="list"] .welcomeRecent .recentChatList .recentChat .recentChatInfo {
+  grid-area: auto !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  width: auto !important;
+  padding: 0 !important;
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto !important;
+  grid-template-rows: auto auto auto !important;
+  align-content: center !important;
+  align-self: stretch !important;
+  row-gap: 4px !important;
+  column-gap: 10px !important;
+}
+
+html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="list"] .welcomeRecent .recentChatList .recentChat .chatName {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding-right: 4px;
+  color: var(--v-text-ui) !important;
+}
+
+html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="list"] .welcomeRecent .recentChatList .recentChat .chatName .characterName {
+  flex: 0 1 auto;
+  min-width: 0;
+  font-size: 14.5px;
+  color: var(--v-text-ui) !important;
+  text-shadow: none !important;
+}
+
+html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="list"] .welcomeRecent .recentChatList .recentChat .chatName > span.virgo-list-chat-subtitle {
+  display: inline-block !important;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 48%;
+  padding: 1px 7px;
+  border-radius: 6px;
+  background-color: var(--v-tint-control);
+  color: var(--v-text-muted) !important;
+  font-size: 11.5px;
+  font-weight: 450;
+  line-height: 1.45;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="list"] .welcomeRecent .recentChatList .recentChat .chatMessage {
+  display: -webkit-box !important;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  grid-column: 1 / -1;
+  grid-row: 2;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--v-text-muted) !important;
+  text-shadow: none !important;
+  opacity: 0.92;
+}
+
+html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="list"] .welcomeRecent .recentChatList .recentChat .chatDate {
+  grid-column: 1;
+  grid-row: 3;
+  font-size: 11.5px;
+  color: var(--v-text-faint) !important;
+  text-shadow: none !important;
+}
+
+html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="list"] .welcomeRecent .recentChatList .recentChat .chatStats,
+html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="list"] .welcomeRecent .recentChatList .recentChat .chatStats :is(small, span, .counterBlock) {
+  grid-column: 2;
+  grid-row: 3;
+  font-size: 11.5px;
+  color: var(--v-text-faint) !important;
+  text-shadow: none !important;
+}
+
+html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="list"] .welcomeRecent .recentChatList .recentChat .chatActions {
+  top: 8px !important;
+  right: 8px !important;
+  padding: 3px !important;
+  border-radius: 10px !important;
+  background-color: var(--v-glass-bg-panel) !important;
+  border: 1px solid var(--v-panel-border) !important;
+  box-shadow: var(--v-ctrl-hover-shadow) !important;
+}
+
+html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="list"] .welcomeRecent .recentChatList .recentChat .chatActions button {
+  width: 24px !important;
+  height: 24px !important;
+  min-width: 24px !important;
+  color: var(--v-text-muted) !important;
+}
+
+@media (hover: hover) {
+  html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="list"] .welcomeRecent .recentChatList .recentChat .chatActions button:hover {
+    background-color: var(--v-tint-hover) !important;
+    color: var(--v-text-ui) !important;
+  }
+}
+
+@media (hover: hover) {
+  html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="list"] .welcomeRecent .recentChatList .recentChat .chatActions button.deleteChat:hover {
+    background-color: rgba(255, 105, 97, 0.16) !important;
+    color: #ff6961 !important;
+  }
+}
+
+/* 高权重隐藏被合并折叠的子存档与搜索未命中项（严格压过 .recentChat.hidden !important 且保留原生节点不丢事件） */
+html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomeRecent .recentChatList .recentChat.virgo-card-collapsed,
+html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomeRecent .recentChatList .recentChat.hidden.virgo-card-collapsed,
+html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomeRecent .recentChatList .recentChat.virgo-card-filtered,
+html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomeRecent .recentChatList .recentChat.hidden.virgo-card-filtered,
+html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="grid"] .welcomeRecent .recentChatList .recentChat.virgo-card-collapsed,
+html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="grid"] .welcomeRecent .recentChatList .recentChat.hidden.virgo-card-collapsed,
+html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="grid"] .welcomeRecent .recentChatList .recentChat.virgo-card-filtered,
+html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="grid"] .welcomeRecent .recentChatList .recentChat.hidden.virgo-card-filtered,
+html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="list"] .welcomeRecent .recentChatList .recentChat.virgo-card-collapsed,
+html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="list"] .welcomeRecent .recentChatList .recentChat.hidden.virgo-card-collapsed,
+html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="list"] .welcomeRecent .recentChatList .recentChat.virgo-card-filtered,
+html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="list"] .welcomeRecent .recentChatList .recentChat.hidden.virgo-card-filtered {
+  display: none !important;
+}
+
+/* --------------------------------------------------------------------------
+   9.2 挂载于 body 的「视图」毛玻璃浮泡 & 「角色存档清单」浮层（z-index 严格低于原生 .popup / dialog）
+   -------------------------------------------------------------------------- */
+
+html[data-virgo-active="1"] #virgo-welcome-view-popover[hidden] {
+  display: none !important;
+}
+
+html[data-virgo-active="1"] #virgo-welcome-view-popover:not([hidden]) {
+  position: fixed !important;
+  z-index: 2900 !important;
+  width: 264px !important;
+  max-width: calc(100vw - 20px) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+  padding: 11px !important;
+  border-radius: 15px !important;
+  background-color: var(--v-glass-bg-panel) !important;
+  background-image: var(--v-panel-sheen) !important;
+  backdrop-filter: blur(22px) saturate(150%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(150%) !important;
+  border: 1px solid var(--v-panel-border) !important;
+  box-shadow: var(--v-panel-shadow), var(--v-panel-highlight) !important;
+  color: var(--v-text-ui) !important;
+  box-sizing: border-box !important;
+  animation: virgo-drawer-enter 160ms var(--v-spring);
+}
+
+html[data-virgo-active="1"] #virgo-welcome-view-popover .virgo-wv-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+html[data-virgo-active="1"] #virgo-welcome-view-popover .virgo-wv-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--v-text-muted);
+  padding: 0 2px;
+}
+
+html[data-virgo-active="1"] #virgo-welcome-view-popover .virgo-wv-segmented {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 3px;
+  padding: 3px;
+  border-radius: 10px;
+  background-color: var(--v-tint-subtle);
+  border: 1px solid var(--v-hairline);
+}
+
+html[data-virgo-active="1"] #virgo-welcome-view-popover .virgo-wv-seg-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px;
+  height: 30px !important;
+  margin: 0 !important;
+  padding: 0 6px !important;
+  border: 1px solid transparent !important;
+  border-radius: 8px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--v-text-muted) !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease, box-shadow 140ms ease !important;
+}
+
+@media (hover: hover) {
+  html[data-virgo-active="1"] #virgo-welcome-view-popover .virgo-wv-seg-btn:hover:not(.is-active) {
+    color: var(--v-text-ui) !important;
+    background-color: var(--v-tint-control) !important;
+  }
+}
+
+html[data-virgo-active="1"] #virgo-welcome-view-popover .virgo-wv-seg-btn.is-active {
+  background-color: var(--v-chip-bg) !important;
+  border-color: var(--v-chip-border) !important;
+  box-shadow: var(--v-chip-shadow) !important;
+  color: var(--v-accent) !important;
+  font-weight: 600 !important;
+}
+
+html[data-virgo-active="1"] #virgo-welcome-view-popover .virgo-wv-toggle-row {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px;
+  width: 100%;
+  margin: 0 !important;
+  padding: 7px 6px !important;
+  border: none !important;
+  border-radius: 10px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--v-text-ui) !important;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 140ms ease !important;
+}
+
+@media (hover: hover) {
+  html[data-virgo-active="1"] #virgo-welcome-view-popover .virgo-wv-toggle-row:hover {
+    background-color: var(--v-tint-control) !important;
+  }
+}
+
+html[data-virgo-active="1"] #virgo-welcome-view-popover .virgo-wv-toggle-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+html[data-virgo-active="1"] #virgo-welcome-view-popover .virgo-wv-toggle-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--v-text-ui);
+  line-height: 1.3;
+}
+
+html[data-virgo-active="1"] #virgo-welcome-view-popover .virgo-wv-toggle-desc {
+  font-size: 11px;
+  color: var(--v-text-faint);
+  line-height: 1.3;
+}
+
+html[data-virgo-active="1"] #virgo-welcome-view-popover .virgo-wv-switch {
+  position: relative;
+  flex: 0 0 34px;
+  width: 34px;
+  height: 20px;
+  border-radius: 999px;
+  background-color: var(--v-border-strong);
+  transition: background-color 180ms ease !important;
+}
+
+html[data-virgo-active="1"] #virgo-welcome-view-popover .virgo-wv-switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background-color: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.24);
+  transition: transform 200ms var(--v-spring) !important;
+}
+
+html[data-virgo-active="1"] #virgo-welcome-view-popover .virgo-wv-toggle-row.is-on .virgo-wv-switch {
+  background-color: var(--v-accent);
+}
+
+html[data-virgo-active="1"] #virgo-welcome-view-popover .virgo-wv-toggle-row.is-on .virgo-wv-switch::after {
+  transform: translateX(14px);
+}
+
+html[data-virgo-active="1"] #virgo-welcome-view-popover .virgo-wv-limit-hint[hidden],
+html[data-virgo-active="1"] #virgo-welcome-view-popover .virgo-wv-divider[hidden],
+html[data-virgo-active="1"] #virgo-welcome-view-popover .virgo-wv-action-row[hidden] {
+  display: none !important;
+}
+
+html[data-virgo-active="1"] #virgo-welcome-view-popover .virgo-wv-limit-hint {
+  padding: 0 6px 2px 6px;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--v-text-faint);
+}
+
+html[data-virgo-active="1"] #virgo-welcome-view-popover .virgo-wv-divider {
+  height: 1px;
+  background-color: var(--v-hairline);
+  margin: 0 2px;
+}
+
+html[data-virgo-active="1"] #virgo-welcome-view-popover .virgo-wv-action-row {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px;
+  width: 100%;
+  min-height: 34px;
+  margin: 0 !important;
+  padding: 0 8px !important;
+  border: none !important;
+  border-radius: 9px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--v-text-muted) !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease !important;
+}
+
+@media (hover: hover) {
+  html[data-virgo-active="1"] #virgo-welcome-view-popover .virgo-wv-action-row:hover {
+    background-color: var(--v-tint-hover) !important;
+    color: var(--v-text-ui) !important;
+  }
+}
+
+html[data-virgo-active="1"] #virgo-welcome-view-popover .virgo-wv-action-label {
+  flex: 1 1 auto;
+  text-align: left;
+}
+
+html[data-virgo-active="1"] #virgo-welcome-view-popover .virgo-wv-action-arrow {
+  font-size: 10.5px;
+  opacity: 0.6;
+}
+
+/* 角色存档清单浮层（全视图统一毛玻璃面板，z-index: 2950 严格低于原生 .popup / dialog） */
+html[data-virgo-active="1"] #virgo-welcome-archive-modal[hidden] {
+  display: none !important;
+}
+
+html[data-virgo-active="1"] #virgo-welcome-archive-modal:not([hidden]) {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 2950 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 16px !important;
+  background-color: rgba(10, 12, 18, 0.42) !important;
+  box-sizing: border-box !important;
+}
+
+html[data-virgo-active="1"][data-virgo-scheme="light"] #virgo-welcome-archive-modal:not([hidden]) {
+  background-color: rgba(24, 34, 52, 0.24) !important;
+}
+
+@media (prefers-color-scheme: light) {
+  html[data-virgo-active="1"][data-virgo-scheme="system"] #virgo-welcome-archive-modal:not([hidden]) {
+    background-color: rgba(24, 34, 52, 0.24) !important;
+  }
+}
+
+html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-sheet {
+  width: min(460px, calc(100vw - 24px));
+  max-height: min(76dvh, 580px);
+  display: flex;
+  flex-direction: column;
+  border-radius: 18px;
+  background-color: var(--v-glass-bg-panel);
+  background-image: var(--v-panel-sheen);
+  backdrop-filter: blur(26px) saturate(155%);
+  -webkit-backdrop-filter: blur(26px) saturate(155%);
+  border: 1px solid var(--v-panel-border);
+  box-shadow: var(--v-panel-shadow), var(--v-panel-highlight);
+  color: var(--v-text-ui);
+  overflow: hidden;
+  animation: virgo-drawer-enter 180ms var(--v-spring);
+}
+
+html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px 12px 16px;
+  border-bottom: 1px solid var(--v-hairline);
+  flex-shrink: 0;
+}
+
+html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-avatar[hidden] {
+  display: none !important;
+}
+
+html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-avatar {
+  flex: 0 0 38px;
+  width: 38px;
+  height: 48px;
+  border-radius: 9px;
+  overflow: hidden;
+  box-shadow: var(--v-avatar-ring);
+  background-color: var(--v-surface-2);
+}
+
+html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 16%;
+  display: block;
+}
+
+html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-heading {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--v-text-ui);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-count {
+  font-size: 12px;
+  color: var(--v-text-muted);
+}
+
+html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-close {
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none !important;
+  border-radius: 9px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--v-text-muted) !important;
+  font-size: 14px;
+  padding: 0 !important;
+  margin: 0 !important;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease !important;
+}
+
+@media (hover: hover) {
+  html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-close:hover {
+    background-color: var(--v-tint-hover) !important;
+    color: var(--v-text-ui) !important;
+  }
+}
+
+html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 10px 12px 14px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--v-scrollbar) transparent;
+}
+
+html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background-color: var(--v-chip-bg);
+  border: 1px solid var(--v-chip-border);
+  box-shadow: var(--v-chip-shadow);
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease !important;
+}
+
+@media (hover: hover) {
+  html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-item:hover {
+    background-color: var(--v-chip-hover-bg);
+    border-color: var(--v-edge-subtle);
+  }
+}
+
+html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-item-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-item-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-item-pin {
+  font-size: 11px;
+  color: var(--v-accent);
+  flex-shrink: 0;
+}
+
+html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-item-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  font-size: 13.5px;
+  font-weight: 550;
+  color: var(--v-text-ui);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-item-latest {
+  flex-shrink: 0;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background-color: var(--v-accent-soft);
+  color: var(--v-accent);
+  font-size: 10.5px;
+  font-weight: 550;
+  line-height: 1.4;
+}
+
+html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-item-msg {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--v-text-muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-word;
+}
+
+html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-item-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11.5px;
+  color: var(--v-text-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-item-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-item-actions {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-act-btn {
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none !important;
+  border-radius: 8px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--v-text-muted) !important;
+  font-size: 12px;
+  padding: 0 !important;
+  margin: 0 !important;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease !important;
+}
+
+@media (hover: hover) {
+  html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-act-btn:hover {
+    background-color: var(--v-tint-hover) !important;
+    color: var(--v-text-ui) !important;
+  }
+}
+
+html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-act-btn.is-active {
+  color: var(--v-accent) !important;
+}
+
+@media (hover: hover) {
+  html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-act-btn.is-danger:hover {
+    background-color: rgba(255, 105, 97, 0.16) !important;
+    color: #ff6961 !important;
+  }
+}
+
 /* ==========================================================================
    10. 移动端自适应（严格隔离在 @media (max-width: 768px) 与 @media (hover: none) and (pointer: coarse)）
        保证桌面端像素级零回归，零 :has()，不给 #top-settings-holder 加 transform/backdrop-filter
@@ -7933,6 +9225,32 @@ html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomePanel .recentChatLis
 
 /* 10.1 纯触屏交互增强（不误伤触屏 Windows 笔记本：要求 hover: none 且 pointer: coarse） */
 @media (hover: none) and (pointer: coarse) {
+  /* 消除触屏浏览器自带点击灰框 + 屏蔽宿主残余粘滞 :hover（如 .right_menu_button 增亮 / .select_chat_block 浮白），改用松手即退的瞬态 :active 反馈 */
+  html[data-virgo-active="1"] :is(button, [role="button"], .interactable, .menu_button, .drawer-icon, .right_menu_button) {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html[data-virgo-active="1"] .right_menu_button:hover {
+    filter: none !important;
+  }
+
+  html[data-virgo-active="1"] :is(.select_chat_block, .swipe_picker_block):hover {
+    background-color: transparent;
+  }
+
+  html[data-virgo-active="1"][data-virgo-welcome="1"] :is(.virgo-welcome-search-btn, .virgo-welcome-view-btn, .virgo-welcome-ext-btn):active,
+  html[data-virgo-active="1"] #top-settings-holder .drawer-icon:active,
+  html[data-virgo-active="1"] .virgo-dock-btn:active,
+  html[data-virgo-active="1"] #virgo-welcome-view-popover :is(.virgo-wv-toggle-row, .virgo-wv-action-row):active,
+  html[data-virgo-active="1"] #virgo-welcome-archive-modal :is(.virgo-archive-close, .virgo-archive-act-btn):active {
+    background-color: var(--v-tint-active) !important;
+    transform: scale(0.94);
+  }
+
+  html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-item:active {
+    background-color: var(--v-chip-hover-bg);
+  }
+
   /* 顶部微光把手：加粗加长并加高隐形触控热区至 30px 方便手指轻点唤出 */
   html[data-virgo-active="1"] #virgo-top-sensor {
     height: 30px !important;
@@ -7995,6 +9313,29 @@ html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomePanel .recentChatLis
     opacity: 1 !important;
     transform: translateX(0) scale(1) !important;
     pointer-events: auto !important;
+  }
+
+  /* 触屏列表与网格模式下的 ⋯ 按钮精修 */
+  html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="list"] .welcomeRecent .recentChatList .recentChat:not(.virgo-has-archives) .chatName {
+    padding-right: 30px;
+  }
+
+  html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="list"] .welcomeRecent .recentChatList .recentChat .virgo-card-more-btn {
+    top: 8px !important;
+    right: 8px !important;
+    width: 26px !important;
+    height: 26px !important;
+    background-color: var(--v-tint-control) !important;
+    border-color: var(--v-hairline) !important;
+    box-shadow: none !important;
+    color: var(--v-text-muted) !important;
+  }
+
+  html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="grid"] .welcomeRecent .recentChatList .recentChat .virgo-card-more-btn {
+    top: 8px !important;
+    right: 8px !important;
+    width: 26px !important;
+    height: 26px !important;
   }
 
   /* 对话楼层操作钮与翻页指示：触屏克制常显、柔暗不抢戏，点击/聚焦/展开时提亮 */
@@ -8268,10 +9609,20 @@ html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomePanel .recentChatLis
 
   html[data-virgo-active="1"][data-virgo-welcome="1"] .virgo-welcome-hero {
     padding: 0 18px !important;
+    gap: 8px !important;
+    align-items: center !important;
+  }
+
+  html[data-virgo-active="1"][data-virgo-welcome="1"] .virgo-welcome-heading {
+    gap: 8px !important;
   }
 
   html[data-virgo-active="1"][data-virgo-welcome="1"] .virgo-welcome-greeting {
-    font-size: 25px;
+    font-size: 23px;
+  }
+
+  html[data-virgo-active="1"][data-virgo-welcome="1"] .virgo-welcome-sub {
+    font-size: 12.5px;
   }
 
   html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomeRecent .recentChatList {
@@ -8295,6 +9646,136 @@ html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomePanel .recentChatLis
 
   html[data-virgo-active="1"][data-virgo-welcome="1"] .virgo-carousel-dots {
     margin-top: 18px !important;
+  }
+
+  /* 手机端按需搜索条（16px 防 iOS 自动缩放） */
+  html[data-virgo-active="1"][data-virgo-welcome="1"] .virgo-welcome-search-bar {
+    width: calc(100% - 28px) !important;
+    margin: 0 auto !important;
+    height: 40px !important;
+  }
+
+  html[data-virgo-active="1"][data-virgo-welcome="1"] .virgo-welcome-search-input {
+    font-size: 16px !important;
+  }
+
+  /* 手机端网格（2 列紧凑 2:3 海报墙）与列表（单列横向轻卡片），顶对齐防筛选跳动 */
+  html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="grid"] .welcomePanel,
+  html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="grid"] body.bubblechat .welcomePanel,
+  html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="list"] .welcomePanel,
+  html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="list"] body.bubblechat .welcomePanel {
+    margin: 0 auto !important;
+    padding: max(28px, calc(env(safe-area-inset-top, 0px) + 22px)) 14px calc(104px + env(safe-area-inset-bottom, 0px)) 14px !important;
+    gap: 14px !important;
+    box-sizing: border-box !important;
+  }
+
+  html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-pinned="1"]:is([data-virgo-welcome-layout="grid"], [data-virgo-welcome-layout="list"]) .welcomePanel,
+  html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-pinned="1"]:is([data-virgo-welcome-layout="grid"], [data-virgo-welcome-layout="list"]) body.bubblechat .welcomePanel {
+    padding-top: calc(var(--v-dock-top) + var(--virgo-mob-dock-h, var(--v-dock-height)) + 16px) !important;
+  }
+
+  html[data-virgo-active="1"][data-virgo-welcome="1"]:is([data-virgo-welcome-layout="grid"], [data-virgo-welcome-layout="list"]) .virgo-welcome-hero {
+    padding: 0 2px !important;
+  }
+
+  html[data-virgo-active="1"][data-virgo-welcome="1"]:is([data-virgo-welcome-layout="grid"], [data-virgo-welcome-layout="list"]) .virgo-welcome-search-bar {
+    width: 100% !important;
+  }
+
+  html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="grid"] .welcomeRecent .recentChatList {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 12px !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 2px 0 12px 0 !important;
+    scroll-snap-type: none !important;
+  }
+
+  html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="grid"] .welcomeRecent .recentChatList .recentChat,
+  html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="grid"] .welcomeRecent .recentChatList .recentChat.hidden {
+    border-radius: 14px !important;
+    scroll-snap-align: none !important;
+  }
+
+  html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="grid"] .welcomeRecent .recentChatList .recentChat .recentChatPinned {
+    width: 22px;
+    height: 22px;
+    border-radius: 7px;
+  }
+
+  html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="grid"] .welcomeRecent .recentChatList .recentChat .virgo-archive-badge {
+    height: 22px !important;
+    padding: 0 6px !important;
+    font-size: 10.5px !important;
+    border-radius: 7px !important;
+  }
+
+  html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="grid"] .welcomeRecent .recentChatList .recentChat.virgo-card-pinned .virgo-archive-badge {
+    left: 34px !important;
+  }
+
+  html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="grid"] .welcomeRecent .recentChatList .recentChat .chatName .characterName {
+    font-size: 13.5px;
+  }
+
+  html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="list"] .welcomeRecent .recentChatList {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 8px !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 2px 0 12px 0 !important;
+    scroll-snap-type: none !important;
+  }
+
+  html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="list"] .welcomeRecent .recentChatList .recentChat,
+  html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="list"] .welcomeRecent .recentChatList .recentChat.hidden {
+    padding: 9px 10px !important;
+    gap: 11px !important;
+    border-radius: 13px !important;
+    scroll-snap-align: none !important;
+  }
+
+  html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="list"] .welcomeRecent .recentChatList .recentChat .avatar {
+    flex: 0 0 52px !important;
+    width: 52px !important;
+    height: 68px !important;
+    border-radius: 9px !important;
+  }
+
+  html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="list"] .welcomeRecent .recentChatList .recentChat .recentChatPinned {
+    top: 13px !important;
+    left: 14px !important;
+    width: 18px;
+    height: 18px;
+    font-size: 9px;
+  }
+
+  html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="list"] .welcomeRecent .recentChatList .recentChat .virgo-archive-badge,
+  html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="list"] .welcomeRecent .recentChatList .recentChat.virgo-card-pinned .virgo-archive-badge {
+    height: 22px !important;
+    padding: 0 7px !important;
+    font-size: 10.5px !important;
+  }
+
+  html[data-virgo-active="1"][data-virgo-welcome="1"] .virgo-welcome-empty-search {
+    width: calc(100% - 28px);
+    margin-inline: auto;
+  }
+
+  html[data-virgo-active="1"][data-virgo-welcome="1"]:is([data-virgo-welcome-layout="grid"], [data-virgo-welcome-layout="list"]) .virgo-welcome-empty-search {
+    width: 100%;
+  }
+
+  html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-sheet {
+    max-height: 78dvh;
+    border-radius: 16px;
+  }
+
+  html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-act-btn {
+    width: 32px;
+    height: 32px;
+    font-size: 13px;
   }
 
   /* --- 3) 手机端对话区阅读：左右 1:1 绝对对称全宽正文 + 顶置小头像抬头（禁用 10px 桌面滚动条占位） --- */
@@ -9578,6 +11059,9 @@ html[data-virgo-active="1"] body.no-blur :is(
   #options,
   #extensionsMenu,
   #virgo-bar-popover,
+  #virgo-welcome-view-popover,
+  #virgo-welcome-archive-modal .virgo-archive-sheet,
+  .virgo-welcome-search-bar,
   .autoComplete,
   .autoComplete-details,
   .select2-dropdown,
@@ -9590,11 +11074,12 @@ html[data-virgo-active="1"] body.no-blur :is(
   #Backgrounds .bg_folder_tile .bg_folder_tile_menu,
   .extensions_info > .extensions_toolbar,
   .welcomeRecent .recentChat .recentChatPinned,
+  .welcomeRecent .recentChat .virgo-archive-badge,
   .welcomeRecent .recentChat .chatActions
 ),
 html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-dock="open"] body.no-blur #nonQRFormItems,
 html[data-virgo-active="1"][data-virgo-bg-translucent="1"]:not([data-virgo-welcome="1"]) body.no-blur #chat .mes[is_user="true"]:not(.smallSysMes, [ch_name="SillyTavern System"]),
-html[data-virgo-active="1"][data-virgo-welcome="1"] body.no-blur .welcomeRecent .recentChatList .recentChat :is(.recentChatPinned, .chatActions, .virgo-card-more-btn),
+html[data-virgo-active="1"][data-virgo-welcome="1"] body.no-blur .welcomeRecent .recentChatList .recentChat :is(.recentChatPinned, .virgo-archive-badge, .chatActions, .virgo-card-more-btn),
 html[data-virgo-active="1"]:is([data-virgo-ext-dock="open"], [data-virgo-welcome-dock="open"]) body.no-blur :is(
   #qr--bar :is(.qr--button, button, .menu_button, [role="button"], a.interactable, div.interactable):not(#qr--popoutTrigger):not(.displayNone):not([hidden]):not(.hidden):not(.qrq-hidden-by-plugin):not(.qrm-hidden):not(.qrm-collapsed):not(.qrm-chip):not(.qrm-toggle),
   #qr--bar > #qr--popoutTrigger:not(.displayNone):not([hidden]):not(.hidden):not(.qrq-hidden-by-plugin),
@@ -9618,6 +11103,8 @@ html[data-virgo-active="1"] body.no-blur :is(
   #options,
   #extensionsMenu,
   #virgo-bar-popover,
+  #virgo-welcome-view-popover,
+  #virgo-welcome-archive-modal .virgo-archive-sheet,
   .autoComplete,
   .autoComplete-details,
   .select2-dropdown,
@@ -9636,6 +11123,7 @@ html[data-virgo-active="1"] body.no-blur :is(
   #send_form.virgo-input-focused #nonQRFormItems,
   #send_form > #file_form,
   .virgo-carousel-nav,
+  .virgo-welcome-search-bar,
   #Backgrounds #bg-scroll-top
 ),
 html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-dock="open"] body.no-blur #nonQRFormItems,
