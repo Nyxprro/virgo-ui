@@ -1627,9 +1627,7 @@ html[data-virgo-active="1"] #chat .mes.virgo-mes-actions-open :is(.swipe_left, .
   html[data-virgo-active="1"] #chat .mes:hover :is(.swipe_left, .swipe_right) {
     opacity: 0.72;
   }
-}
 
-@media (hover: hover) {
   html[data-virgo-active="1"] #chat .mes :is(.swipe_left, .swipe_right):hover {
     opacity: 1;
     color: var(--v-accent);
@@ -2273,15 +2271,11 @@ html[data-virgo-active="1"] :is(
     opacity: 1 !important;
     background-color: var(--v-tint-hover) !important;
   }
-}
 
-@media (hover: hover) {
   html[data-virgo-active="1"] :is(#options .options-content a, #extensionsMenu > .extension_container > div, #extensionsMenu > div:not(.extension_container)):hover > :is(i, svg, .extensionsMenuExtensionButton) {
     opacity: 1;
   }
-}
 
-@media (hover: hover) {
   html[data-virgo-active="1"] #options .options-content a#option_delete_mes:hover {
     background-color: var(--v-danger-bg) !important;
     color: var(--v-danger) !important;
@@ -6724,9 +6718,7 @@ html[data-virgo-active="1"] .extensions_info .extension_actions .menu_button.btn
     background-color: color-mix(in srgb, var(--v-success) 24%, transparent) !important;
     color: var(--v-success) !important;
   }
-}
 
-@media (hover: hover) {
   html[data-virgo-active="1"] .extensions_info .extension_actions .menu_button.btn_delete:not(.displayNone):not([hidden]):hover {
     background-color: var(--v-danger-bg) !important;
     color: var(--v-danger) !important;
@@ -8250,9 +8242,7 @@ html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomeRecent .recentChatLi
     background-color: var(--v-surface-2) !important;
     box-shadow: var(--v-poster-hover-shadow) !important;
   }
-}
 
-@media (hover: hover) {
   html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomeRecent .recentChatList .recentChat:hover::after {
     box-shadow: var(--v-poster-hover-rim);
   }
@@ -9049,9 +9039,7 @@ html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="l
     background-color: var(--v-tint-hover) !important;
     color: var(--v-text-ui) !important;
   }
-}
 
-@media (hover: hover) {
   html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="list"] .welcomeRecent .recentChatList .recentChat .chatActions button.deleteChat:hover {
     background-color: rgba(255, 105, 97, 0.16) !important;
     color: #ff6961 !important;
