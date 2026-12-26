@@ -10,8 +10,9 @@ import { createVirgoRuntime } from './core/topbar.js';
 import { createWelcomeManager } from './core/welcome.js';
 import { createComposerManager } from './core/composer.js';
 import { createFontManager, FONT_PRESETS, normalizeFontPreset, normalizeFontScope, purgeLocalFontDatabase } from './core/fonts.js';
+import { createEdgeRailManager } from './core/storage-box.js';
 
-const VERSION = '1.0.81';
+const VERSION = '1.1.0';
 const REPO_SLUG = 'Nyxprro/virgo-ui';
 const SETTINGS_KEY = 'virgoUI';
 const ENABLED_STORAGE_KEY = 'virgo-ui-enabled';
@@ -20,6 +21,7 @@ const BG_TRANSPARENCY_STORAGE_KEY = 'virgo-bg-transparency';
 const FONT_PRESET_STORAGE_KEY = 'virgo-font-preset';
 const FONT_SCOPE_STORAGE_KEY = 'virgo-font-scope';
 const FONT_CUSTOM_INPUT_STORAGE_KEY = 'virgo-font-custom-input';
+const EDGE_RAIL_ENABLED_STORAGE_KEY = 'virgo-edge-rail-enabled';
 const ALL_STORAGE_KEYS = [
     ENABLED_STORAGE_KEY,
     BG_TRANSLUCENT_STORAGE_KEY,
@@ -27,6 +29,9 @@ const ALL_STORAGE_KEYS = [
     FONT_PRESET_STORAGE_KEY,
     FONT_SCOPE_STORAGE_KEY,
     FONT_CUSTOM_INPUT_STORAGE_KEY,
+    EDGE_RAIL_ENABLED_STORAGE_KEY,
+    'virgo-edge-rail-items',
+    'virgo-edge-rail-pos',
     'virgo-color-scheme',
     'virgo-bar-pinned',
     'virgo-bg-mob-cols',
@@ -45,6 +50,7 @@ let runtime = null;
 let welcomeManager = null;
 let composerManager = null;
 let fontManager = null;
+let edgeRailManager = null;
 let booted = false;
 let activeTeardown = null;
 let enabled = false;
@@ -54,6 +60,7 @@ let desiredBgTransparency = null;
 let desiredFontPreset = null;
 let desiredFontScope = null;
 let desiredFontCustomInput = null;
+let desiredEdgeRailEnabled = null;
 let lastFontStatus = { text: '', tone: 'muted', localMeta: null };
 let entranceTimer = 0;
 let updateResetTimer = 0;
@@ -265,6 +272,58 @@ function syncTranslucentBg() {
     if (!wasTranslucent) notifyHostBackdrop();
 }
 
+function readEdgeRailSetting(preferPersisted = false) {
+    if (!preferPersisted && typeof desiredEdgeRailEnabled === 'boolean') return desiredEdgeRailEnabled;
+    const ctx = getContext();
+    const extVal = ctx?.extensionSettings?.[SETTINGS_KEY]?.edgeRailEnabled;
+    if (typeof extVal === 'boolean') {
+        desiredEdgeRailEnabled = extVal;
+        return extVal;
+    }
+    try {
+        const local = window.localStorage.getItem(EDGE_RAIL_ENABLED_STORAGE_KEY);
+        if (local === '1') {
+            desiredEdgeRailEnabled = true;
+            return true;
+        }
+        if (local === '0') {
+            desiredEdgeRailEnabled = false;
+            return false;
+        }
+    } catch {}
+    desiredEdgeRailEnabled = false;
+    return false;
+}
+
+function writeEdgeRailSetting(nextVal) {
+    const boolVal = Boolean(nextVal);
+    desiredEdgeRailEnabled = boolVal;
+    try {
+        window.localStorage.setItem(EDGE_RAIL_ENABLED_STORAGE_KEY, boolVal ? '1' : '0');
+    } catch {}
+    const ctx = getContext();
+    if (ctx?.extensionSettings) {
+        ctx.extensionSettings[SETTINGS_KEY] = {
+            ...(ctx.extensionSettings[SETTINGS_KEY] || {}),
+            edgeRailEnabled: boolVal
+        };
+        ctx.saveSettingsDebounced?.();
+    }
+}
+
+function syncEdgeRail() {
+    if (enabled && readEdgeRailSetting()) {
+        if (!edgeRailManager) {
+            edgeRailManager = createEdgeRailManager();
+        } else {
+            edgeRailManager.refresh();
+        }
+    } else if (edgeRailManager) {
+        edgeRailManager.destroy();
+        edgeRailManager = null;
+    }
+}
+
 function readFontPresetSetting(preferPersisted = false) {
     if (!preferPersisted && typeof desiredFontPreset === 'string') return desiredFontPreset;
     const ctx = getContext();
@@ -471,6 +530,7 @@ function mountStylesheet() {
         runtime?.refresh();
         welcomeManager?.refresh();
         composerManager?.refresh();
+        edgeRailManager?.refresh({ restartRebind: true });
         notifyHostBackdrop();
     };
     if (!link) {
@@ -516,8 +576,15 @@ function enableVirgo() {
         mountIsolation();
         syncTranslucentBg();
         runtime = createVirgoRuntime({ onBackdropChange: notifyHostBackdrop });
-        welcomeManager = createWelcomeManager({ onBackdropChange: notifyHostBackdrop });
+        welcomeManager = createWelcomeManager({
+            onBackdropChange: () => {
+                notifyHostBackdrop();
+                const enteringChat = document.documentElement.getAttribute('data-virgo-welcome') !== '1';
+                edgeRailManager?.refresh({ restartRebind: enteringChat });
+            }
+        });
         composerManager = createComposerManager();
+        syncEdgeRail();
         notifyHostBackdrop();
     } catch (err) {
         console.error('[Virgo UI] 启用失败，已自动回滚还原:', err);
@@ -529,6 +596,8 @@ function disableVirgo() {
     if (!enabled) return;
     enabled = false;
     syncTranslucentBg();
+    edgeRailManager?.destroy();
+    edgeRailManager = null;
     composerManager?.destroy();
     composerManager = null;
     welcomeManager?.destroy();
@@ -711,6 +780,12 @@ function mountExtensionPanelCard() {
                 <input id="virgo_ui_bg_transparency" type="range" min="0" max="100" step="1" value="${readBgTransparencySetting()}" />
                 <span id="virgo_ui_bg_transparency_val" class="virgo-card-slider-val">${readBgTransparencySetting()}%</span>
             </div>
+            <div class="virgo-card-bg-row virgo-card-rail-row">
+                <label class="checkbox_label" for="virgo_ui_edge_rail" style="display:flex;align-items:center;gap:8px;cursor:pointer;margin:0;">
+                    <input id="virgo_ui_edge_rail" type="checkbox" ${readEdgeRailSetting() ? 'checked' : ''} />
+                    <span>侧边微光轨（悬浮钮收纳）</span>
+                </label>
+            </div>
             <div class="virgo-card-font-section">
                 <div class="virgo-card-font-row">
                     <label class="virgo-card-field-label" for="virgo_ui_font_preset">阅读字体</label>
@@ -781,6 +856,12 @@ function mountExtensionPanelCard() {
         if (bgVal) bgVal.textContent = `${val}%`;
         writeBgTransparencySetting(val, true);
         syncTranslucentBg();
+    });
+
+    const railCheckbox = card.querySelector('#virgo_ui_edge_rail');
+    railCheckbox?.addEventListener('change', () => {
+        writeEdgeRailSetting(railCheckbox.checked);
+        syncEdgeRail();
     });
 
     const fontSelect = card.querySelector('#virgo_ui_font_preset');
@@ -1116,14 +1197,23 @@ function boot() {
         applyFonts(false);
     };
 
+    const syncEdgeRailControlsUI = (preferPersisted = false) => {
+        const nextRail = readEdgeRailSetting(preferPersisted);
+        const railCb = document.getElementById('virgo_ui_edge_rail');
+        if (railCb) railCb.checked = nextRail;
+        syncEdgeRail();
+    };
+
     const onAppReady = () => {
         mountExtensionPanelCard();
         syncVirgo();
         syncBgControlsUI(true);
+        syncEdgeRailControlsUI(true);
         syncFontControlsUI(true);
         runtime?.refresh();
         welcomeManager?.refresh();
         composerManager?.refresh();
+        edgeRailManager?.refresh({ restartRebind: true });
         notifyHostBackdrop();
     };
 
@@ -1133,6 +1223,7 @@ function boot() {
         if (cb) cb.checked = next;
         syncVirgo();
         syncBgControlsUI(true);
+        syncEdgeRailControlsUI(true);
         syncFontControlsUI(true);
         runtime?.refresh();
     };
@@ -1152,9 +1243,22 @@ function boot() {
     const onComposerSync = () => {
         if (!enabled) return;
         window.requestAnimationFrame(() => {
+            if (!enabled) return;
             composerManager?.refresh();
             runtime?.syncTimestamps?.();
             runtime?.syncDefaultAvatars?.(false);
+            edgeRailManager?.refresh();
+        });
+    };
+
+    const onChatChanged = () => {
+        if (!enabled) return;
+        window.requestAnimationFrame(() => {
+            if (!enabled) return;
+            composerManager?.refresh();
+            runtime?.syncTimestamps?.();
+            runtime?.syncDefaultAvatars?.(false);
+            edgeRailManager?.refresh({ restartRebind: true });
         });
     };
 
@@ -1173,7 +1277,7 @@ function boot() {
         if (ctx.eventTypes.APP_READY) ctx.eventSource.on(ctx.eventTypes.APP_READY, onAppReady);
         if (ctx.eventTypes.SETTINGS_UPDATED) ctx.eventSource.on(ctx.eventTypes.SETTINGS_UPDATED, onSettingsUpdated);
         if (ctx.eventTypes.MESSAGE_SENT) ctx.eventSource.on(ctx.eventTypes.MESSAGE_SENT, onComposerSync);
-        if (ctx.eventTypes.CHAT_CHANGED) ctx.eventSource.on(ctx.eventTypes.CHAT_CHANGED, onComposerSync);
+        if (ctx.eventTypes.CHAT_CHANGED) ctx.eventSource.on(ctx.eventTypes.CHAT_CHANGED, onChatChanged);
         if (ctx.eventTypes.MESSAGE_RECEIVED) ctx.eventSource.on(ctx.eventTypes.MESSAGE_RECEIVED, onChatTimestampSync);
         if (ctx.eventTypes.MESSAGE_SWIPED) ctx.eventSource.on(ctx.eventTypes.MESSAGE_SWIPED, onChatTimestampSync);
         if (ctx.eventTypes.MESSAGE_EDITED) ctx.eventSource.on(ctx.eventTypes.MESSAGE_EDITED, onChatTimestampSync);
@@ -1199,7 +1303,7 @@ function boot() {
             if (ctx.eventTypes.APP_READY) ctx.eventSource.removeListener(ctx.eventTypes.APP_READY, onAppReady);
             if (ctx.eventTypes.SETTINGS_UPDATED) ctx.eventSource.removeListener(ctx.eventTypes.SETTINGS_UPDATED, onSettingsUpdated);
             if (ctx.eventTypes.MESSAGE_SENT) ctx.eventSource.removeListener(ctx.eventTypes.MESSAGE_SENT, onComposerSync);
-            if (ctx.eventTypes.CHAT_CHANGED) ctx.eventSource.removeListener(ctx.eventTypes.CHAT_CHANGED, onComposerSync);
+            if (ctx.eventTypes.CHAT_CHANGED) ctx.eventSource.removeListener(ctx.eventTypes.CHAT_CHANGED, onChatChanged);
             if (ctx.eventTypes.MESSAGE_RECEIVED) ctx.eventSource.removeListener(ctx.eventTypes.MESSAGE_RECEIVED, onChatTimestampSync);
             if (ctx.eventTypes.MESSAGE_SWIPED) ctx.eventSource.removeListener(ctx.eventTypes.MESSAGE_SWIPED, onChatTimestampSync);
             if (ctx.eventTypes.MESSAGE_EDITED) ctx.eventSource.removeListener(ctx.eventTypes.MESSAGE_EDITED, onChatTimestampSync);
@@ -1300,17 +1404,24 @@ export async function clean() {
     desiredFontPreset = null;
     desiredFontScope = null;
     desiredFontCustomInput = null;
+    desiredEdgeRailEnabled = null;
     lastFontStatus = { text: '', tone: 'muted', localMeta: null };
+
+    // 卸载侧边微光轨并 100% 原样还原全部已收纳悬浮按钮（零回写存储）
+    edgeRailManager?.destroy();
+    edgeRailManager = null;
 
     if (enabled) {
         const bgCb = document.getElementById('virgo_ui_bg_translucent');
         const bgRow = document.getElementById('virgo_ui_bg_opacity_row');
         const bgSl = document.getElementById('virgo_ui_bg_transparency');
         const bgVl = document.getElementById('virgo_ui_bg_transparency_val');
+        const railCb = document.getElementById('virgo_ui_edge_rail');
         if (bgCb) bgCb.checked = false;
         if (bgRow) bgRow.hidden = true;
         if (bgSl) bgSl.value = String(DEFAULT_BG_TRANSPARENCY);
         if (bgVl) bgVl.textContent = `${DEFAULT_BG_TRANSPARENCY}%`;
+        if (railCb) railCb.checked = false;
         syncTranslucentBg();
 
         const sel = document.getElementById('virgo_ui_font_preset');

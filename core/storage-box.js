@@ -1,0 +1,2352 @@
+/*
+ * Virgo UI — 侧边微光轨（Edge Rail · 轻量无侵入悬浮钮镜像模块）
+ * - 100% 洁净室独立实现：零 DOM 搬迁、零自动盲扫、零流式全树监听
+ * - 收起态：极简贴边磨砂微耳（浅色白瓷磨砂 / 深色黑曜石磨砂 + 内向小尖角），支持上下拖拽与左右弹性吸边
+ * - 展开态：桌面与手机统一纤细单列玻璃条（直览洗美图标 + 清晰全名，62vh 限高内部轻滚，底部工具钉死）
+ * - 拾取态：最高层级全屏透明拦截护盾（置于 body 末位）+ Shadow DOM / pointer-events:none 穿透识别 + 独立高亮框
+ * - 持久回绑：有收纳项时对 body / #movingDivs / 独立第三方父容器保持常驻浅层观察（subtree: false，严排 #chat/#sheld，AI 流式零触发）
+ *            并对已绑节点挂载属性守卫抵御行内 !important 与 className 覆写；无收纳项或停用时 100% 断开释放
+ */
+
+const ITEMS_STORAGE_KEY = 'virgo-edge-rail-items';
+const POS_STORAGE_KEY = 'virgo-edge-rail-pos';
+
+const MOBILE_MEDIA_QUERY = '(max-width: 768px)';
+const COARSE_MEDIA_QUERY = '(hover: none) and (pointer: coarse)';
+const MAX_ITEMS = 40;
+const ATTR_HEAL_WINDOW_MS = 2000;
+const ATTR_HEAL_MAX_IN_WINDOW = 20;
+
+const ICON_SVGS = {
+    plus: '<svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+    edit: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7.5 19l-4 1 1-4Z"/></svg>',
+    rename: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>',
+    eject: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/></svg>',
+    check: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
+    close: '<svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>'
+};
+
+// 严格排除 Virgo 自身全部元素与酒馆原生核心界面/抽屉/弹窗/菜单
+const EXCLUDED_ANCESTOR_SELECTOR = [
+    '[id^="virgo-"]',
+    '[id^="virgo_"]',
+    '#top-bar',
+    '#top-settings-holder',
+    '.drawer',
+    '.drawer-content',
+    '#left-nav-panel',
+    '#right-nav-panel',
+    '#WorldInfo',
+    '#Backgrounds',
+    '#PersonaManagement',
+    '#rm_extensions_block',
+    '#rm_api_block',
+    '#user-settings-block',
+    '#AdvancedFormatting',
+    '#ai-response-configuration',
+    '#chat',
+    '.welcomePanel',
+    '#form_sheld',
+    '#send_form',
+    '#nonQRFormItems',
+    '#qr--bar',
+    '#leftSendForm',
+    '#rightSendForm',
+    '#file_form',
+    '.popup',
+    'dialog',
+    '#dialogue_popup',
+    '#shadow_popup',
+    '#shadow_select_chat_popup',
+    '#select_chat_popup',
+    '#character_popup',
+    '#bulk_tag_popup',
+    '#character_context_menu',
+    '#completion_prompt_manager_popup',
+    '#floatingPrompt',
+    '#cfgConfig',
+    '#logprobsViewer',
+    '#shadow_dialogue_popup',
+    '#curtain',
+    '.list-group',
+    '#qr-assistant',
+    '#quick-reply-backdrop',
+    '#options',
+    '#extensionsMenu',
+    '.autoComplete',
+    '.autoComplete-details',
+    '.select2-container',
+    '.select2-dropdown',
+    '#toast-container',
+    '#loading_overlay',
+    '#preloader',
+    '#bg1',
+    '#bg_custom',
+    '#bg_video',
+    '#bg_tabs'
+].join(', ');
+
+const ROOT_EXCLUDED_IDS = new Set([
+    'sheld',
+    'movingDivs',
+    'top-bar',
+    'top-settings-holder',
+    'chat',
+    'form_sheld',
+    'send_form',
+    'bg1',
+    'bg_custom',
+    'bg_video'
+]);
+
+const FA_STYLE_CLASSES = new Set(['fa-solid', 'fa-regular', 'fa-brands', 'fa-light', 'fa-thin', 'fa-duotone', 'fas', 'far', 'fab', 'fal', 'fat', 'fad', 'fa']);
+const FA_MODIFIER_RE = /^fa-(?:fw|xs|sm|lg|xl|2xs|2xl|[1-9]0?x|spin|pulse|beat|fade|bounce|flip|shake|border|inverse|ul|li|stack(?:-[12]x)?|pull-(?:left|right)|rotate-(?:90|180|270|by)|sr-only)$/i;
+
+const SAFE_SVG_TAGS = new Set([
+    'svg', 'g', 'path', 'circle', 'ellipse', 'rect', 'line', 'polyline', 'polygon'
+]);
+
+const SAFE_SVG_ATTRS = new Set([
+    'viewbox', 'd', 'cx', 'cy', 'r', 'rx', 'ry', 'x', 'y', 'x1', 'y1', 'x2', 'y2',
+    'width', 'height', 'points', 'fill', 'stroke', 'stroke-width', 'stroke-linecap',
+    'stroke-linejoin', 'stroke-miterlimit', 'stroke-dasharray', 'fill-rule', 'clip-rule',
+    'opacity', 'fill-opacity', 'stroke-opacity', 'transform'
+]);
+
+const TRANSIENT_CLASS_RE = /^(?:active|open|opened|closed|hover|focus|focused|selected|hidden|visible|show|shown|disabled|dragging|drag|moving|animate|animated|fade|pulse|bounce|virgo-|is-|has-|fa-|fas$|far$|fab$|fal$|fat$|fad$|fa$)/i;
+const GENERIC_CLASS_SET = new Set(['menu_button', 'menu_button_icon', 'interactable', 'right_menu_button', 'mes_button', 'btn', 'button', 'icon', 'fab', 'floating', 'draggable']);
+const STABLE_DATA_ATTRS = ['data-extension', 'data-plugin', 'data-plugin-name', 'data-testid', 'data-name', 'data-action', 'data-id', 'data-tool', 'data-role'];
+
+const VERB_PREFIX_RE = /^(?:请|点击|轻点|单击|双击|按此|点此)?(?:打开|关闭|切换|显示\/隐藏|展开\/收起|显示|隐藏|展开|收起|呼出|唤出|开启|进入|查看)(?:\/(?:关闭|隐藏|收起))?[\s:：-]*/;
+const PANEL_SUFFIX_RE = /(?:悬浮窗|控制面板|设置面板|功能面板|管理面板|主面板|面板|窗口|侧边栏|工具栏|悬浮球|按钮)$/;
+const GENERIC_VISIBLE_LABEL_RE = /^(?:打开|关闭|切换|显示|隐藏|展开|收起|菜单|更多|按钮|open|close|toggle|menu)$/i;
+const DISMISS_SUBBUTTON_RE = /(?:close|dismiss|remove|delete|hide|minimize|drag|move|handle|关闭|隐藏|移除|删除|最小化|拖拽|拖动|^[×✕✖✗x\-_])$/i;
+
+function isSafeImageUrl(raw) {
+    const s = String(raw || '').trim();
+    if (!s || s.length > 16384) return false;
+    if (/^data:image\/(?:png|jpeg|jpg|webp|gif|svg\+xml|avif|x-icon|vnd\.microsoft\.icon)[;,]/i.test(s)) {
+        if (/R0lGODlhAQAB|iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB/i.test(s)) return false;
+        return true;
+    }
+    if (/^(?:https?:|blob:|\/|\.\.?\/)/i.test(s)) return true;
+    return false;
+}
+
+function getParentEl(node) {
+    if (!node) return null;
+    if (node.parentElement) return node.parentElement;
+    return node.parentNode instanceof Element ? node.parentNode : null;
+}
+
+function getShadowHost(node) {
+    const root = node?.getRootNode?.();
+    return root instanceof ShadowRoot && root.host instanceof Element ? root.host : null;
+}
+
+function isVirgoOwnedNode(node) {
+    if (!(node instanceof Element)) return false;
+    const id = node.id || '';
+    if (id.startsWith('virgo-') || id.startsWith('virgo_')) return true;
+    for (const cls of node.classList) {
+        if (cls.startsWith('virgo-')) return true;
+    }
+    return false;
+}
+
+function isExcludedElement(el) {
+    if (!(el instanceof Element)) return true;
+    if (el === document.body || el === document.documentElement) return true;
+    if (ROOT_EXCLUDED_IDS.has(el.id)) return true;
+    if (isVirgoOwnedNode(el)) return true;
+    if (el.closest(EXCLUDED_ANCESTOR_SELECTOR)) return true;
+    let cur = getParentEl(el);
+    while (cur && cur !== document.body) {
+        if (isVirgoOwnedNode(cur)) return true;
+        cur = getParentEl(cur);
+    }
+    const host = getShadowHost(el);
+    if (host && isExcludedElement(host)) return true;
+    return false;
+}
+
+function isReasonableButtonBox(rect) {
+    if (!rect) return false;
+    const vw = window.innerWidth || 1280;
+    const vh = window.innerHeight || 800;
+    if (rect.width < 12 || rect.height < 12) return false;
+    if (rect.width * rect.height < 220) return false;
+    if (rect.width > Math.min(260, vw * 0.62) || rect.height > Math.min(260, vh * 0.48)) return false;
+    if (rect.right <= 0 || rect.bottom <= 0 || rect.left >= vw || rect.top >= vh) return false;
+    return true;
+}
+
+function isFloatingLike(el) {
+    if (!(el instanceof Element)) return false;
+    let cur = el;
+    let depth = 0;
+    while (cur && cur !== document.body && depth < 6) {
+        try {
+            const cs = window.getComputedStyle(cur);
+            const pos = cs.position;
+            if (pos === 'fixed' || pos === 'absolute' || pos === 'sticky') {
+                const r = cur.getBoundingClientRect();
+                if (r.width <= 420 && r.height <= 420) return true;
+                if (cur === el) return true;
+                // 兼容插件挂在全屏透明 pointer-events: none 舞台内的悬浮按钮
+                if (pos === 'fixed' && cs.pointerEvents === 'none' && !isExcludedElement(cur)) return true;
+            }
+        } catch {}
+        cur = getParentEl(cur) || getShadowHost(cur);
+        depth++;
+    }
+    return false;
+}
+
+function isClickableSemantic(el) {
+    if (!(el instanceof Element)) return false;
+    const tag = el.tagName;
+    if (tag === 'BUTTON' || tag === 'A') return true;
+    if (el.getAttribute('role') === 'button') return true;
+    if (el.hasAttribute('onclick')) return true;
+    const tabIdx = el.getAttribute('tabindex');
+    if (tabIdx !== null && tabIdx !== '-1') return true;
+    try {
+        if (window.getComputedStyle(el).cursor === 'pointer') return true;
+    } catch {}
+    return false;
+}
+
+function resolvePickTarget(rawTarget) {
+    if (!(rawTarget instanceof Element)) return null;
+    if (isExcludedElement(rawTarget)) return null;
+
+    let cur = rawTarget;
+    let best = null;
+    let depth = 0;
+
+    while (cur && cur !== document.body && cur !== document.documentElement && depth < 6) {
+        if (isExcludedElement(cur)) return null;
+        if (cur.hasAttribute('data-virgo-rail-bound')) return null;
+
+        const rect = cur.getBoundingClientRect();
+        if (!isReasonableButtonBox(rect)) {
+            if (rect.width > 260 || rect.height > 260) break;
+            cur = getParentEl(cur);
+            depth++;
+            continue;
+        }
+
+        let cs;
+        try {
+            cs = window.getComputedStyle(cur);
+        } catch {
+            break;
+        }
+        if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) <= 0.02) {
+            return null;
+        }
+
+        const floating = cs.position === 'fixed' || cs.position === 'absolute' || isFloatingLike(cur);
+        if (floating) {
+            if (isClickableSemantic(cur) || cur.id || cs.position === 'fixed' || cs.position === 'absolute') {
+                best = cur;
+                if (cs.position === 'fixed' || cs.position === 'absolute') break;
+                const parent = getParentEl(cur);
+                if (parent && parent.querySelectorAll('button, a, [role="button"]').length > 1) {
+                    break;
+                }
+            } else if (!best) {
+                best = cur;
+            }
+        }
+        cur = getParentEl(cur);
+        depth++;
+    }
+
+    if (!best || isExcludedElement(best)) return null;
+    return best;
+}
+
+function extractCleanText(el) {
+    if (!(el instanceof Element)) return '';
+    const clone = el.cloneNode(true);
+    clone.querySelectorAll?.('style, script, svg, noscript').forEach((n) => n.remove());
+    return String(clone.textContent || '').replace(/\s+/g, ' ').trim();
+}
+
+function stripLeadingEmoji(str) {
+    return String(str || '').replace(/^[\p{Extended_Pictographic}\uFE0F\u200D\s]+/u, '').trim();
+}
+
+function condenseVerboseActionLabel(raw) {
+    let text = stripLeadingEmoji(String(raw || '').replace(/[\r\n\t]+/g, ' ').trim());
+    if (!text) return '';
+    const noPrefix = text.replace(VERB_PREFIX_RE, '').trim();
+    if (noPrefix.length >= 2) text = noPrefix;
+    if (text.length >= 5) {
+        const noSuffix = text.replace(PANEL_SUFFIX_RE, '').trim();
+        if (noSuffix.length >= 2) text = noSuffix;
+    }
+    return text;
+}
+
+function isConciseVisibleText(text) {
+    const cleaned = stripLeadingEmoji(text);
+    if (!cleaned || cleaned.length < 2 || cleaned.length > 12) return false;
+    if (GENERIC_VISIBLE_LABEL_RE.test(cleaned)) return false;
+    return /[\p{Script=Han}A-Za-z]/u.test(cleaned);
+}
+
+function deriveDefaultLabel(el) {
+    const visibleText = extractCleanText(el);
+    const explicitPlugin = el.getAttribute('data-plugin-name');
+    const tooltipCandidates = [
+        el.getAttribute('aria-label'),
+        el.getAttribute('title'),
+        el.getAttribute('data-title'),
+        el.getAttribute('data-tooltip')
+    ];
+
+    if (explicitPlugin) {
+        const c = condenseVerboseActionLabel(explicitPlugin) || explicitPlugin.trim();
+        if (c) return c.slice(0, 18);
+    }
+
+    if (isConciseVisibleText(visibleText)) {
+        const c = condenseVerboseActionLabel(visibleText) || stripLeadingEmoji(visibleText);
+        if (c) return c.slice(0, 18);
+    }
+
+    for (const raw of tooltipCandidates) {
+        if (!raw) continue;
+        const c = condenseVerboseActionLabel(raw) || String(raw).replace(/[\r\n\t]+/g, ' ').trim();
+        if (c) return c.slice(0, 18);
+    }
+
+    const fallbacks = [
+        el.querySelector?.('img')?.getAttribute('alt'),
+        visibleText,
+        isStableId(el.id) ? el.id.replace(/[-_]+/g, ' ').trim() : ''
+    ];
+    for (const raw of fallbacks) {
+        const cleaned = String(raw || '').replace(/[\r\n\t]+/g, ' ').trim();
+        if (!cleaned) continue;
+        const picked = condenseVerboseActionLabel(cleaned) || stripLeadingEmoji(cleaned) || cleaned;
+        if (picked) return picked.slice(0, 18);
+    }
+    return '扩展按钮';
+}
+
+function findFirstEmoji(str) {
+    const m = String(str || '').match(/\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic})*/u);
+    return m ? m[0] : '';
+}
+
+function extractMonogram(label, el) {
+    const rawVisible = extractCleanText(el);
+    const emoji = findFirstEmoji(rawVisible) || findFirstEmoji(label);
+    if (emoji) return { type: 'emoji', value: emoji };
+    const cleaned = condenseVerboseActionLabel(label) || String(label || rawVisible || '').trim();
+    const m = cleaned.match(/[\p{Script=Han}A-Za-z0-9]/u);
+    return { type: 'mono', value: m ? m[0].toUpperCase() : '项' };
+}
+
+function findFaClasses(el) {
+    const targets = [el, ...el.querySelectorAll('i, span, div, a, button')];
+    for (const node of targets) {
+        if (!(node instanceof Element) || !node.classList?.length) continue;
+        let styleCls = '';
+        let glyphCls = '';
+        for (const cls of node.classList) {
+            if (FA_STYLE_CLASSES.has(cls)) {
+                if (!styleCls || cls.length > styleCls.length) styleCls = cls;
+            } else if (/^fa-[a-z0-9-]+$/i.test(cls) && !FA_MODIFIER_RE.test(cls)) {
+                glyphCls = cls;
+            }
+        }
+        if (glyphCls) {
+            return `${styleCls || 'fa-solid'} ${glyphCls}`;
+        }
+    }
+    return '';
+}
+
+function extractBgImageUrl(el) {
+    const candidates = [el];
+    let count = 0;
+    for (const node of el.querySelectorAll('*')) {
+        candidates.push(node);
+        if (++count >= 16) break;
+    }
+    for (const node of candidates) {
+        if (!(node instanceof Element)) continue;
+        let bg = '';
+        try {
+            bg = window.getComputedStyle(node).backgroundImage || '';
+        } catch {
+            continue;
+        }
+        if (!bg || bg === 'none') continue;
+        const m = bg.match(/url\(\s*(['"]?)(.*?)\1\s*\)/i);
+        if (m && isSafeImageUrl(m[2])) {
+            return m[2];
+        }
+    }
+    return '';
+}
+
+function resolveSvgUseTarget(useNode) {
+    const href = (useNode.getAttribute('href') || useNode.getAttribute('xlink:href') || '').trim();
+    if (!href.startsWith('#') || href.length < 2) return null;
+    const id = href.slice(1);
+    try {
+        const root = useNode.getRootNode?.();
+        if (root && typeof root.getElementById === 'function') {
+            const local = root.getElementById(id);
+            if (local) return local;
+        }
+        return document.getElementById(id);
+    } catch {
+        return null;
+    }
+}
+
+function computeSvgSignature(el) {
+    const svg = el.matches?.('svg') ? el : el.querySelector?.('svg');
+    if (!(svg instanceof SVGElement)) return '';
+    const parts = [];
+    const vb = (svg.getAttribute('viewBox') || '').trim();
+    if (vb) parts.push(`vb:${vb}`);
+    const useEl = svg.querySelector('use');
+    if (useEl) {
+        const href = (useEl.getAttribute('href') || useEl.getAttribute('xlink:href') || '').trim();
+        if (href) parts.push(`u:${href.slice(0, 24)}`);
+    }
+    const paths = svg.querySelectorAll('path, circle, rect, polygon, line');
+    let added = 0;
+    for (const p of paths) {
+        const tag = String(p.localName || '').toLowerCase();
+        const sig = tag === 'path'
+            ? (p.getAttribute('d') || '').replace(/\s+/g, '').slice(0, 18)
+            : `${p.getAttribute('cx') || p.getAttribute('x') || ''},${p.getAttribute('r') || p.getAttribute('width') || ''}`;
+        parts.push(`${tag[0]}:${sig}`);
+        if (++added >= 2) break;
+    }
+    parts.push(`n:${paths.length}`);
+    return parts.join('|').slice(0, 72);
+}
+
+function shortHashStr(str) {
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+    }
+    return (h >>> 0).toString(36);
+}
+
+function computeImageSignature(el) {
+    const imgEl = el.matches?.('img') ? el : el.querySelector?.('img');
+    const rawSrc = imgEl
+        ? (imgEl.dataset?.baiBaiToolkitLazyAvatarSrc || imgEl.dataset?.src || imgEl.getAttribute('src') || imgEl.currentSrc || '')
+        : extractBgImageUrl(el);
+    if (!rawSrc || !isSafeImageUrl(rawSrc)) return '';
+    if (rawSrc.startsWith('data:')) {
+        return `data:${rawSrc.length}:${shortHashStr(rawSrc.slice(0, 256))}`;
+    }
+    try {
+        const u = new URL(rawSrc, window.location.href);
+        return `${u.pathname.slice(-48)}`.slice(0, 64);
+    } catch {
+        return rawSrc.slice(0, 64);
+    }
+}
+
+function sanitizeSvgNode(srcSvg) {
+    if (!(srcSvg instanceof SVGElement)) return null;
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+
+    let resolvedViewBox = srcSvg.getAttribute('viewBox') || '';
+    const colorSet = new Set();
+    const inspectColors = (node, depth = 0) => {
+        if (!node || depth > 8) return;
+        const tag = String(node.localName || '').toLowerCase();
+        if (tag === 'use') {
+            const ref = resolveSvgUseTarget(node);
+            if (ref) {
+                if (!resolvedViewBox && ref.getAttribute?.('viewBox')) {
+                    resolvedViewBox = ref.getAttribute('viewBox');
+                }
+                inspectColors(ref, depth + 1);
+            }
+            return;
+        }
+        for (const attr of ['fill', 'stroke']) {
+            const v = (node.getAttribute?.(attr) || '').trim().toLowerCase();
+            if (v && v !== 'none' && v !== 'transparent' && v !== 'currentcolor' && !v.startsWith('url(')) {
+                colorSet.add(v);
+            }
+        }
+        for (const ch of node.children || []) inspectColors(ch, depth + 1);
+    };
+    inspectColors(srcSvg, 0);
+    const monochrome = colorSet.size <= 1;
+
+    const cloneRec = (node, depth) => {
+        if (depth > 8) return null;
+        const tag = String(node.localName || '').toLowerCase();
+        if (tag === 'use') {
+            const ref = resolveSvgUseTarget(node);
+            if (!ref) return null;
+            const g = document.createElementNS(SVG_NS, 'g');
+            const x = parseFloat(node.getAttribute('x') || '0');
+            const y = parseFloat(node.getAttribute('y') || '0');
+            if ((Number.isFinite(x) && x !== 0) || (Number.isFinite(y) && y !== 0)) {
+                g.setAttribute('transform', `translate(${x || 0}, ${y || 0})`);
+            }
+            const refTag = String(ref.localName || '').toLowerCase();
+            if (refTag === 'symbol' || refTag === 'svg') {
+                for (const ch of ref.children) {
+                    const childOut = cloneRec(ch, depth + 1);
+                    if (childOut) g.appendChild(childOut);
+                }
+                return g.childElementCount > 0 ? g : null;
+            }
+            const clonedRef = cloneRec(ref, depth + 1);
+            if (clonedRef) g.appendChild(clonedRef);
+            return g.childElementCount > 0 ? g : null;
+        }
+
+        if (!SAFE_SVG_TAGS.has(tag)) return null;
+        const out = document.createElementNS(SVG_NS, tag);
+
+        for (const attr of node.attributes) {
+            const name = attr.name.toLowerCase();
+            if (!SAFE_SVG_ATTRS.has(name)) continue;
+            let val = String(attr.value || '').trim();
+            if (!val || /url\s*\(|javascript:|expression\s*\(/i.test(val)) continue;
+            if (monochrome && (name === 'fill' || name === 'stroke')) {
+                const lower = val.toLowerCase();
+                if (lower !== 'none' && lower !== 'transparent') {
+                    val = 'currentColor';
+                }
+            }
+            out.setAttribute(attr.name === 'viewBox' || name === 'viewbox' ? 'viewBox' : attr.name, val);
+        }
+
+        for (const ch of node.children) {
+            const childOut = cloneRec(ch, depth + 1);
+            if (childOut) out.appendChild(childOut);
+        }
+        return out;
+    };
+
+    const safeSvg = cloneRec(srcSvg, 0);
+    if (!safeSvg || safeSvg.childElementCount === 0) return null;
+
+    if (monochrome && !safeSvg.hasAttribute('fill')) {
+        let srcFill = '';
+        try {
+            srcFill = String(window.getComputedStyle(srcSvg).fill || '').toLowerCase();
+        } catch {}
+        safeSvg.setAttribute('fill', srcFill === 'none' ? 'none' : 'currentColor');
+    }
+
+    if (!safeSvg.getAttribute('viewBox')) {
+        if (resolvedViewBox) {
+            safeSvg.setAttribute('viewBox', resolvedViewBox);
+        } else {
+            const w = parseFloat(srcSvg.getAttribute('width')) || srcSvg.getBoundingClientRect?.().width || 24;
+            const h = parseFloat(srcSvg.getAttribute('height')) || srcSvg.getBoundingClientRect?.().height || 24;
+            safeSvg.setAttribute('viewBox', `0 0 ${Math.max(1, Math.round(w))} ${Math.max(1, Math.round(h))}`);
+        }
+    }
+    safeSvg.setAttribute('width', '15');
+    safeSvg.setAttribute('height', '15');
+    safeSvg.setAttribute('aria-hidden', 'true');
+    safeSvg.removeAttribute('style');
+    safeSvg.removeAttribute('class');
+    return safeSvg;
+}
+
+/**
+ * 按严格降级顺序提取并洗美第三方按钮图标：
+ * img → 安全克隆 svg（含 <use> 展开）→ FontAwesome 类 → 深层 background-image → Emoji / 智能首字徽章
+ */
+function buildHarmonizedWell(srcEl, label, fallbackHint) {
+    const well = document.createElement('span');
+    well.className = 'virgo-rail-well';
+
+    if (srcEl instanceof Element) {
+        // 1. img
+        const imgEl = srcEl.matches('img') ? srcEl : srcEl.querySelector('img');
+        if (imgEl) {
+            const imgSrc = imgEl.dataset?.baiBaiToolkitLazyAvatarSrc
+                || imgEl.dataset?.src
+                || imgEl.currentSrc
+                || imgEl.getAttribute('src')
+                || '';
+            if (isSafeImageUrl(imgSrc)) {
+                well.classList.add('is-img');
+                const img = document.createElement('img');
+                img.src = imgSrc;
+                img.alt = '';
+                img.decoding = 'async';
+                well.appendChild(img);
+                return well;
+            }
+        }
+
+        // 2. 安全克隆 svg
+        const svgEl = srcEl.matches('svg') ? srcEl : srcEl.querySelector('svg');
+        if (svgEl) {
+            const safeSvg = sanitizeSvgNode(svgEl);
+            if (safeSvg) {
+                well.classList.add('is-svg');
+                well.appendChild(safeSvg);
+                return well;
+            }
+        }
+
+        // 3. FontAwesome 类
+        const faCls = findFaClasses(srcEl);
+        if (faCls) {
+            well.classList.add('is-fa');
+            const icon = document.createElement('i');
+            icon.className = faCls;
+            icon.setAttribute('aria-hidden', 'true');
+            well.appendChild(icon);
+            return well;
+        }
+
+        // 4. background-image（支持深层图标子节点）
+        const bgUrl = extractBgImageUrl(srcEl);
+        if (bgUrl) {
+            well.classList.add('is-img', 'is-bg-img');
+            const safeCssUrl = bgUrl.replace(/["\\()]/g, '\\$&');
+            well.style.backgroundImage = `url("${safeCssUrl}")`;
+            return well;
+        }
+    } else if (fallbackHint?.fa) {
+        well.classList.add('is-fa');
+        const icon = document.createElement('i');
+        icon.className = fallbackHint.fa;
+        icon.setAttribute('aria-hidden', 'true');
+        well.appendChild(icon);
+        return well;
+    }
+
+    // 5. Emoji / 智能首字徽章
+    const mono = extractMonogram(label, srcEl);
+    if (mono.type === 'emoji') {
+        well.classList.add('is-emoji');
+        const span = document.createElement('span');
+        span.className = 'virgo-rail-well-emoji';
+        span.textContent = mono.value;
+        well.appendChild(span);
+    } else {
+        well.classList.add('is-mono');
+        const span = document.createElement('span');
+        span.className = 'virgo-rail-well-mono';
+        span.textContent = mono.value;
+        well.appendChild(span);
+    }
+    return well;
+}
+
+/**
+ * 严格判定稳定 ID：拦截 UUID、框架自动 ID、带时间戳/长数字后缀及随机短串后缀
+ */
+function isStableId(id) {
+    if (!id || typeof id !== 'string' || id.length > 80) return false;
+    // 框架自动生成 ID（React :r1a: / Radix / Vue）
+    if (/^:r[0-9a-z]+:$/i.test(id) || /^radix-/i.test(id)) return false;
+    // 完整或内嵌 UUID
+    if (/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i.test(id)) return false;
+    if (/^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(id)) return false;
+    // 纯长数字或带分隔符的时间戳/长随机数字段（如 fab-1735204800 / btn1735204800 / el-20261226）
+    if (/(?:^|[-_.:])\d{8,}(?:$|[-_.:])/.test(id) || /\d{10,}/.test(id)) return false;
+    // 尾部混含数字与十六进制字母的随机哈希段（如 ext-a9f3c2e1，避免误伤纯英文单词如 btn-fade）
+    if (/[-_](?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{6,}$/i.test(id)) return false;
+    // 尾部混含数字与字母的 7+ 位随机串（如 widget_k9m2p7q）
+    if (/[-_](?=[a-z0-9]*\d)(?=[a-z0-9]*[a-z])[a-z0-9]{7,}$/i.test(id)) return false;
+    return true;
+}
+
+function getEdgeHint(el) {
+    try {
+        const r = el.getBoundingClientRect();
+        const vw = window.innerWidth || 1280;
+        const cx = r.left + r.width / 2;
+        if (cx < vw * 0.35) return 'left';
+        if (cx > vw * 0.65) return 'right';
+        return 'center';
+    } catch {
+        return '';
+    }
+}
+
+function getSiblingTagIndex(el) {
+    const parent = getParentEl(el);
+    if (!parent) return -1;
+    let idx = 0;
+    for (const ch of parent.children) {
+        if (ch === el) return idx;
+        if (ch.tagName === el.tagName) idx++;
+    }
+    return -1;
+}
+
+function buildFingerprint(el) {
+    const stableClasses = [];
+    for (const cls of el.classList || []) {
+        if (!cls || cls.length > 48 || TRANSIENT_CLASS_RE.test(cls) || GENERIC_CLASS_SET.has(cls)) continue;
+        if (/^[a-zA-Z_-][a-zA-Z0-9_-]*$/.test(cls)) stableClasses.push(cls);
+        if (stableClasses.length >= 4) break;
+    }
+    const dataAttrs = {};
+    for (const attr of STABLE_DATA_ATTRS) {
+        const v = el.getAttribute(attr);
+        if (v && v.length <= 64) dataAttrs[attr] = v;
+    }
+    const parent = getParentEl(el);
+    const parentId = parent && isStableId(parent.id) ? parent.id : '';
+    const shadowHost = getShadowHost(el);
+    const shadowHostId = shadowHost && isStableId(shadowHost.id) ? shadowHost.id : '';
+    const text = extractCleanText(el).slice(0, 24);
+    const fa = findFaClasses(el);
+    const svgSig = computeSvgSignature(el);
+    const imgSig = computeImageSignature(el);
+    return {
+        id: isStableId(el.id) ? el.id : '',
+        tag: el.tagName.toLowerCase(),
+        classes: stableClasses,
+        data: dataAttrs,
+        fa,
+        svgSig,
+        imgSig,
+        aria: (el.getAttribute('aria-label') || '').slice(0, 40),
+        title: (el.getAttribute('title') || '').slice(0, 40),
+        text,
+        parentId,
+        shadowHostId,
+        edgeHint: getEdgeHint(el),
+        domIdx: getSiblingTagIndex(el)
+    };
+}
+
+function fingerprintKey(fp) {
+    if (fp.id) return `id:${fp.id}`;
+    const dataPart = Object.entries(fp.data || {}).sort().map(([k, v]) => `${k}=${v}`).join('&');
+    const clsPart = (fp.classes || []).slice().sort().join('.');
+    return `sig:${fp.tag}|${fp.shadowHostId || ''}|${fp.parentId || ''}|${clsPart}|${dataPart}|${fp.fa || ''}|${fp.svgSig || ''}|${fp.imgSig || ''}|${fp.aria || ''}|${fp.title || ''}|${fp.text || ''}`;
+}
+
+function collectBareFloatingCandidates(rootDoc, tagLower, fp) {
+    const out = [];
+    const seen = new Set();
+    const pushIfCandidate = (el) => {
+        if (!(el instanceof Element) || seen.has(el)) return;
+        seen.add(el);
+        if (isExcludedElement(el)) return;
+        if (el.tagName.toLowerCase() !== tagLower) return;
+        if (isStableId(el.id)) return;
+        if (!isFloatingLike(el)) return;
+        out.push(el);
+    };
+
+    const scanContainerShallow = (container, allowOneMoreLevel) => {
+        if (!(container instanceof Element || container instanceof ShadowRoot)) return;
+        for (const ch of container.children) {
+            if (isExcludedElement(ch)) continue;
+            pushIfCandidate(ch);
+            if (allowOneMoreLevel && ch.childElementCount > 0 && ch.childElementCount <= 24) {
+                // 兼容独立悬浮包装容器（如全屏透明浮层或悬浮条容器）内的 1 级子按钮，绝不进入 #chat/#sheld
+                let pos = '';
+                try {
+                    pos = window.getComputedStyle(ch).position;
+                } catch {}
+                if (pos === 'fixed' || pos === 'absolute' || ch.id === fp.parentId) {
+                    for (const sub of ch.children) {
+                        if (!isExcludedElement(sub)) pushIfCandidate(sub);
+                    }
+                }
+            }
+        }
+    };
+
+    if (rootDoc instanceof ShadowRoot) {
+        scanContainerShallow(rootDoc, true);
+        return out;
+    }
+
+    if (fp.parentId) {
+        const p = document.getElementById(fp.parentId);
+        if (p && !isExcludedElement(p)) scanContainerShallow(p, false);
+    }
+    scanContainerShallow(document.body, true);
+    const movingDivs = document.getElementById('movingDivs');
+    if (movingDivs) scanContainerShallow(movingDivs, true);
+    return out;
+}
+
+function findElementByFingerprint(fp, usedElements) {
+    if (!fp) return null;
+
+    const searchRoot = fp.shadowHostId
+        ? document.getElementById(fp.shadowHostId)?.shadowRoot || null
+        : document;
+    if (!searchRoot) return null;
+
+    // 1. 精确 ID 直查（O(1)）：拥有稳定 ID 的节点只认精确 ID，未挂载前绝不模糊误绑到共享通用类的其他按钮
+    if (fp.id) {
+        const byId = typeof searchRoot.getElementById === 'function'
+            ? searchRoot.getElementById(fp.id)
+            : searchRoot.querySelector(`#${CSS.escape ? CSS.escape(fp.id) : fp.id}`);
+        if (byId && !usedElements.has(byId) && !isExcludedElement(byId)) {
+            return byId;
+        }
+        return null;
+    }
+
+    // 2. 无稳定 ID 时的多维特征匹配（选择器窄查 + 无类无属性裸悬浮钮浅层兜底）
+    const selectors = [];
+    for (const [k, v] of Object.entries(fp.data || {})) {
+        const esc = v.replace(/["\\]/g, '\\$&');
+        selectors.push(`${fp.tag}[${k}="${esc}"]`);
+    }
+    if (fp.classes?.length) {
+        const escCls = fp.classes.map((c) => `.${CSS.escape ? CSS.escape(c) : c}`).join('');
+        selectors.push(`${fp.tag}${escCls}`);
+    }
+    if (fp.aria) {
+        const escAria = fp.aria.replace(/["\\]/g, '\\$&');
+        selectors.push(`${fp.tag}[aria-label="${escAria}"]`);
+    }
+    if (fp.title) {
+        const escTitle = fp.title.replace(/["\\]/g, '\\$&');
+        selectors.push(`${fp.tag}[title="${escTitle}"]`);
+    }
+
+    const candidates = new Set();
+    for (const sel of selectors) {
+        try {
+            for (const el of searchRoot.querySelectorAll(sel)) {
+                if (!usedElements.has(el) && !isExcludedElement(el) && !isStableId(el.id)) {
+                    candidates.add(el);
+                }
+            }
+        } catch {}
+    }
+
+    // 兜底：无稳定 id/特有 class/aria/title、仅靠内联 position: fixed + 短文本（如 FX、助）或内联 svg/img/fa 渲染的脚本悬浮钮
+    const hasContentSignal = Boolean(fp.text || fp.svgSig || fp.imgSig || fp.fa);
+    if (candidates.size === 0 && hasContentSignal) {
+        for (const el of collectBareFloatingCandidates(searchRoot, fp.tag, fp)) {
+            if (!usedElements.has(el)) candidates.add(el);
+        }
+    }
+
+    if (candidates.size === 0) return null;
+
+    let bestEl = null;
+    let bestScore = 0;
+
+    for (const el of candidates) {
+        let score = 0;
+        let distinctSignals = 0;
+        const parent = getParentEl(el);
+
+        if (fp.parentId && parent?.id === fp.parentId) {
+            score += 3;
+            distinctSignals++;
+        }
+        for (const [k, v] of Object.entries(fp.data || {})) {
+            if (el.getAttribute(k) === v) {
+                score += 5;
+                distinctSignals++;
+            }
+        }
+        if (fp.classes?.length) {
+            const hits = fp.classes.filter((c) => el.classList.contains(c)).length;
+            if (hits === fp.classes.length) {
+                score += 4;
+                distinctSignals++;
+            } else if (hits > 0) {
+                score += 1;
+            }
+        }
+        if (fp.fa && findFaClasses(el) === fp.fa) {
+            score += 5;
+            distinctSignals++;
+        }
+        if (fp.svgSig && computeSvgSignature(el) === fp.svgSig) {
+            score += 5;
+            distinctSignals++;
+        }
+        if (fp.imgSig && computeImageSignature(el) === fp.imgSig) {
+            score += 5;
+            distinctSignals++;
+        }
+        if (fp.aria && el.getAttribute('aria-label') === fp.aria) {
+            score += 5;
+            distinctSignals++;
+        }
+        if (fp.title && el.getAttribute('title') === fp.title) {
+            score += 4;
+            distinctSignals++;
+        }
+        if (fp.text && extractCleanText(el).slice(0, 24) === fp.text) {
+            score += 5;
+            distinctSignals++;
+        }
+
+        // 若该候选确实匹配到至少一项核心内容/属性信号，再叠加位置与同级索引作为温和消歧（防同类名纯图标撞车）
+        if (distinctSignals >= 1) {
+            if (isFloatingLike(el)) score += 1;
+            if (fp.edgeHint && getEdgeHint(el) === fp.edgeHint) score += 1.5;
+            if (Number.isInteger(fp.domIdx) && fp.domIdx >= 0 && getSiblingTagIndex(el) === fp.domIdx) score += 1.2;
+        }
+
+        const bareFloatingPass = selectors.length === 0 && distinctSignals >= 1 && isFloatingLike(el) && score >= 6;
+        if (distinctSignals >= 2 || score >= 6 || bareFloatingPass) {
+            if (score > bestScore) {
+                bestScore = score;
+                bestEl = el;
+            }
+        }
+    }
+
+    return bestScore >= 5 ? bestEl : null;
+}
+
+function readStoredItems() {
+    try {
+        const raw = window.localStorage.getItem(ITEMS_STORAGE_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed)) return [];
+        return parsed
+            .filter((x) => x && typeof x.key === 'string' && x.fp && typeof x.fp === 'object')
+            .slice(0, MAX_ITEMS)
+            .map((x) => ({
+                key: x.key,
+                label: String(x.label || '扩展按钮').slice(0, 20),
+                fp: x.fp,
+                fa: typeof x.fa === 'string' ? x.fa : ''
+            }));
+    } catch {
+        return [];
+    }
+}
+
+function writeStoredItems(items) {
+    try {
+        const payload = items.slice(0, MAX_ITEMS).map((x) => ({
+            key: x.key,
+            label: x.label,
+            fp: x.fp,
+            fa: x.fa || ''
+        }));
+        window.localStorage.setItem(ITEMS_STORAGE_KEY, JSON.stringify(payload));
+    } catch {}
+}
+
+function readStoredPos() {
+    try {
+        const raw = window.localStorage.getItem(POS_STORAGE_KEY);
+        if (!raw) return { edge: 'right', topRatio: 0.44 };
+        const p = JSON.parse(raw);
+        const edge = p?.edge === 'left' ? 'left' : 'right';
+        const ratio = Number(p?.topRatio);
+        return {
+            edge,
+            topRatio: Number.isFinite(ratio) ? Math.max(0.12, Math.min(0.82, ratio)) : 0.44
+        };
+    } catch {
+        return { edge: 'right', topRatio: 0.44 };
+    }
+}
+
+function writeStoredPos(pos) {
+    try {
+        window.localStorage.setItem(POS_STORAGE_KEY, JSON.stringify({
+            edge: pos.edge === 'left' ? 'left' : 'right',
+            topRatio: Number(pos.topRatio.toFixed(4))
+        }));
+    } catch {}
+}
+
+function isDismissLikeSubButton(btn) {
+    const signals = [
+        btn.id,
+        typeof btn.className === 'string' ? btn.className : '',
+        btn.getAttribute('aria-label'),
+        btn.getAttribute('title'),
+        extractCleanText(btn)
+    ];
+    for (const s of signals) {
+        const trimmed = String(s || '').trim();
+        if (trimmed && DISMISS_SUBBUTTON_RE.test(trimmed)) return true;
+    }
+    return false;
+}
+
+function resolveMirrorClickTarget(srcEl, origTabIndex = null) {
+    if (srcEl.matches('button, a, [role="button"]')) return srcEl;
+    if (srcEl.hasAttribute('onclick')) return srcEl;
+    // 注意：srcEl 当前的 tabindex="-1" 是 Virgo 隐身时写入的，必须核查收录前的原始 tabindex
+    if (origTabIndex !== null && origTabIndex !== undefined && origTabIndex !== '-1') return srcEl;
+
+    const innerBtns = srcEl.querySelectorAll('button, a, [role="button"]');
+    if (innerBtns.length !== 1) return srcEl;
+
+    const inner = innerBtns[0];
+    if (isDismissLikeSubButton(inner)) return srcEl;
+
+    // 仅当内部唯一按钮为主触发区（占容器大部分面积或容器无独立外部文字）时才转发至内部按钮，绝不误点角标关闭钮
+    try {
+        const outerRect = srcEl.getBoundingClientRect();
+        const innerRect = inner.getBoundingClientRect();
+        if (outerRect.width > 0 && outerRect.height > 0 && innerRect.width > 0 && innerRect.height > 0) {
+            const fillsMain = innerRect.width >= outerRect.width * 0.55 && innerRect.height >= outerRect.height * 0.55;
+            if (fillsMain) return inner;
+            return srcEl;
+        }
+    } catch {}
+    const outerText = extractCleanText(srcEl);
+    const innerText = extractCleanText(inner);
+    if (!outerText || outerText === innerText) return inner;
+    return srcEl;
+}
+
+export function createEdgeRailManager() {
+    if (!document.body) {
+        return { refresh: () => {}, destroy: () => {} };
+    }
+
+    const mobileMq = window.matchMedia(MOBILE_MEDIA_QUERY);
+    const coarseMq = window.matchMedia(COARSE_MEDIA_QUERY);
+
+    // 清理可能残留的旧节点（防双挂载）
+    for (const staleId of [
+        'virgo-rail-handle',
+        'virgo-rail-snap-guide',
+        'virgo-rail-dock',
+        'virgo-rail-float-tip',
+        'virgo-rail-pick-overlay',
+        'virgo-rail-pick-highlight',
+        'virgo-rail-picker-banner',
+        'virgo-rail-pick-tag'
+    ]) {
+        document.getElementById(staleId)?.remove();
+    }
+
+    const pos = readStoredPos();
+    const state = {
+        edge: pos.edge,
+        topRatio: pos.topRatio,
+        open: false,
+        editing: false,
+        picking: false,
+        pickedInSession: 0,
+        renamingKey: null,
+        justAddedKey: null,
+        items: readStoredItems()
+    };
+
+    // key -> bound HTMLElement; el -> original attrs & inline styles snapshot; el -> heal rate window
+    const boundElements = new Map();
+    const savedAttrs = new WeakMap();
+    const attrHealState = new WeakMap();
+    const restoreTimers = new Map();
+    const observedShallowRoots = new Set();
+
+    let destroyed = false;
+    let rebindObserver = null;
+    let boundAttrObserver = null;
+    let isApplyingHiddenStyle = false;
+    let rebindRaf = 0;
+    let rebindSweepTimers = [];
+    let layoutRaf = 0;
+    let renderDockRaf = 0;
+    let renameFocusRaf = 0;
+    let pendingRenderAfterRename = false;
+    let dragCtx = null;
+    let lastPickedPointerAt = 0;
+    let suppressHandleClickUntil = 0;
+    let openedByPointerAt = 0;
+
+    // 1. 极简贴边磨砂微耳（收起态）与吸附提示线（常态 z-index 2800..2850 严格低于顶栏/抽屉/弹窗）
+    const snapGuide = document.createElement('div');
+    snapGuide.id = 'virgo-rail-snap-guide';
+    snapGuide.setAttribute('aria-hidden', 'true');
+
+    const handle = document.createElement('div');
+    handle.id = 'virgo-rail-handle';
+    handle.setAttribute('role', 'button');
+    handle.tabIndex = 0;
+    handle.setAttribute('aria-label', '侧边微光轨');
+    handle.setAttribute('aria-expanded', 'false');
+    const handleTab = document.createElement('div');
+    handleTab.className = 'virgo-rail-tab';
+    const handleChevron = document.createElement('span');
+    handleChevron.className = 'virgo-rail-tab-chevron';
+    handleChevron.setAttribute('aria-hidden', 'true');
+    handleTab.appendChild(handleChevron);
+    handle.appendChild(handleTab);
+
+    // 2. 双端统一纤细单列玻璃条（展开态）
+    const dock = document.createElement('aside');
+    dock.id = 'virgo-rail-dock';
+    dock.className = 'is-strip';
+    dock.hidden = true;
+    dock.setAttribute('aria-label', '侧边微光轨');
+
+    const stripHead = document.createElement('div');
+    stripHead.className = 'virgo-rail-strip-head';
+    stripHead.hidden = true;
+    const stripTitleWrap = document.createElement('div');
+    stripTitleWrap.className = 'virgo-rail-strip-title';
+    const stripTitleText = document.createElement('span');
+    stripTitleText.textContent = '整理侧边轨';
+    const countBadge = document.createElement('span');
+    countBadge.className = 'virgo-rail-count-pill';
+    countBadge.textContent = '0';
+    stripTitleWrap.append(stripTitleText, countBadge);
+    const headDoneBtn = document.createElement('button');
+    headDoneBtn.type = 'button';
+    headDoneBtn.className = 'virgo-rail-head-done';
+    headDoneBtn.textContent = '完成';
+    headDoneBtn.hidden = true;
+    stripHead.append(stripTitleWrap, headDoneBtn);
+
+    const renameBar = document.createElement('div');
+    renameBar.className = 'virgo-rail-rename-bar';
+    renameBar.hidden = true;
+    const renameInput = document.createElement('input');
+    renameInput.type = 'text';
+    renameInput.className = 'virgo-rail-rename-input';
+    renameInput.maxLength = 20;
+    renameInput.placeholder = '输入自定义名称…';
+    const renameOk = document.createElement('button');
+    renameOk.type = 'button';
+    renameOk.className = 'virgo-rail-rename-ok';
+    renameOk.setAttribute('aria-label', '保存名称');
+    renameOk.innerHTML = ICON_SVGS.check;
+    const renameCancel = document.createElement('button');
+    renameCancel.type = 'button';
+    renameCancel.className = 'virgo-rail-rename-cancel';
+    renameCancel.setAttribute('aria-label', '取消改名');
+    renameCancel.innerHTML = ICON_SVGS.close;
+    renameBar.append(renameInput, renameOk, renameCancel);
+
+    const scrollEl = document.createElement('div');
+    scrollEl.className = 'virgo-rail-scroll';
+
+    const toolsEl = document.createElement('div');
+    toolsEl.className = 'virgo-rail-tools';
+
+    dock.append(stripHead, renameBar, scrollEl, toolsEl);
+
+    // 3. 拾取模式全屏透明拦截护盾 + 独立高亮框 + 顶部完成横幅（仅拾取期显身，进入拾取时置为 body 末位压过任意 2147483647 浮球）
+    const pickOverlay = document.createElement('div');
+    pickOverlay.id = 'virgo-rail-pick-overlay';
+    pickOverlay.hidden = true;
+    pickOverlay.setAttribute('aria-hidden', 'true');
+
+    const pickHighlight = document.createElement('div');
+    pickHighlight.id = 'virgo-rail-pick-highlight';
+    pickHighlight.hidden = true;
+    pickHighlight.setAttribute('aria-hidden', 'true');
+
+    const pickerBanner = document.createElement('div');
+    pickerBanner.id = 'virgo-rail-picker-banner';
+    pickerBanner.hidden = true;
+    const pickerDot = document.createElement('span');
+    pickerDot.className = 'virgo-rail-picker-dot';
+    const pickerText = document.createElement('span');
+    pickerText.className = 'virgo-rail-picker-text';
+    pickerText.textContent = '点击要收录的悬浮按钮（Esc 退出）';
+    const pickerDone = document.createElement('button');
+    pickerDone.type = 'button';
+    pickerDone.className = 'virgo-rail-picker-done';
+    pickerDone.textContent = '完成';
+    pickerBanner.append(pickerDot, pickerText, pickerDone);
+
+    const pickTag = document.createElement('div');
+    pickTag.id = 'virgo-rail-pick-tag';
+    pickTag.hidden = true;
+
+    document.body.append(snapGuide, handle, dock, pickOverlay, pickHighlight, pickTag, pickerBanner);
+
+    function syncHandleState() {
+        const count = state.items.length;
+        handle.classList.toggle('has-items', count > 0);
+        handle.setAttribute('aria-label', count > 0 ? `侧边微光轨（已收纳 ${count} 项）` : '侧边微光轨');
+    }
+
+    function readComposerPad() {
+        try {
+            const raw = window.getComputedStyle(document.documentElement).getPropertyValue('--virgo-composer-pad');
+            const parsed = parseFloat(raw);
+            if (Number.isFinite(parsed) && parsed >= 60) return parsed;
+        } catch {}
+        return mobileMq.matches ? 124 : 132;
+    }
+
+    function getViewportSize() {
+        const vw = window.innerWidth || 1280;
+        const vh = (window.visualViewport?.height && window.visualViewport.height > 160)
+            ? Math.min(window.innerHeight || window.visualViewport.height, window.visualViewport.height)
+            : (window.innerHeight || 800);
+        return { vw, vh };
+    }
+
+    function getVerticalBounds(boxH) {
+        const { vh } = getViewportSize();
+        const isWelcome = document.documentElement.getAttribute('data-virgo-welcome') === '1';
+        const topSafe = mobileMq.matches ? (isWelcome ? 116 : 76) : 64;
+        const bottomSafe = readComposerPad() + (mobileMq.matches ? 56 : 52);
+        const maxTop = Math.max(topSafe, vh - boxH - bottomSafe);
+        return { minTop: topSafe, maxTop };
+    }
+
+    function clampHandleTop(px) {
+        const hH = handle.offsetHeight || (mobileMq.matches ? 56 : 64);
+        const { minTop, maxTop } = getVerticalBounds(hH);
+        return Math.max(minTop, Math.min(maxTop, px));
+    }
+
+    function positionHandle(instant = false) {
+        if (destroyed) return;
+        const { vw, vh } = getViewportSize();
+        const hW = handle.offsetWidth || (mobileMq.matches ? 32 : 24);
+        const hH = handle.offsetHeight || (mobileMq.matches ? 56 : 64);
+        const clampedTop = clampHandleTop(state.topRatio * vh - hH / 2);
+        const edgeInset = mobileMq.matches ? 6 : 0;
+
+        if (instant) handle.style.transition = 'none';
+        handle.style.top = `${Math.round(clampedTop)}px`;
+        handle.style.right = '';
+        if (state.edge === 'right') {
+            handle.classList.add('is-right');
+            handle.classList.remove('is-left');
+            handle.style.left = `${Math.max(0, Math.round(vw - hW - edgeInset))}px`;
+        } else {
+            handle.classList.add('is-left');
+            handle.classList.remove('is-right');
+            handle.style.left = `${edgeInset}px`;
+        }
+        if (instant) {
+            void handle.offsetWidth;
+            handle.style.transition = '';
+        }
+    }
+
+    function syncScrollFade() {
+        const overflow = scrollEl.scrollHeight > scrollEl.clientHeight + 2;
+        scrollEl.classList.toggle('has-more-top', overflow && scrollEl.scrollTop > 4);
+        scrollEl.classList.toggle(
+            'has-more-bottom',
+            overflow && scrollEl.scrollTop + scrollEl.clientHeight < scrollEl.scrollHeight - 4
+        );
+    }
+
+    function positionDock() {
+        if (destroyed || !state.open) return;
+        const { vh } = getViewportSize();
+        const hTop = parseFloat(handle.style.top) || vh * state.topRatio;
+        const hH = handle.offsetHeight || (mobileMq.matches ? 56 : 64);
+        const hCenter = hTop + hH / 2;
+
+        dock.classList.toggle('from-right', state.edge === 'right');
+        dock.classList.toggle('from-left', state.edge === 'left');
+
+        const edgeGap = mobileMq.matches ? 14 : 18;
+        if (state.edge === 'right') {
+            dock.style.left = '';
+            dock.style.right = `${edgeGap}px`;
+        } else {
+            dock.style.right = '';
+            dock.style.left = `${edgeGap}px`;
+        }
+
+        const dockH = dock.offsetHeight || 160;
+        const isWelcome = document.documentElement.getAttribute('data-virgo-welcome') === '1';
+        const minTop = mobileMq.matches ? (isWelcome ? 104 : 64) : 58;
+        const keyboardOpen = mobileMq.matches && window.visualViewport && window.visualViewport.height < (window.innerHeight || 800) - 120;
+        const bottomGap = keyboardOpen
+            ? 12
+            : (mobileMq.matches
+                ? Math.max(46, Math.min(readComposerPad() + 8, Math.round(vh * 0.24)))
+                : Math.max(36, Math.min(readComposerPad() - 24, 120)));
+        const maxTop = Math.max(minTop, vh - dockH - bottomGap);
+        const targetTop = Math.max(minTop, Math.min(maxTop, Math.round(hCenter - dockH / 2)));
+        dock.style.top = `${targetTop}px`;
+        syncScrollFade();
+    }
+
+    function isHiddenStateIntact(el, key) {
+        if (!el || !el.isConnected) return false;
+        if (!el.classList.contains('virgo-rail-src-hidden')) return false;
+        if (el.getAttribute('data-virgo-rail-bound') !== key) return false;
+        if (el.style) {
+            if (el.style.getPropertyValue('opacity') !== '0' || el.style.getPropertyPriority('opacity') !== 'important') return false;
+            if (el.style.getPropertyValue('visibility') !== 'hidden' || el.style.getPropertyPriority('visibility') !== 'important') return false;
+            if (el.style.getPropertyValue('pointer-events') !== 'none' || el.style.getPropertyPriority('pointer-events') !== 'important') return false;
+        }
+        return true;
+    }
+
+    function applyHiddenStyles(el, key) {
+        isApplyingHiddenStyle = true;
+        try {
+            el.setAttribute('data-virgo-rail-bound', key);
+            el.classList.add('virgo-rail-src-hidden');
+            el.setAttribute('aria-hidden', 'true');
+            el.setAttribute('tabindex', '-1');
+            if (el.style) {
+                el.style.setProperty('opacity', '0', 'important');
+                el.style.setProperty('visibility', 'hidden', 'important');
+                el.style.setProperty('pointer-events', 'none', 'important');
+            }
+        } finally {
+            boundAttrObserver?.takeRecords();
+            isApplyingHiddenStyle = false;
+        }
+    }
+
+    function restoreInlineProp(el, prop, tuple) {
+        if (!el.style) return;
+        const [val, prio] = tuple || ['', ''];
+        if (val) el.style.setProperty(prop, val, prio || '');
+        else el.style.removeProperty(prop);
+    }
+
+    // 非破坏性隐藏 & 100% 精确还原（兼容行内 !important 覆写与 Shadow DOM，绝不强行显出原已隐藏节点）
+    function attachSourceElement(key, el) {
+        if (!(el instanceof Element) || !el.isConnected) return;
+        const prev = boundElements.get(key);
+        if (prev === el && isHiddenStateIntact(el, key)) return;
+        if (prev && prev !== el) detachSourceElement(key, false);
+
+        if (!savedAttrs.has(el)) {
+            savedAttrs.set(el, {
+                ariaHidden: el.getAttribute('aria-hidden'),
+                tabIndex: el.getAttribute('tabindex'),
+                hadStyleAttr: el.hasAttribute('style'),
+                opacity: el.style ? [el.style.getPropertyValue('opacity'), el.style.getPropertyPriority('opacity')] : ['', ''],
+                visibility: el.style ? [el.style.getPropertyValue('visibility'), el.style.getPropertyPriority('visibility')] : ['', ''],
+                pointerEvents: el.style ? [el.style.getPropertyValue('pointer-events'), el.style.getPropertyPriority('pointer-events')] : ['', '']
+            });
+        }
+        applyHiddenStyles(el, key);
+        boundElements.set(key, el);
+        observeBoundElementAttrs(el);
+        ensurePersistentObservers();
+    }
+
+    function detachSourceElement(key, pulseRestore = false) {
+        const el = boundElements.get(key);
+        boundElements.delete(key);
+        if (!(el instanceof Element)) return;
+
+        isApplyingHiddenStyle = true;
+        try {
+            el.removeAttribute('data-virgo-rail-bound');
+            el.classList.remove('virgo-rail-src-hidden');
+            const orig = savedAttrs.get(el);
+            if (orig) {
+                if (orig.ariaHidden === null) el.removeAttribute('aria-hidden');
+                else el.setAttribute('aria-hidden', orig.ariaHidden);
+                if (orig.tabIndex === null) el.removeAttribute('tabindex');
+                else el.setAttribute('tabindex', orig.tabIndex);
+                restoreInlineProp(el, 'opacity', orig.opacity);
+                restoreInlineProp(el, 'visibility', orig.visibility);
+                restoreInlineProp(el, 'pointer-events', orig.pointerEvents);
+                if (!orig.hadStyleAttr && el.getAttribute('style') === '') {
+                    el.removeAttribute('style');
+                }
+                savedAttrs.delete(el);
+            } else {
+                el.removeAttribute('aria-hidden');
+                el.removeAttribute('tabindex');
+                el.style?.removeProperty('opacity');
+                el.style?.removeProperty('visibility');
+                el.style?.removeProperty('pointer-events');
+            }
+        } finally {
+            boundAttrObserver?.takeRecords();
+            isApplyingHiddenStyle = false;
+        }
+        attrHealState.delete(el);
+        if (boundAttrObserver && boundElements.size > 0) {
+            boundAttrObserver.disconnect();
+            for (const boundEl of boundElements.values()) {
+                observeBoundElementAttrs(boundEl);
+            }
+        }
+
+        if (pulseRestore && el.isConnected) {
+            el.classList.remove('virgo-rail-just-restored');
+            void el.offsetWidth;
+            el.classList.add('virgo-rail-just-restored');
+            const t = window.setTimeout(() => {
+                restoreTimers.delete(t);
+                el.classList.remove('virgo-rail-just-restored');
+            }, 680);
+            restoreTimers.set(t, el);
+        }
+    }
+
+    function clearSweepTimers() {
+        for (const t of rebindSweepTimers) window.clearTimeout(t);
+        rebindSweepTimers = [];
+    }
+
+    function stopRebindObservers() {
+        if (rebindObserver) {
+            rebindObserver.disconnect();
+            rebindObserver = null;
+        }
+        if (boundAttrObserver) {
+            boundAttrObserver.disconnect();
+            boundAttrObserver = null;
+        }
+        observedShallowRoots.clear();
+        if (rebindRaf) {
+            window.cancelAnimationFrame(rebindRaf);
+            rebindRaf = 0;
+        }
+        clearSweepTimers();
+    }
+
+    function scheduleRebind() {
+        if (destroyed || state.items.length === 0 || rebindRaf) return;
+        rebindRaf = window.requestAnimationFrame(() => {
+            rebindRaf = 0;
+            rebindPending();
+        });
+    }
+
+    function canObserveShallowRoot(node) {
+        if (!(node instanceof Element || node instanceof ShadowRoot)) return false;
+        if (node instanceof Element) {
+            if (!node.isConnected) return false;
+            if (node === document.documentElement) return false;
+            if (node.id === 'chat' || node.id === 'sheld' || node.closest?.('#chat')) return false;
+            if (isVirgoOwnedNode(node)) return false;
+        }
+        return true;
+    }
+
+    function observeShallowRoot(node) {
+        if (!rebindObserver || !canObserveShallowRoot(node) || observedShallowRoots.has(node)) return;
+        observedShallowRoots.add(node);
+        try {
+            rebindObserver.observe(node, { childList: true, subtree: false });
+        } catch {}
+    }
+
+    function observeBoundElementAttrs(el) {
+        if (!boundAttrObserver || !(el instanceof Element) || !el.isConnected) return;
+        try {
+            boundAttrObserver.observe(el, { attributes: true, attributeFilter: ['class', 'style'] });
+        } catch {}
+    }
+
+    function refreshShallowObservedRoots() {
+        if (!rebindObserver || destroyed || state.items.length === 0) return;
+        // 清理已从 DOM 脱离的旧父容器引用
+        for (const r of [...observedShallowRoots]) {
+            if (r instanceof Element && !r.isConnected) observedShallowRoots.delete(r);
+        }
+        observeShallowRoot(document.body);
+        observeShallowRoot(document.getElementById('movingDivs'));
+
+        for (const item of state.items) {
+            if (item.fp?.parentId) {
+                observeShallowRoot(document.getElementById(item.fp.parentId));
+            }
+            if (item.fp?.shadowHostId) {
+                const sr = document.getElementById(item.fp.shadowHostId)?.shadowRoot;
+                if (sr) observeShallowRoot(sr);
+            }
+        }
+        for (const el of boundElements.values()) {
+            if (!el?.isConnected) continue;
+            const p = getParentEl(el);
+            if (p && p !== document.body) observeShallowRoot(p);
+            const root = el.getRootNode?.();
+            if (root instanceof ShadowRoot) observeShallowRoot(root);
+        }
+    }
+
+    /**
+     * 当且仅当 state.items.length > 0 时维持常驻浅层观察（subtree: false，严排 #chat/#sheld，AI 流式 0 触发）
+     * 以及已绑节点自身 class/style 属性守卫；items 清空或 destroy() 即刻 100% 断开
+     */
+    function ensurePersistentObservers() {
+        if (destroyed || state.items.length === 0) {
+            stopRebindObservers();
+            return;
+        }
+        if (!rebindObserver) {
+            rebindObserver = new MutationObserver((mutations) => {
+                if (destroyed || state.items.length === 0) return;
+                for (const m of mutations) {
+                    if ((m.addedNodes && m.addedNodes.length > 0) || (m.removedNodes && m.removedNodes.length > 0)) {
+                        scheduleRebind();
+                        return;
+                    }
+                }
+            });
+        }
+        if (!boundAttrObserver) {
+            boundAttrObserver = new MutationObserver((mutations) => {
+                if (destroyed || isApplyingHiddenStyle || state.items.length === 0) return;
+                const now = Date.now();
+                let needHeal = false;
+                for (const m of mutations) {
+                    const el = m.target;
+                    if (!(el instanceof Element)) continue;
+                    const key = el.getAttribute('data-virgo-rail-bound') || [...boundElements.entries()].find(([, v]) => v === el)?.[0];
+                    if (!key || boundElements.get(key) !== el) continue;
+                    if (isHiddenStateIntact(el, key)) continue;
+                    // 单节点频率熔断，防恶意高频动画死循环耗电
+                    let rec = attrHealState.get(el);
+                    if (!rec || now - rec.since > ATTR_HEAL_WINDOW_MS) {
+                        rec = { since: now, count: 0 };
+                        attrHealState.set(el, rec);
+                    }
+                    if (rec.count < ATTR_HEAL_MAX_IN_WINDOW) {
+                        rec.count++;
+                        needHeal = true;
+                    }
+                }
+                if (needHeal) scheduleRebind();
+            });
+            for (const el of boundElements.values()) {
+                observeBoundElementAttrs(el);
+            }
+        }
+        refreshShallowObservedRoots();
+    }
+
+    function scheduleBoundedSweeps(delays) {
+        clearSweepTimers();
+        if (destroyed || state.items.length === 0) return;
+        for (const delay of delays) {
+            const t = window.setTimeout(() => {
+                rebindSweepTimers = rebindSweepTimers.filter((id) => id !== t);
+                if (!destroyed && state.items.length > 0) rebindPending();
+            }, delay);
+            rebindSweepTimers.push(t);
+        }
+    }
+
+    function rebindPending() {
+        if (destroyed) return 0;
+        if (state.items.length === 0) {
+            stopRebindObservers();
+            return 0;
+        }
+
+        for (const [key, el] of [...boundElements.entries()]) {
+            if (!el || !el.isConnected) boundElements.delete(key);
+        }
+
+        const used = new Set(boundElements.values());
+        let unresolved = 0;
+        let newlyBound = false;
+
+        for (const item of state.items) {
+            const existing = boundElements.get(item.key);
+            if (existing && existing.isConnected) {
+                if (!isHiddenStateIntact(existing, item.key)) {
+                    applyHiddenStyles(existing, item.key);
+                    newlyBound = true;
+                }
+                continue;
+            }
+            const found = findElementByFingerprint(item.fp, used);
+            if (found) {
+                attachSourceElement(item.key, found);
+                used.add(found);
+                newlyBound = true;
+            } else {
+                unresolved++;
+            }
+        }
+
+        ensurePersistentObservers();
+        if (unresolved === 0) {
+            clearSweepTimers();
+        }
+        if (newlyBound && state.open) {
+            if (state.renamingKey) pendingRenderAfterRename = true;
+            else render();
+        }
+        return unresolved;
+    }
+
+    function startRename(key) {
+        const item = state.items.find((x) => x.key === key);
+        if (!item) return;
+        state.renamingKey = key;
+        renameBar.hidden = false;
+        renameInput.value = item.label;
+        positionDock();
+        if (renameFocusRaf) window.cancelAnimationFrame(renameFocusRaf);
+        renameFocusRaf = window.requestAnimationFrame(() => {
+            renameFocusRaf = 0;
+            if (destroyed || renameBar.hidden) return;
+            renameInput.focus();
+            renameInput.select();
+        });
+    }
+
+    function closeRename() {
+        if (renameFocusRaf) {
+            window.cancelAnimationFrame(renameFocusRaf);
+            renameFocusRaf = 0;
+        }
+        state.renamingKey = null;
+        renameBar.hidden = true;
+        if (pendingRenderAfterRename) {
+            pendingRenderAfterRename = false;
+            if (state.open) render();
+            return;
+        }
+        positionDock();
+    }
+
+    function commitRename() {
+        if (!state.renamingKey) return;
+        const val = renameInput.value.trim().slice(0, 20);
+        const item = state.items.find((x) => x.key === state.renamingKey);
+        if (item && val) {
+            item.label = val;
+            writeStoredItems(state.items);
+        }
+        pendingRenderAfterRename = false;
+        closeRename();
+        render();
+    }
+
+    function ejectItem(key) {
+        const idx = state.items.findIndex((x) => x.key === key);
+        if (idx === -1) return;
+        state.items.splice(idx, 1);
+        writeStoredItems(state.items);
+        if (state.renamingKey === key) closeRename();
+        detachSourceElement(key, true);
+        if (state.items.length === 0) {
+            state.editing = false;
+            stopRebindObservers();
+        } else {
+            refreshShallowObservedRoots();
+        }
+        syncHandleState();
+        render();
+    }
+
+    function ejectAllItems() {
+        const keys = state.items.map((x) => x.key);
+        state.items = [];
+        writeStoredItems(state.items);
+        state.editing = false;
+        pendingRenderAfterRename = false;
+        closeRename();
+        for (const key of keys) detachSourceElement(key, true);
+        stopRebindObservers();
+        syncHandleState();
+        render();
+    }
+
+    function triggerMirrorClick(item) {
+        let srcEl = boundElements.get(item.key);
+        if (!srcEl || !srcEl.isConnected) {
+            rebindPending();
+            srcEl = boundElements.get(item.key);
+        }
+        setOpen(false);
+        if (!srcEl || !srcEl.isConnected) return;
+
+        const origTabIndex = savedAttrs.get(srcEl)?.tabIndex ?? null;
+        const clickTarget = resolveMirrorClickTarget(srcEl, origTabIndex);
+        let cx = 0;
+        let cy = 0;
+        try {
+            const r = clickTarget.getBoundingClientRect();
+            cx = Math.round(r.left + r.width / 2);
+            cy = Math.round(r.top + r.height / 2);
+        } catch {}
+
+        // 兼容仅监听 mousedown+mouseup 或 pointerdown+pointerup 的拖拽悬浮球，并忠实按浏览器原生顺序派发
+        const mouseInit = { bubbles: true, cancelable: true, view: window, button: 0, clientX: cx, clientY: cy };
+        try {
+            if (typeof PointerEvent === 'function') {
+                clickTarget.dispatchEvent(new PointerEvent('pointerdown', { ...mouseInit, buttons: 1, pointerId: 1, isPrimary: true, pointerType: 'mouse' }));
+            }
+            clickTarget.dispatchEvent(new MouseEvent('mousedown', { ...mouseInit, buttons: 1 }));
+            if (typeof PointerEvent === 'function') {
+                clickTarget.dispatchEvent(new PointerEvent('pointerup', { ...mouseInit, buttons: 0, pointerId: 1, isPrimary: true, pointerType: 'mouse' }));
+            }
+            clickTarget.dispatchEvent(new MouseEvent('mouseup', { ...mouseInit, buttons: 0 }));
+            if (typeof clickTarget.click === 'function') {
+                clickTarget.click();
+            } else {
+                clickTarget.dispatchEvent(new MouseEvent('click', { ...mouseInit, buttons: 0 }));
+            }
+        } catch {}
+    }
+
+    function render() {
+        if (destroyed) return;
+        syncHandleState();
+
+        const prevScrollTop = scrollEl.scrollTop;
+
+        dock.classList.add('is-strip');
+        dock.classList.toggle('is-editing', state.editing);
+
+        stripHead.hidden = !state.editing;
+        countBadge.textContent = String(state.items.length);
+        stripTitleText.textContent = '整理侧边轨';
+        headDoneBtn.hidden = !state.editing;
+
+        scrollEl.innerHTML = '';
+        toolsEl.innerHTML = '';
+
+        if (state.items.length === 0) {
+            const empty = document.createElement('div');
+            empty.className = 'virgo-rail-empty';
+            const title = document.createElement('div');
+            title.className = 'virgo-rail-empty-title';
+            title.textContent = '侧边轨为空';
+            const desc = document.createElement('div');
+            desc.className = 'virgo-rail-empty-desc';
+            desc.textContent = '点击下方「+ 拾取」点选页面悬浮钮，纯镜像代理、零 DOM 搬迁';
+            empty.append(title, desc);
+            scrollEl.appendChild(empty);
+        } else {
+            for (const item of state.items) {
+                const srcEl = boundElements.get(item.key) || null;
+                const row = document.createElement('div');
+                row.className = 'virgo-rail-row';
+                row.setAttribute('role', 'button');
+                row.tabIndex = 0;
+                if (!srcEl || !srcEl.isConnected) row.classList.add('is-offline');
+                if (state.justAddedKey === item.key) row.classList.add('is-newly-added');
+
+                row.appendChild(buildHarmonizedWell(srcEl, item.label, { fa: item.fa }));
+
+                const labelEl = document.createElement('span');
+                labelEl.className = 'virgo-rail-row-label';
+                labelEl.textContent = item.label;
+                row.appendChild(labelEl);
+
+                if (state.editing) {
+                    const acts = document.createElement('div');
+                    acts.className = 'virgo-rail-row-actions';
+
+                    const rnBtn = document.createElement('button');
+                    rnBtn.type = 'button';
+                    rnBtn.className = 'virgo-rail-row-act is-rename';
+                    rnBtn.setAttribute('aria-label', `重命名 ${item.label}`);
+                    rnBtn.innerHTML = ICON_SVGS.rename;
+                    rnBtn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        startRename(item.key);
+                    });
+
+                    const ejBtn = document.createElement('button');
+                    ejBtn.type = 'button';
+                    ejBtn.className = 'virgo-rail-row-act is-eject';
+                    ejBtn.setAttribute('aria-label', `移出还原 ${item.label}`);
+                    ejBtn.innerHTML = ICON_SVGS.eject;
+                    ejBtn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        ejectItem(item.key);
+                    });
+
+                    acts.append(rnBtn, ejBtn);
+                    row.appendChild(acts);
+                }
+
+                row.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    if (e.isTrusted && Date.now() - openedByPointerAt < 220) return;
+                    if (state.editing) startRename(item.key);
+                    else triggerMirrorClick(item);
+                });
+                row.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        row.click();
+                    }
+                });
+
+                scrollEl.appendChild(row);
+            }
+        }
+
+        const pickBtn = document.createElement('button');
+        pickBtn.type = 'button';
+        pickBtn.className = 'virgo-rail-strip-btn is-pick';
+        pickBtn.innerHTML = `${ICON_SVGS.plus}<span>拾取</span>`;
+        pickBtn.addEventListener('click', startPicking);
+        toolsEl.appendChild(pickBtn);
+
+        if (state.items.length > 0) {
+            if (state.editing) {
+                const ejectAllBtn = document.createElement('button');
+                ejectAllBtn.type = 'button';
+                ejectAllBtn.className = 'virgo-rail-strip-btn is-danger';
+                ejectAllBtn.textContent = '全部移出';
+                ejectAllBtn.addEventListener('click', ejectAllItems);
+                toolsEl.appendChild(ejectAllBtn);
+            } else {
+                const orgBtn = document.createElement('button');
+                orgBtn.type = 'button';
+                orgBtn.className = 'virgo-rail-strip-btn';
+                orgBtn.innerHTML = `${ICON_SVGS.edit}<span>整理</span>`;
+                orgBtn.addEventListener('click', () => {
+                    state.editing = true;
+                    render();
+                });
+                toolsEl.appendChild(orgBtn);
+            }
+        }
+
+        if (prevScrollTop > 0) {
+            scrollEl.scrollTop = prevScrollTop;
+        }
+
+        if (renderDockRaf) window.cancelAnimationFrame(renderDockRaf);
+        renderDockRaf = window.requestAnimationFrame(() => {
+            renderDockRaf = 0;
+            if (destroyed) return;
+            positionDock();
+            syncScrollFade();
+        });
+    }
+
+    function setOpen(next) {
+        if (destroyed) return;
+        if (state.picking && next) stopPicking(false);
+        state.open = Boolean(next);
+        if (state.open && state.items.length > 0) {
+            rebindPending();
+        }
+        if (!state.open) {
+            if (renderDockRaf) {
+                window.cancelAnimationFrame(renderDockRaf);
+                renderDockRaf = 0;
+            }
+            state.editing = false;
+            state.justAddedKey = null;
+            pendingRenderAfterRename = false;
+            closeRename();
+        }
+        dock.hidden = !state.open;
+        handle.classList.toggle('is-open', state.open);
+        handle.setAttribute('aria-expanded', state.open ? 'true' : 'false');
+        if (state.open) render();
+    }
+
+    // 拾取模式：置顶全屏透明拦截护盾 + Open Shadow DOM / pointer-events:none 穿透识别 + 独立高亮选框
+    function clearPickHover() {
+        pickHighlight.hidden = true;
+        pickTag.hidden = true;
+    }
+
+    function resolveCandidateFromStack(root, clientX, clientY, depth = 0) {
+        if (!root || typeof root.elementsFromPoint !== 'function' || depth > 3) return null;
+        const stack = root.elementsFromPoint(clientX, clientY);
+        for (const node of stack) {
+            if (!(node instanceof Element)) continue;
+            if (isVirgoOwnedNode(node)) continue;
+            if (isExcludedElement(node)) return null;
+            // 若命中开放式 Shadow DOM 宿主，优先穿透至内部真实悬浮按钮
+            if (node.shadowRoot && typeof node.shadowRoot.elementsFromPoint === 'function') {
+                const insideShadow = resolveCandidateFromStack(node.shadowRoot, clientX, clientY, depth + 1);
+                if (insideShadow) return insideShadow;
+            }
+            const candidate = resolvePickTarget(node);
+            if (candidate) return candidate;
+        }
+        return null;
+    }
+
+    function findPickCandidateAtPoint(clientX, clientY) {
+        if (!Number.isFinite(clientX) || !Number.isFinite(clientY)) return null;
+        return resolveCandidateFromStack(document, clientX, clientY, 0);
+    }
+
+    function showPickHighlight(candidate) {
+        const rect = candidate.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) {
+            clearPickHover();
+            return;
+        }
+
+        let radius = 10;
+        try {
+            const rawR = parseFloat(window.getComputedStyle(candidate).borderRadius);
+            if (Number.isFinite(rawR)) {
+                radius = Math.min(28, Math.max(6, Math.round(rawR) + 3));
+            }
+        } catch {}
+
+        pickHighlight.style.left = `${Math.round(rect.left - 3)}px`;
+        pickHighlight.style.top = `${Math.round(rect.top - 3)}px`;
+        pickHighlight.style.width = `${Math.round(rect.width + 6)}px`;
+        pickHighlight.style.height = `${Math.round(rect.height + 6)}px`;
+        pickHighlight.style.borderRadius = `${radius}px`;
+        pickHighlight.hidden = false;
+
+        const label = deriveDefaultLabel(candidate);
+        pickTag.textContent = `+ 收录「${label}」`;
+        pickTag.hidden = false;
+        const tagW = pickTag.offsetWidth || 108;
+        const { vw, vh } = getViewportSize();
+        const left = Math.max(8, Math.min(vw - tagW - 8, rect.left + rect.width / 2 - tagW / 2));
+        const top = rect.top > 72 ? rect.top - 32 : Math.min(vh - 34, rect.bottom + 8);
+        pickTag.style.left = `${Math.round(left)}px`;
+        pickTag.style.top = `${Math.round(top)}px`;
+    }
+
+    function allocateUniqueItemKey(baseKey, fp, target) {
+        // 稳定 ID 全球唯一；无 ID 同类名同外观的物理独立按钮自动分配不撞车后缀（#2, #3...）
+        if (fp.id) return baseKey;
+        const existingItem = state.items.find((x) => x.key === baseKey);
+        if (!existingItem) return baseKey;
+        const existingEl = boundElements.get(baseKey);
+        if (!existingEl || existingEl === target || !existingEl.isConnected) {
+            return baseKey;
+        }
+        let n = 2;
+        while (state.items.some((x) => x.key === `${baseKey}#${n}`)) n++;
+        return `${baseKey}#${n}`;
+    }
+
+    function collectElement(target) {
+        if (!target || isExcludedElement(target)) return false;
+        if (state.items.length >= MAX_ITEMS) return false;
+        // 若该物理节点本身已被收录，直接确保其隐身并返回，绝不重复收录
+        const alreadyBoundKey = target.getAttribute('data-virgo-rail-bound');
+        if (alreadyBoundKey && boundElements.get(alreadyBoundKey) === target) {
+            applyHiddenStyles(target, alreadyBoundKey);
+            return false;
+        }
+        for (const [k, el] of boundElements.entries()) {
+            if (el === target) {
+                applyHiddenStyles(target, k);
+                return false;
+            }
+        }
+
+        const fp = buildFingerprint(target);
+        const baseKey = fingerprintKey(fp);
+        const key = allocateUniqueItemKey(baseKey, fp, target);
+        if (state.items.some((x) => x.key === key)) {
+            attachSourceElement(key, target);
+            return false;
+        }
+
+        const label = deriveDefaultLabel(target);
+        const entry = { key, label, fp, fa: fp.fa || '' };
+        state.items.push(entry);
+        writeStoredItems(state.items);
+        attachSourceElement(key, target);
+        state.justAddedKey = key;
+        state.pickedInSession += 1;
+        syncHandleState();
+        pickerText.textContent = `已收录「${label}」（共 ${state.pickedInSession} 项）· 继续点选或点完成`;
+        return true;
+    }
+
+    const onCapturePointerMove = (e) => {
+        if (!state.picking || destroyed) return;
+        if (pickerBanner.contains(e.target)) {
+            clearPickHover();
+            return;
+        }
+        const candidate = e.target === pickOverlay
+            ? findPickCandidateAtPoint(e.clientX, e.clientY)
+            : (resolvePickTarget(e.target) || findPickCandidateAtPoint(e.clientX, e.clientY));
+        if (!candidate) {
+            clearPickHover();
+            return;
+        }
+        showPickHighlight(candidate);
+    };
+
+    const onCapturePointerDown = (e) => {
+        if (!state.picking || destroyed) return;
+        if (pickerBanner.contains(e.target)) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+
+        const candidate = e.target === pickOverlay
+            ? findPickCandidateAtPoint(e.clientX, e.clientY)
+            : (resolvePickTarget(e.target) || findPickCandidateAtPoint(e.clientX, e.clientY));
+        lastPickedPointerAt = Date.now();
+        clearPickHover();
+        if (candidate) {
+            collectElement(candidate);
+        } else {
+            pickerText.textContent = state.pickedInSession > 0
+                ? `此处非悬浮钮（已收录 ${state.pickedInSession} 项）· 请点悬浮按钮或点完成`
+                : '此处不是第三方悬浮按钮 · 请点选悬浮球或点完成';
+        }
+    };
+
+    const onCaptureSwallow = (e) => {
+        if (!state.picking || destroyed) return;
+        if (pickerBanner.contains(e.target)) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+    };
+
+    const onCaptureClick = (e) => {
+        if (!state.picking || destroyed) return;
+        if (pickerBanner.contains(e.target)) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        if (Date.now() - lastPickedPointerAt < 450) return;
+        const candidate = e.target === pickOverlay
+            ? findPickCandidateAtPoint(e.clientX, e.clientY)
+            : (resolvePickTarget(e.target) || findPickCandidateAtPoint(e.clientX, e.clientY));
+        clearPickHover();
+        if (candidate) {
+            collectElement(candidate);
+        }
+    };
+
+    function bindPickingListeners() {
+        window.addEventListener('pointermove', onCapturePointerMove, { capture: true, passive: true });
+        window.addEventListener('pointerdown', onCapturePointerDown, true);
+        window.addEventListener('mousedown', onCaptureSwallow, true);
+        window.addEventListener('pointerup', onCaptureSwallow, true);
+        window.addEventListener('mouseup', onCaptureSwallow, true);
+        window.addEventListener('touchstart', onCaptureSwallow, { capture: true, passive: false });
+        window.addEventListener('touchend', onCaptureSwallow, { capture: true, passive: false });
+        window.addEventListener('contextmenu', onCaptureSwallow, true);
+        window.addEventListener('click', onCaptureClick, true);
+    }
+
+    function unbindPickingListeners() {
+        window.removeEventListener('pointermove', onCapturePointerMove, true);
+        window.removeEventListener('pointerdown', onCapturePointerDown, true);
+        window.removeEventListener('mousedown', onCaptureSwallow, true);
+        window.removeEventListener('pointerup', onCaptureSwallow, true);
+        window.removeEventListener('mouseup', onCaptureSwallow, true);
+        window.removeEventListener('touchstart', onCaptureSwallow, true);
+        window.removeEventListener('touchend', onCaptureSwallow, true);
+        window.removeEventListener('contextmenu', onCaptureSwallow, true);
+        window.removeEventListener('click', onCaptureClick, true);
+    }
+
+    function startPicking() {
+        if (destroyed) return;
+        setOpen(false);
+        state.picking = true;
+        state.pickedInSession = 0;
+        lastPickedPointerAt = 0;
+        // 将拾取层置为 body 最末 4 节点（同为 z-index: 2147483647），确保彻底压过任意第三方 2147483647 悬浮球
+        document.body.append(pickOverlay, pickHighlight, pickTag, pickerBanner);
+        document.documentElement.setAttribute('data-virgo-rail-picking', '1');
+        handle.classList.add('is-picking');
+        pickerText.textContent = '点击要收录的悬浮按钮（Esc 退出）';
+        pickOverlay.hidden = false;
+        pickerBanner.hidden = false;
+        clearPickHover();
+        bindPickingListeners();
+    }
+
+    function stopPicking(openAfter = true) {
+        state.picking = false;
+        unbindPickingListeners();
+        document.documentElement.removeAttribute('data-virgo-rail-picking');
+        handle.classList.remove('is-picking');
+        pickOverlay.hidden = true;
+        pickerBanner.hidden = true;
+        clearPickHover();
+        if (openAfter && !destroyed) setOpen(true);
+    }
+
+    // 微耳拖拽与左右吸边（单击在 click 阶段展开，彻底杜绝 pointerup 提前显条导致同手势 click 穿透误点条目）
+    const onHandlePointerDown = (e) => {
+        if (destroyed || state.picking) return;
+        if (e.button !== 0 && e.pointerType === 'mouse') return;
+        e.stopPropagation();
+        const hRect = handle.getBoundingClientRect();
+        dragCtx = {
+            pointerId: e.pointerId,
+            startX: e.clientX,
+            startY: e.clientY,
+            originLeft: hRect.left,
+            originTop: hRect.top,
+            moved: false,
+            wasOpen: state.open,
+            previewEdge: state.edge
+        };
+        try {
+            handle.setPointerCapture(e.pointerId);
+        } catch {}
+    };
+
+    const onHandlePointerMove = (e) => {
+        if (!dragCtx || e.pointerId !== dragCtx.pointerId) return;
+        const dx = e.clientX - dragCtx.startX;
+        const dy = e.clientY - dragCtx.startY;
+        if (!dragCtx.moved && Math.hypot(dx, dy) >= 6) {
+            dragCtx.moved = true;
+            if (state.open) setOpen(false);
+            handle.classList.add('is-dragging');
+        }
+        if (!dragCtx.moved) return;
+
+        const { vw } = getViewportSize();
+        const hW = handle.offsetWidth || 24;
+        const nextTop = clampHandleTop(dragCtx.originTop + dy);
+        const nextLeft = Math.max(0, Math.min(vw - hW, dragCtx.originLeft + dx));
+        handle.style.left = `${Math.round(nextLeft)}px`;
+        handle.style.top = `${Math.round(nextTop)}px`;
+
+        const centerX = nextLeft + hW / 2;
+        const targetEdge = centerX < vw / 2 ? 'left' : 'right';
+        dragCtx.previewEdge = targetEdge;
+        if (targetEdge !== state.edge || Math.abs(dx) > 26) {
+            const guideInset = mobileMq.matches ? 8 : 5;
+            snapGuide.style.top = `${Math.round(nextTop + (handle.offsetHeight - 52) / 2)}px`;
+            snapGuide.style.left = targetEdge === 'left' ? `${guideInset}px` : '';
+            snapGuide.style.right = targetEdge === 'right' ? `${guideInset}px` : '';
+            snapGuide.classList.add('is-visible');
+        } else {
+            snapGuide.classList.remove('is-visible');
+        }
+    };
+
+    const finishDrag = (e) => {
+        if (!dragCtx || e.pointerId !== dragCtx.pointerId) return;
+        e.stopPropagation();
+        const ctx = dragCtx;
+        dragCtx = null;
+        try {
+            handle.releasePointerCapture(e.pointerId);
+        } catch {}
+        handle.classList.remove('is-dragging');
+        snapGuide.classList.remove('is-visible');
+
+        if (e.type === 'pointercancel') {
+            positionHandle(true);
+            return;
+        }
+        if (!ctx.moved) {
+            return;
+        }
+        suppressHandleClickUntil = Date.now() + 400;
+        const { vh } = getViewportSize();
+        const hH = handle.offsetHeight || (mobileMq.matches ? 56 : 64);
+        const finalTop = parseFloat(handle.style.top) || ctx.originTop;
+        state.edge = ctx.previewEdge;
+        state.topRatio = Math.max(0.12, Math.min(0.82, (finalTop + hH / 2) / Math.max(1, vh)));
+        writeStoredPos({ edge: state.edge, topRatio: state.topRatio });
+        positionHandle(false);
+    };
+
+    const onHandleClick = (e) => {
+        if (destroyed || state.picking) return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (Date.now() < suppressHandleClickUntil) return;
+        if (!state.open) openedByPointerAt = Date.now();
+        setOpen(!state.open);
+    };
+
+    const onHandleKeyDown = (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            setOpen(!state.open);
+        }
+    };
+
+    // 使用 capture: true 捕获文档按下事件，确保点击带 stopPropagation() 的弹窗或第三方面板也能正常收起侧边条
+    const onDocPointerDown = (e) => {
+        if (!state.open || destroyed) return;
+        const path = typeof e.composedPath === 'function' ? e.composedPath() : null;
+        if (path ? (path.includes(dock) || path.includes(handle)) : (dock.contains(e.target) || handle.contains(e.target))) {
+            return;
+        }
+        setOpen(false);
+    };
+
+    const onDocKeyDown = (e) => {
+        if (destroyed || e.key !== 'Escape') return;
+        if (e.isComposing || e.keyCode === 229) return;
+        if (state.renamingKey) {
+            closeRename();
+        } else if (state.picking) {
+            stopPicking(false);
+        } else if (state.editing) {
+            state.editing = false;
+            render();
+        } else if (state.open) {
+            setOpen(false);
+        }
+    };
+
+    const onScrollList = () => {
+        syncScrollFade();
+    };
+
+    // resize（含手机弹软键盘）仅重新定位微耳与侧边条，绝不全量 render() 重建列表打断输入或丢滚动位置
+    const scheduleLayoutSync = () => {
+        if (destroyed || layoutRaf) return;
+        layoutRaf = window.requestAnimationFrame(() => {
+            layoutRaf = 0;
+            if (destroyed) return;
+            positionHandle(true);
+            if (state.open) positionDock();
+            if (state.picking) clearPickHover();
+        });
+    };
+
+    const onRenameKeyDown = (e) => {
+        if (e.isComposing || e.keyCode === 229) return;
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            commitRename();
+        } else if (e.key === 'Escape') {
+            e.preventDefault();
+            closeRename();
+        }
+    };
+
+    const onHeadDone = () => {
+        state.editing = false;
+        closeRename();
+        render();
+    };
+
+    const onPickerDone = () => stopPicking(true);
+
+    // 绑定全部事件监听（与 destroy 严格 1:1 对称释放）
+    handle.addEventListener('pointerdown', onHandlePointerDown);
+    handle.addEventListener('pointermove', onHandlePointerMove);
+    handle.addEventListener('pointerup', finishDrag);
+    handle.addEventListener('pointercancel', finishDrag);
+    handle.addEventListener('click', onHandleClick);
+    handle.addEventListener('keydown', onHandleKeyDown);
+
+    scrollEl.addEventListener('scroll', onScrollList, { passive: true });
+    headDoneBtn.addEventListener('click', onHeadDone);
+    pickerDone.addEventListener('click', onPickerDone);
+    renameOk.addEventListener('click', commitRename);
+    renameCancel.addEventListener('click', closeRename);
+    renameInput.addEventListener('keydown', onRenameKeyDown);
+
+    document.addEventListener('pointerdown', onDocPointerDown, true);
+    document.addEventListener('keydown', onDocKeyDown);
+    document.addEventListener('virgo:composer-pad-change', scheduleLayoutSync);
+    window.addEventListener('resize', scheduleLayoutSync, { passive: true });
+    window.visualViewport?.addEventListener('resize', scheduleLayoutSync, { passive: true });
+    mobileMq.addEventListener?.('change', scheduleLayoutSync);
+    coarseMq.addEventListener?.('change', scheduleLayoutSync);
+
+    // 首次定位、微耳状态同步与常驻浅层观察启动
+    syncHandleState();
+    positionHandle(true);
+    if (state.items.length > 0) {
+        const unresolved = rebindPending();
+        ensurePersistentObservers();
+        if (unresolved > 0) scheduleBoundedSweeps([400, 1500, 4200]);
+    }
+
+    return {
+        refresh({ restartRebind = false } = {}) {
+            if (destroyed) return;
+            syncHandleState();
+            positionHandle(true);
+            if (state.items.length > 0) {
+                rebindPending();
+                ensurePersistentObservers();
+                if (restartRebind) {
+                    scheduleBoundedSweeps([220, 800, 2200]);
+                }
+            } else {
+                stopRebindObservers();
+            }
+            if (state.open) positionDock();
+        },
+        destroy() {
+            if (destroyed) return;
+            destroyed = true;
+            stopRebindObservers();
+            if (layoutRaf) {
+                window.cancelAnimationFrame(layoutRaf);
+                layoutRaf = 0;
+            }
+            if (renderDockRaf) {
+                window.cancelAnimationFrame(renderDockRaf);
+                renderDockRaf = 0;
+            }
+            if (renameFocusRaf) {
+                window.cancelAnimationFrame(renameFocusRaf);
+                renameFocusRaf = 0;
+            }
+            for (const [t, restoredEl] of restoreTimers.entries()) {
+                window.clearTimeout(t);
+                restoredEl?.classList?.remove('virgo-rail-just-restored');
+            }
+            restoreTimers.clear();
+
+            clearPickHover();
+            unbindPickingListeners();
+            document.documentElement.removeAttribute('data-virgo-rail-picking');
+
+            // 100% 精确还原全部已收纳第三方按钮（含原始行内样式与属性）
+            for (const key of [...boundElements.keys()]) {
+                detachSourceElement(key, false);
+            }
+
+            handle.removeEventListener('pointerdown', onHandlePointerDown);
+            handle.removeEventListener('pointermove', onHandlePointerMove);
+            handle.removeEventListener('pointerup', finishDrag);
+            handle.removeEventListener('pointercancel', finishDrag);
+            handle.removeEventListener('click', onHandleClick);
+            handle.removeEventListener('keydown', onHandleKeyDown);
+
+            scrollEl.removeEventListener('scroll', onScrollList);
+            headDoneBtn.removeEventListener('click', onHeadDone);
+            pickerDone.removeEventListener('click', onPickerDone);
+            renameOk.removeEventListener('click', commitRename);
+            renameCancel.removeEventListener('click', closeRename);
+            renameInput.removeEventListener('keydown', onRenameKeyDown);
+
+            document.removeEventListener('pointerdown', onDocPointerDown, true);
+            document.removeEventListener('keydown', onDocKeyDown);
+            document.removeEventListener('virgo:composer-pad-change', scheduleLayoutSync);
+            window.removeEventListener('resize', scheduleLayoutSync);
+            window.visualViewport?.removeEventListener('resize', scheduleLayoutSync);
+            mobileMq.removeEventListener?.('change', scheduleLayoutSync);
+            coarseMq.removeEventListener?.('change', scheduleLayoutSync);
+
+            snapGuide.remove();
+            handle.remove();
+            dock.remove();
+            pickOverlay.remove();
+            pickHighlight.remove();
+            pickerBanner.remove();
+            pickTag.remove();
+        }
+    };
+}

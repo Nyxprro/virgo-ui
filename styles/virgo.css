@@ -95,20 +95,20 @@ html[data-virgo-active="1"] {
   --v-composer-focus-bg: rgba(31, 33, 39, 0.84);
   --v-composer-sheen: linear-gradient(
     180deg,
-    rgba(255, 255, 255, 0.02) 0%,
-    rgba(255, 255, 255, 0) 12%
+    rgba(255, 255, 255, 0.036) 0%,
+    transparent 30%
   );
   --v-composer-border: rgba(255, 255, 255, 0.085);
-  --v-composer-shadow: 0 18px 46px rgba(0, 0, 0, 0.54), 0 4px 14px rgba(0, 0, 0, 0.34);
-  --v-composer-rim: inset 0 1px 0.5px rgba(255, 255, 255, 0.11),
-    inset 0 -0.5px 0 rgba(255, 255, 255, 0.025);
+  --v-composer-shadow: 0 14px 36px rgba(0, 0, 0, 0.44), 0 2px 8px rgba(0, 0, 0, 0.28);
+  --v-composer-rim: inset 0 1px 0.5px rgba(255, 255, 255, 0.135),
+    inset 0 -0.5px 0 rgba(255, 255, 255, 0.028);
   --v-composer-focus-border: color-mix(in srgb, var(--v-accent) 45%, transparent);
   --v-composer-focus-shadow: 0 0 0 2px rgba(94, 158, 255, 0.10),
     0 0 16px rgba(94, 158, 255, 0.14),
-    0 20px 50px rgba(0, 0, 0, 0.58),
-    0 4px 16px rgba(0, 0, 0, 0.36),
-    inset 0 1px 0.5px rgba(164, 204, 255, 0.13),
-    inset 0 -0.5px 0 rgba(255, 255, 255, 0.025);
+    0 16px 40px rgba(0, 0, 0, 0.48),
+    0 2px 10px rgba(0, 0, 0, 0.30),
+    inset 0 1px 0.5px rgba(164, 204, 255, 0.155),
+    inset 0 -0.5px 0 rgba(255, 255, 255, 0.028);
   --v-composer-icon: rgba(232, 230, 227, 0.45);
   --v-composer-icon-hover-bg: rgba(255, 255, 255, 0.08);
   --v-pill-bg: rgba(27, 28, 33, 0.72);
@@ -129,6 +129,15 @@ html[data-virgo-active="1"] {
   --v-send-idle-hover-bg: rgba(255, 255, 255, 0.075);
   --v-send-idle-hover-border: rgba(255, 255, 255, 0.19);
   --v-send-idle-color: rgba(232, 230, 227, 0.48);
+  --v-stop-bg: rgba(255, 255, 255, 0.095);
+  --v-stop-border: rgba(255, 255, 255, 0.16);
+  --v-stop-fg: #e8e6e3;
+  --v-stop-rim: inset 0 1px 0.5px rgba(255, 255, 255, 0.14);
+  --v-rail-well-bg: rgba(255, 255, 255, 0.068);
+  --v-rail-well-border: rgba(255, 255, 255, 0.065);
+  --v-rail-tab-bg: rgba(34, 36, 44, 0.84);
+  --v-rail-tab-border: rgba(255, 255, 255, 0.16);
+  --v-rail-tab-shadow: 0 4px 16px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.16);
   --v-glass-border: rgba(255, 255, 255, 0.09);
   --v-glass-shadow: 0 14px 40px rgba(0, 0, 0, 0.48), 0 2px 10px rgba(0, 0, 0, 0.28);
 
@@ -327,6 +336,15 @@ html[data-virgo-active="1"][data-virgo-scheme="light"] {
   --v-send-idle-hover-bg: var(--v-surface-hover);
   --v-send-idle-hover-border: var(--v-border-strong);
   --v-send-idle-color: var(--v-composer-icon);
+  --v-stop-bg: rgba(30, 48, 86, 0.088);
+  --v-stop-border: rgba(15, 23, 42, 0.17);
+  --v-stop-fg: #1b2028;
+  --v-stop-rim: inset 0 1px 0.5px rgba(255, 255, 255, 0.85);
+  --v-rail-well-bg: #edf1f8;
+  --v-rail-well-border: rgba(15, 23, 42, 0.065);
+  --v-rail-tab-bg: rgba(255, 255, 255, 0.92);
+  --v-rail-tab-border: rgba(15, 23, 42, 0.15);
+  --v-rail-tab-shadow: 0 3px 12px rgba(15, 23, 42, 0.11), 0 1px 3px rgba(15, 23, 42, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.98);
   --v-glass-border: rgba(15, 23, 42, 0.085);
   --v-glass-shadow: 0 12px 34px rgba(15, 23, 42, 0.10), 0 2px 8px rgba(15, 23, 42, 0.045);
 
@@ -515,6 +533,15 @@ html[data-virgo-active="1"][data-virgo-scheme="light"] {
     --v-send-idle-hover-bg: var(--v-surface-hover);
     --v-send-idle-hover-border: var(--v-border-strong);
     --v-send-idle-color: var(--v-composer-icon);
+    --v-stop-bg: rgba(30, 48, 86, 0.088);
+    --v-stop-border: rgba(15, 23, 42, 0.17);
+    --v-stop-fg: #1b2028;
+    --v-stop-rim: inset 0 1px 0.5px rgba(255, 255, 255, 0.85);
+    --v-rail-well-bg: #edf1f8;
+    --v-rail-well-border: rgba(15, 23, 42, 0.065);
+    --v-rail-tab-bg: rgba(255, 255, 255, 0.92);
+    --v-rail-tab-border: rgba(15, 23, 42, 0.15);
+    --v-rail-tab-shadow: 0 3px 12px rgba(15, 23, 42, 0.11), 0 1px 3px rgba(15, 23, 42, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.98);
     --v-glass-border: rgba(15, 23, 42, 0.085);
     --v-glass-shadow: 0 12px 34px rgba(15, 23, 42, 0.10), 0 2px 8px rgba(15, 23, 42, 0.045);
 
@@ -1801,14 +1828,26 @@ html[data-virgo-active="1"] #chat :is(.mes_text, .mes_reasoning) table:not([id],
   color: var(--v-text);
 }
 
-/* 思维链折叠块：轻盈胶囊触发条 + 细柔竖线，不与正文争视觉重量 */
+/* 思维链折叠块：100% 尊重原生默认折叠；展开态限高细轨滚动防霸屏，思考态胶囊微光呼吸，右上操作统一幽灵图标（零 :has()，不覆写 display） */
 html[data-virgo-active="1"] #chat .mes_reasoning_details {
-  margin: 0 0 11px 0;
+  margin: 0 0 11px 0 !important;
+}
+
+html[data-virgo-active="1"] #chat .mes_reasoning_details .mes_reasoning_summary {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+  margin-right: 0 !important;
+}
+
+html[data-virgo-active="1"] #chat .mes_reasoning_details .mes_reasoning_header_block {
+  min-width: 0;
 }
 
 html[data-virgo-active="1"] #chat .mes_reasoning_header {
   box-sizing: border-box;
   width: fit-content;
+  min-width: 0;
   max-width: 100%;
   align-items: center;
   gap: 6px;
@@ -1822,6 +1861,21 @@ html[data-virgo-active="1"] #chat .mes_reasoning_header {
   transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease !important;
 }
 
+html[data-virgo-active="1"] #chat .mes_reasoning_header_title {
+  display: inline-block;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html[data-virgo-active="1"] #chat .mes_reasoning_details .mes_reasoning_arrow {
+  right: 9px;
+  opacity: 0.72;
+  line-height: 1;
+}
+
 @media (hover: hover) {
   html[data-virgo-active="1"] #chat .mes_reasoning_header:hover {
     background-color: var(--v-tint-control) !important;
@@ -1830,16 +1884,191 @@ html[data-virgo-active="1"] #chat .mes_reasoning_header {
   }
 }
 
+/* 流式思考态（[data-reasoning-state="thinking"] / [data-state="thinking"] / 生成中未完成态）：克制微光呼吸 */
+html[data-virgo-active="1"] #chat .mes[data-reasoning-state="thinking"] .mes_reasoning_header,
+html[data-virgo-active="1"] #chat .mes_reasoning_details[data-state="thinking"] .mes_reasoning_header,
+html[data-virgo-active="1"] body[data-generating="true"] #chat .last_mes:not([data-reasoning-state="done"]):not([data-reasoning-state="hidden"]) .mes_reasoning_details:not([data-state="done"]):not([data-state="hidden"]) .mes_reasoning_header {
+  border-color: color-mix(in srgb, var(--v-accent) 26%, var(--v-hairline)) !important;
+  color: color-mix(in srgb, var(--v-text-ui) 82%, var(--v-accent)) !important;
+}
+
+@keyframes virgo-reasoning-shimmer {
+  0% {
+    background-position: 120% 0;
+  }
+  100% {
+    background-position: -120% 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-virgo-active="1"] #chat .mes[data-reasoning-state="thinking"] .mes_reasoning_header_title,
+  html[data-virgo-active="1"] #chat .mes_reasoning_details[data-state="thinking"] .mes_reasoning_header_title,
+  html[data-virgo-active="1"] body[data-generating="true"] #chat .last_mes:not([data-reasoning-state="done"]):not([data-reasoning-state="hidden"]) .mes_reasoning_details:not([data-state="done"]):not([data-state="hidden"]) .mes_reasoning_header_title {
+    display: inline-block;
+    background-image: linear-gradient(
+      100deg,
+      var(--v-text-muted) 26%,
+      var(--v-text-ui) 46%,
+      color-mix(in srgb, var(--v-accent) 68%, var(--v-text-ui)) 52%,
+      var(--v-text-ui) 58%,
+      var(--v-text-muted) 74%
+    );
+    background-size: 260% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent !important;
+    animation: virgo-reasoning-shimmer 2.2s ease-in-out infinite;
+  }
+}
+
+/* 思维链右上操作栏：统一幽灵图标（严禁声明 display，完整保留宿主折叠/编辑/生成态显隐） */
+html[data-virgo-active="1"] #chat .mes .mes_reasoning_actions {
+  align-items: center;
+  gap: 2px;
+  margin: 0 0 6px 0 !important;
+  flex: 0 0 auto;
+}
+
+html[data-virgo-active="1"] #chat .mes .mes_reasoning_actions :is(.mes_button, .edit_button.menu_button) {
+  box-sizing: border-box !important;
+  width: 26px !important;
+  height: 26px !important;
+  min-width: 26px !important;
+  min-height: 26px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: none !important;
+  border-radius: 7px !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+  filter: none !important;
+  text-shadow: none !important;
+  color: var(--v-text-muted) !important;
+  font-size: 12.5px !important;
+  line-height: 26px !important;
+  text-align: center !important;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.78 !important;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, opacity 140ms ease, transform 140ms var(--v-spring) !important;
+}
+
+html[data-virgo-active="1"] #chat .mes .mes_reasoning_actions .mes_reasoning_edit_done.menu_button {
+  color: var(--v-success) !important;
+  opacity: 0.9 !important;
+}
+
+@media (hover: hover) {
+  html[data-virgo-active="1"] #chat .mes .mes_reasoning_actions :is(.mes_button, .edit_button.menu_button):hover {
+    background-color: var(--v-tint-hover) !important;
+    color: var(--v-text-ui) !important;
+    opacity: 1 !important;
+  }
+
+  html[data-virgo-active="1"] #chat .mes .mes_reasoning_actions .mes_reasoning_edit_done.menu_button:hover {
+    background-color: var(--v-success-bg) !important;
+    color: var(--v-success) !important;
+  }
+
+  html[data-virgo-active="1"] #chat .mes .mes_reasoning_actions :is(.mes_reasoning_delete, .mes_reasoning_edit_cancel).menu_button:hover {
+    background-color: var(--v-danger-bg) !important;
+    color: var(--v-danger) !important;
+  }
+}
+
+html[data-virgo-active="1"] #chat .mes .mes_reasoning_actions :is(.mes_button, .edit_button.menu_button):active {
+  background-color: var(--v-tint-active) !important;
+  transform: scale(0.93);
+}
+
 html[data-virgo-active="1"] #chat .mes_reasoning {
   box-sizing: border-box !important;
   width: auto !important;
   max-width: 100% !important;
   margin: 4px 0 8px 4px !important;
-  padding: 4px 0 4px 13px !important;
+  padding: 4px 8px 6px 13px !important;
   border-inline-start: 1.5px solid var(--v-hairline);
   color: var(--v-text-muted) !important;
   font-size: calc(var(--v-reading-size) * 0.91);
   opacity: 0.88;
+  scrollbar-width: thin;
+  scrollbar-color: var(--v-scrollbar) transparent;
+}
+
+html[data-virgo-active="1"] #chat .mes_reasoning_details[open] > .mes_reasoning {
+  max-height: 48vh;
+  overflow-y: auto;
+}
+
+html[data-virgo-active="1"] #chat .mes_reasoning::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+html[data-virgo-active="1"] #chat .mes_reasoning::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+html[data-virgo-active="1"] #chat .mes_reasoning::-webkit-scrollbar-thumb {
+  background: var(--v-scrollbar);
+  border-radius: 999px;
+}
+
+html[data-virgo-active="1"] #chat .mes_reasoning::-webkit-scrollbar-thumb:hover {
+  background: var(--v-scrollbar-hover);
+}
+
+/* 对话插图（严格限定 .mes_img_container 与 img.mes_img，绝不写通用 #chat .mes_text img 防误伤角色卡状态栏与立绘插件） */
+html[data-virgo-active="1"] #chat .mes .mes_media_wrapper:not(:empty) {
+  margin-top: 10px;
+}
+
+html[data-virgo-active="1"] #chat .mes .mes_img_container {
+  position: relative;
+  border-radius: 14px !important;
+  overflow: hidden;
+  box-shadow: var(--v-avatar-shadow);
+}
+
+html[data-virgo-active="1"] #chat .mes .mes_img_container::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: var(--v-avatar-ring);
+  pointer-events: none;
+  z-index: 2;
+}
+
+html[data-virgo-active="1"] #chat .mes .mes_img_container img.mes_img {
+  display: block;
+  border-radius: 14px !important;
+  box-shadow: var(--v-avatar-ring);
+}
+
+html[data-virgo-active="1"] #chat .mes .mes_img_container .mes_img_controls {
+  padding: 8px 10px;
+  background: linear-gradient(rgba(12, 13, 16, 0.56), transparent);
+}
+
+html[data-virgo-active="1"] #chat .mes .mes_img_container .mes_img_swipes {
+  padding: 8px 10px;
+  background: linear-gradient(transparent, rgba(12, 13, 16, 0.56));
+}
+
+html[data-virgo-active="1"] #chat .mes .mes_img_container :is(.mes_img_controls, .mes_img_swipes) .right_menu_button {
+  color: rgba(255, 255, 255, 0.90);
+  filter: none;
+  text-shadow: 0 1px 3px rgba(12, 13, 16, 0.42) !important;
+}
+
+@media (hover: hover) {
+  html[data-virgo-active="1"] #chat .mes .mes_img_container :is(.mes_img_controls, .mes_img_swipes) .right_menu_button:hover {
+    color: #ffffff;
+    filter: none;
+  }
 }
 
 /* ==========================================================================
@@ -1910,17 +2139,123 @@ html[data-virgo-active="1"] body.no-blur #send_form {
   pointer-events: none !important;
 }
 
-/* 附件预览栏（不参与扩展栏折叠，始终清晰可见） */
+/* 待发附件条（与下方 #nonQRFormItems 输入舱同频磨砂圆角缩略条；不覆写外层 display 保住 .displayNone 显隐） */
 html[data-virgo-active="1"] #send_form > #file_form {
   order: 50 !important;
   flex: 1 0 100% !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
   pointer-events: auto !important;
-  border-radius: 14px;
-  padding: 6px 12px;
-  background-color: var(--v-pill-bg);
-  backdrop-filter: blur(18px) saturate(150%);
-  -webkit-backdrop-filter: blur(18px) saturate(150%);
-  border: 1px solid var(--v-glass-border);
+  margin: 0 !important;
+  padding: 5px 8px 5px 10px !important;
+  border-radius: 14px !important;
+  background-color: var(--v-composer-bg) !important;
+  background-image: var(--v-composer-sheen) !important;
+  backdrop-filter: blur(22px) saturate(160%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(160%) !important;
+  border: 1px solid var(--v-composer-border) !important;
+  box-shadow: var(--v-liquid-pill-shadow), var(--v-composer-rim) !important;
+  color: var(--v-text-ui) !important;
+  align-items: center;
+}
+
+html[data-virgo-active="1"] #send_form > #file_form .file_attached {
+  display: flex !important;
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  align-items: center !important;
+  gap: 9px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--v-text-ui) !important;
+}
+
+html[data-virgo-active="1"] #send_form > #file_form .file_attached > :is(i, .fa-solid, .fa-regular) {
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background-color: var(--v-tint-control);
+  color: var(--v-accent);
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+html[data-virgo-active="1"] #send_form > #file_form img {
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  object-fit: cover;
+  border-radius: 7px;
+  box-shadow: var(--v-avatar-ring);
+  display: block;
+}
+
+html[data-virgo-active="1"] #send_form > #file_form .file_name {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  color: var(--v-text-ui) !important;
+}
+
+html[data-virgo-active="1"] #send_form > #file_form .file_size {
+  flex: 0 0 auto !important;
+  font-size: 11.5px !important;
+  font-variant-numeric: tabular-nums;
+  color: var(--v-text-muted) !important;
+  white-space: nowrap !important;
+}
+
+html[data-virgo-active="1"] #send_form > #file_form #file_form_reset {
+  flex: 0 0 auto !important;
+  width: 24px !important;
+  height: 24px !important;
+  min-width: 24px !important;
+  min-height: 24px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: none !important;
+  border-radius: 999px !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+  color: var(--v-text-muted) !important;
+  font-size: 12px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, transform 140ms var(--v-spring) !important;
+}
+
+html[data-virgo-active="1"] #send_form > #file_form #file_form_reset > i {
+  font-size: 12px !important;
+  opacity: 1 !important;
+}
+
+@media (hover: hover) {
+  html[data-virgo-active="1"] #send_form > #file_form #file_form_reset:hover {
+    background-color: var(--v-danger-bg) !important;
+    color: var(--v-danger) !important;
+  }
+}
+
+html[data-virgo-active="1"] #send_form > #file_form #file_form_reset:active {
+  background-color: var(--v-danger-bg) !important;
+  color: var(--v-danger) !important;
+  transform: scale(0.92);
 }
 
 /* --- 上方可折叠独立扩展胶囊区（RUBY / 双马尾 / 切换主题 / TRANS-AM 等；兼容对话页展开与主页轻量扩展条） --- */
@@ -2055,10 +2390,10 @@ html[data-virgo-active="1"] #nonQRFormItems {
   display: grid !important;
   grid-template-columns: minmax(0, 1fr) auto !important;
   grid-template-rows: auto auto !important;
-  row-gap: 4px !important;
+  row-gap: 8px !important;
   column-gap: 8px !important;
   align-items: center !important;
-  padding: 8px 15px 7px 15px !important;
+  padding: 11px 15px 9px 15px !important;
   margin-top: 2px !important;
   border-radius: 20px !important;
   background-color: var(--v-composer-bg) !important;
@@ -2113,9 +2448,9 @@ html[data-virgo-active="1"][data-virgo-font="system"] #send_textarea {
 }
 
 html[data-virgo-active="1"] #send_textarea::placeholder {
-  color: var(--v-text-muted) !important;
+  color: var(--v-text-faint) !important;
   text-align: left !important;
-  opacity: 0.72 !important;
+  opacity: 1 !important;
 }
 
 /* 下行左侧：原生 2 按钮（选项 / 魔杖）+ 新增第 3 枚「展开/收起扩展胶囊」按钮 */
@@ -2129,6 +2464,20 @@ html[data-virgo-active="1"] #leftSendForm {
   gap: 3px !important;
   margin: 0 !important;
   padding: 0 !important;
+}
+
+/* 仅聊天态左侧工具区舒展间距 + 与上方占位文字左沿光学齐平（严禁影响主页扩展药丸居中） */
+html[data-virgo-active="1"]:not([data-virgo-welcome="1"]) #leftSendForm {
+  gap: 6px !important;
+  margin-left: -4px !important;
+}
+
+html[data-virgo-active="1"]:not([data-virgo-welcome="1"]) #leftSendForm > :is(div, button, a):not(.displayNone):not([hidden]):not(.hidden) {
+  width: 28px;
+  height: 28px;
+  margin: 0 !important;
+  padding: 0 !important;
+  font-size: 13px !important;
 }
 
 /* 下行右侧：第三方图标 + 圆形发送键 */
@@ -2299,14 +2648,32 @@ html[data-virgo-active="1"] :is(.autoComplete, .autoComplete-details) {
   box-shadow: var(--v-panel-shadow), var(--v-panel-highlight) !important;
 }
 
-/* 展开/收起扩展胶囊按钮（无扩展按钮时自动隐身，展开时箭头旋转 180° 并微亮果蓝） */
+/* 展开/收起扩展胶囊按钮（无扩展按钮时自动隐身；纯 CSS 内联 SVG 纤细 1.8px 上尖角，展开时旋转 180° 并微亮果蓝） */
 html[data-virgo-active="1"] #virgo-ext-toggle.virgo-ext-toggle-empty {
   display: none !important;
 }
 
 html[data-virgo-active="1"] #virgo-ext-toggle > i {
-  font-size: 12px;
-  transition: transform 220ms var(--v-spring) !important;
+  display: inline-block !important;
+  width: 13px !important;
+  height: 13px !important;
+  font-size: 0 !important;
+  line-height: 0 !important;
+  background-color: currentColor !important;
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 15l6-6 6 6'/%3E%3C/svg%3E") !important;
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 15l6-6 6 6'/%3E%3C/svg%3E") !important;
+  -webkit-mask-repeat: no-repeat !important;
+  mask-repeat: no-repeat !important;
+  -webkit-mask-position: center !important;
+  mask-position: center !important;
+  -webkit-mask-size: contain !important;
+  mask-size: contain !important;
+  transition: transform 220ms var(--v-spring), background-color 150ms ease !important;
+}
+
+html[data-virgo-active="1"] #virgo-ext-toggle > i::before {
+  content: none !important;
+  display: none !important;
 }
 
 html[data-virgo-active="1"][data-virgo-ext-dock="open"] #virgo-ext-toggle {
@@ -2325,7 +2692,7 @@ html[data-virgo-active="1"][data-virgo-ext-dock="open"] #virgo-ext-toggle > i {
   transform: rotate(180deg);
 }
 
-/* 发送按钮：空态为纯透明极细柔边圆圈 + 柔灰纸飞机（深/浅各自契合底色），悬停微浮淡雾，有字时统一亮起实心晴空果蓝 */
+/* 发送按钮：空态保持全透明极细柔边圆圈，有字亮起实心晴空果蓝；标准 .fa-paper-plane 态用内联 SVG 空心细线纸飞机（不改 FA font-weight 防缺字），非纸飞机态完整保留原生图标 */
 html[data-virgo-active="1"] #send_but {
   width: 30px !important;
   height: 30px !important;
@@ -2342,12 +2709,18 @@ html[data-virgo-active="1"] #send_but {
   display: inline-flex;
   align-items: center !important;
   justify-content: center !important;
-  font-size: 13px !important;
+  font-size: 13.5px !important;
   line-height: 1 !important;
   box-shadow: none !important;
   cursor: pointer;
   transition: background-color 180ms ease, border-color 180ms ease,
     color 180ms ease, box-shadow 200ms ease, transform 160ms var(--v-spring) !important;
+}
+
+/* 仅对标准纸飞机图标态隐藏原生 FA 字形并改用纯 CSS 内联 SVG 空心细线纸飞机，兜底宿主/插件临时替换非 .fa-paper-plane 图标类 */
+html[data-virgo-active="1"] #send_but.fa-paper-plane {
+  font-size: 0 !important;
+  line-height: 0 !important;
 }
 
 /* 生成/重 roll/斜杠命令执行期让位隐藏（保留 TauriTavern 引导发送态），杜绝与停止键并排或 30px 幽灵占位 */
@@ -2356,11 +2729,22 @@ html[data-virgo-active="1"] #form_sheld.isExecutingCommandsFromChatInput #send_b
   display: none !important;
 }
 
-/* 纸飞机图标斜向视觉重心补偿，确保圆内绝对光学居中 */
-html[data-virgo-active="1"] #send_but::before {
-  display: block;
-  line-height: 1;
-  transform: translate(-1px, 0.5px);
+/* 空心细线纸飞机（纯 CSS 内联 SVG mask-image + currentColor + 光学重心微调居中） */
+html[data-virgo-active="1"] #send_but.fa-paper-plane::before {
+  content: "" !important;
+  display: block !important;
+  width: 14px !important;
+  height: 14px !important;
+  background-color: currentColor !important;
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21.5 2.5L10.5 13.5'/%3E%3Cpath d='M21.5 2.5L14.5 21.5L10.5 13.5L2.5 9.5L21.5 2.5Z'/%3E%3C/svg%3E") !important;
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21.5 2.5L10.5 13.5'/%3E%3Cpath d='M21.5 2.5L14.5 21.5L10.5 13.5L2.5 9.5L21.5 2.5Z'/%3E%3C/svg%3E") !important;
+  -webkit-mask-repeat: no-repeat !important;
+  mask-repeat: no-repeat !important;
+  -webkit-mask-position: center !important;
+  mask-position: center !important;
+  -webkit-mask-size: contain !important;
+  mask-size: contain !important;
+  transform: translate(-0.8px, 0.8px);
 }
 
 @media (hover: hover) {
@@ -2390,17 +2774,181 @@ html[data-virgo-active="1"] #send_but:active {
   transform: scale(0.95);
 }
 
+/* 等待回复停止键：彻底隐藏原生 fa-circle-stop 红靶心，改用纯 CSS 9×9px 柔圆角实心方块居中 + 净色磨砂圆底（不覆写 display 保住宿主显隐） */
+@keyframes virgo-stop-pulse {
+  0%, 100% {
+    box-shadow: var(--v-stop-rim), 0 0 0 0 color-mix(in srgb, var(--v-accent) 0%, transparent);
+  }
+  50% {
+    box-shadow: var(--v-stop-rim), 0 0 0 3.5px color-mix(in srgb, var(--v-accent) 18%, transparent);
+  }
+}
+
 html[data-virgo-active="1"] #send_form .mes_stop {
-  width: 30px;
-  height: 30px;
-  padding: 0;
-  border-radius: 999px;
-  background-color: var(--v-danger-bg);
-  border: 1px solid color-mix(in srgb, var(--v-danger) 35%, transparent);
-  color: var(--v-danger);
-  align-items: center;
-  justify-content: center;
+  position: relative !important;
+  width: 30px !important;
+  height: 30px !important;
+  min-width: 30px !important;
+  min-height: 30px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  box-sizing: border-box !important;
+  border-radius: 999px !important;
+  background-color: var(--v-stop-bg) !important;
+  backdrop-filter: blur(10px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(10px) saturate(140%) !important;
+  border: 1px solid var(--v-stop-border) !important;
+  box-shadow: var(--v-stop-rim);
+  color: transparent !important;
+  font-size: 0 !important;
+  line-height: 0 !important;
+  align-items: center !important;
+  justify-content: center !important;
+  opacity: 1 !important;
+  filter: none !important;
+  cursor: pointer;
+  transition: background-color 170ms ease, border-color 170ms ease,
+    box-shadow 190ms ease, transform 150ms var(--v-spring) !important;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-virgo-active="1"] #send_form .mes_stop {
+    animation: virgo-stop-pulse 2.4s ease-in-out infinite;
+  }
+}
+
+html[data-virgo-active="1"] #send_form .mes_stop > :is(i, svg),
+html[data-virgo-active="1"] #send_form .mes_stop::before {
+  display: none !important;
+  content: none !important;
+}
+
+html[data-virgo-active="1"] #send_form .mes_stop::after {
+  content: "" !important;
+  position: absolute !important;
+  inset: 0 !important;
+  margin: auto !important;
+  width: 9px !important;
+  height: 9px !important;
+  border-radius: 2.5px !important;
+  background-color: var(--v-stop-fg) !important;
+  pointer-events: none;
+  transition: background-color 160ms ease, transform 150ms var(--v-spring) !important;
+}
+
+@media (hover: hover) {
+  html[data-virgo-active="1"] #send_form .mes_stop:hover {
+    animation: none;
+    background-color: var(--v-danger-bg) !important;
+    border-color: color-mix(in srgb, var(--v-danger) 38%, transparent) !important;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--v-danger) 12%, transparent) !important;
+    transform: scale(1.04);
+    filter: none !important;
+  }
+
+  html[data-virgo-active="1"] #send_form .mes_stop:hover::after {
+    background-color: var(--v-danger) !important;
+  }
+}
+
+html[data-virgo-active="1"] #send_form .mes_stop:active {
+  transform: scale(0.94);
+}
+
+/* 长对话智能「回底 ↓」微胶囊：默认 100% 隐身，仅聊天页距底超阈值时在输入舱上方右对齐柔和浮出（联动 --virgo-composer-pad，零流式开销） */
+@keyframes virgo-scroll-dot-pulse {
+  0%, 100% {
+    box-shadow: 0 0 0 1.5px var(--v-canvas), 0 0 0 0 color-mix(in srgb, var(--v-accent) 0%, transparent);
+    opacity: 1;
+  }
+  50% {
+    box-shadow: 0 0 0 1.5px var(--v-canvas), 0 0 0 4.5px color-mix(in srgb, var(--v-accent) 18%, transparent);
+    opacity: 0.82;
+  }
+}
+
+html[data-virgo-active="1"] #virgo-scroll-bottom-btn {
+  position: absolute !important;
+  bottom: calc(var(--virgo-composer-pad, 138px) - 18px) !important;
+  right: max(14px, calc((100% - min(calc(var(--sheldWidth, 728px) - 28px), 700px)) / 2)) !important;
+  z-index: 42 !important;
+  width: 34px !important;
+  height: 34px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  box-sizing: border-box !important;
+  border-radius: 999px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background-color: var(--v-pill-bg) !important;
+  background-image: var(--v-liquid-sheen) !important;
+  backdrop-filter: blur(20px) saturate(155%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(155%) !important;
+  border: 1px solid var(--v-liquid-border) !important;
+  box-shadow: var(--v-liquid-pill-shadow), var(--v-liquid-pill-rim) !important;
+  color: var(--v-pill-color) !important;
+  font-size: 13px !important;
+  line-height: 1 !important;
+  cursor: pointer;
+  user-select: none;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(8px) scale(0.9);
+  transition: opacity 200ms ease, visibility 200ms ease,
+    transform 220ms var(--v-spring), bottom 200ms var(--v-spring),
+    background-color 150ms ease, border-color 150ms ease, color 150ms ease !important;
+}
+
+html[data-virgo-active="1"][data-virgo-welcome="1"] #virgo-scroll-bottom-btn {
+  display: none !important;
+}
+
+html[data-virgo-active="1"]:not([data-virgo-welcome="1"]) #virgo-scroll-bottom-btn.virgo-visible {
   opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0) scale(1);
+}
+
+@media (hover: hover) {
+  html[data-virgo-active="1"]:not([data-virgo-welcome="1"]) #virgo-scroll-bottom-btn.virgo-visible:hover {
+    background-color: var(--v-pill-hover-bg) !important;
+    border-color: var(--v-pill-hover-border) !important;
+    color: var(--v-pill-hover-color) !important;
+    transform: translateY(-2px) scale(1.03);
+  }
+}
+
+html[data-virgo-active="1"]:not([data-virgo-welcome="1"]) #virgo-scroll-bottom-btn.virgo-visible:active {
+  transform: translateY(0) scale(0.93);
+}
+
+html[data-virgo-active="1"] #virgo-scroll-bottom-btn .virgo-scroll-bottom-dot {
+  position: absolute;
+  top: -1px;
+  right: -1px;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background-color: var(--v-accent);
+  box-shadow: 0 0 0 1.5px var(--v-canvas);
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(0.4);
+  transition: opacity 180ms ease, transform 200ms var(--v-spring) !important;
+}
+
+html[data-virgo-active="1"]:not([data-virgo-welcome="1"]) body:is([data-generating="true"], [data-swiping="true"]) #virgo-scroll-bottom-btn.virgo-visible .virgo-scroll-bottom-dot {
+  opacity: 1;
+  transform: scale(1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-virgo-active="1"]:not([data-virgo-welcome="1"]) body:is([data-generating="true"], [data-swiping="true"]) #virgo-scroll-bottom-btn.virgo-visible .virgo-scroll-bottom-dot {
+    animation: virgo-scroll-dot-pulse 1.8s ease-in-out infinite;
+  }
 }
 
 /* ==========================================================================
@@ -3234,7 +3782,8 @@ html[data-virgo-active="1"] :where(.drawer-content, .popup) select optgroup {
     align-items: center;
     min-width: 0;
     max-width: 100%;
-    overflow: hidden;
+    overflow: clip;
+    overflow-clip-margin: content-box;
     white-space: nowrap;
     text-overflow: ellipsis;
   }
@@ -7879,6 +8428,8 @@ html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-dock="ope
 html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-dock="open"] #leftSendForm > :is(div, button, a) {
   width: 30px !important;
   height: 30px !important;
+  margin: 0 !important;
+  padding: 0 !important;
   border-radius: 999px !important;
   font-size: 15px !important;
 }
@@ -9750,6 +10301,65 @@ html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-act-btn.
     padding: 4px 5px !important;
   }
 
+  /* 触屏思维链右上操作图标 + 停止键/附件移除钮防粘滞 :hover 与舒适触控目标 */
+  html[data-virgo-active="1"] #chat .mes .mes_reasoning_actions :is(.mes_button, .edit_button.menu_button) {
+    width: 30px !important;
+    height: 30px !important;
+    min-width: 30px !important;
+    min-height: 30px !important;
+    padding: 0 !important;
+    line-height: 30px !important;
+    font-size: 13.5px !important;
+  }
+
+  html[data-virgo-active="1"] #chat .mes .mes_reasoning_actions :is(.mes_button, .edit_button.menu_button):hover:not(:active),
+  html[data-virgo-active="1"] #send_form > #file_form #file_form_reset:hover:not(:active) {
+    background-color: transparent !important;
+    filter: none !important;
+  }
+
+  html[data-virgo-active="1"] #send_form .mes_stop:hover {
+    filter: none !important;
+  }
+
+  html[data-virgo-active="1"] #send_form .mes_stop:active {
+    animation: none;
+    background-color: var(--v-danger-bg) !important;
+    border-color: color-mix(in srgb, var(--v-danger) 38%, transparent) !important;
+  }
+
+  html[data-virgo-active="1"] #send_form .mes_stop:active::after {
+    background-color: var(--v-danger) !important;
+  }
+
+  html[data-virgo-active="1"]:not([data-virgo-welcome="1"]) #virgo-scroll-bottom-btn.virgo-visible:active {
+    background-color: var(--v-pill-hover-bg) !important;
+    color: var(--v-pill-hover-color) !important;
+    transform: scale(0.93);
+  }
+
+  html[data-virgo-active="1"] #virgo-rail-dock :is(.virgo-rail-row, .virgo-rail-strip-btn, .virgo-rail-row-act, .virgo-rail-head-done):hover:not(:active) {
+    background-color: transparent !important;
+  }
+
+  html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-strip-btn.is-pick:hover:not(:active) {
+    background-color: var(--v-accent-soft) !important;
+  }
+
+  html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-row:active {
+    background-color: var(--v-tint-hover) !important;
+  }
+
+  html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-row-act.is-eject:active {
+    background-color: var(--v-danger-bg) !important;
+    color: var(--v-danger) !important;
+  }
+
+  html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-row-act.is-rename:active {
+    background-color: var(--v-tint-hover) !important;
+    color: var(--v-accent) !important;
+  }
+
   html[data-virgo-active="1"] #chat .mes :is(.swipe_left, .swipe_right) {
     opacity: 0.54;
     pointer-events: auto;
@@ -10338,6 +10948,11 @@ html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-act-btn.
     right: 15px !important;
   }
 
+  html[data-virgo-active="1"] #chat .mes_reasoning_details[open] > .mes_reasoning {
+    max-height: 42vh;
+    max-height: 42dvh;
+  }
+
   /* --- 4) 手机端底部悬浮输入舱：全宽安全区 + 16px 防 iOS 缩放 + 上方扩展胶囊单行横滑 --- */
   html[data-virgo-active="1"] #form_sheld {
     padding: 8px 8px calc(10px + env(safe-area-inset-bottom, 0px)) 8px !important;
@@ -10351,8 +10966,9 @@ html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-act-btn.
   }
 
   html[data-virgo-active="1"] #nonQRFormItems {
-    padding: 8px 12px 7px 12px !important;
-    border-radius: 18px !important;
+    padding: 10px 13px 8px 13px !important;
+    row-gap: 6px !important;
+    border-radius: 20px !important;
     backdrop-filter: blur(16px) saturate(145%) !important;
     -webkit-backdrop-filter: blur(16px) saturate(145%) !important;
   }
@@ -10370,8 +10986,19 @@ html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-act-btn.
     height: 36px !important;
     min-width: 36px !important;
     min-height: 36px !important;
+    margin: 0 !important;
     border-radius: 10px !important;
     font-size: 16px !important;
+  }
+
+  /* 仅聊天态：保持 36×36px 触控热区不变，微收视觉字号至 14.5px 并与占位文字左沿光学齐平（严禁影响主页药丸） */
+  html[data-virgo-active="1"]:not([data-virgo-welcome="1"]) #leftSendForm {
+    gap: 8px !important;
+    margin-left: -6px !important;
+  }
+
+  html[data-virgo-active="1"]:not([data-virgo-welcome="1"]) #leftSendForm > :is(div, button, a):not(.displayNone):not([hidden]):not(.hidden) {
+    font-size: 14.5px !important;
   }
 
   html[data-virgo-active="1"] #rightSendForm > :is(div, button, a):not(.stscript_btn):not(#send_but):not(.mes_stop):not(.displayNone):not([hidden]):not(.hidden) {
@@ -10381,16 +11008,61 @@ html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-act-btn.
   }
 
   html[data-virgo-active="1"] #virgo-ext-toggle > i {
-    font-size: 15px !important;
+    width: 15px !important;
+    height: 15px !important;
+    font-size: 0 !important;
   }
 
-  html[data-virgo-active="1"] #send_but,
-  html[data-virgo-active="1"] #send_form .mes_stop {
+  html[data-virgo-active="1"] #send_form > #file_form {
+    padding: 5px 8px 5px 10px !important;
+    border-radius: 13px !important;
+    backdrop-filter: blur(16px) saturate(145%) !important;
+    -webkit-backdrop-filter: blur(16px) saturate(145%) !important;
+  }
+
+  html[data-virgo-active="1"] #send_form > #file_form #file_form_reset {
+    width: 30px !important;
+    height: 30px !important;
+    min-width: 30px !important;
+    min-height: 30px !important;
+    font-size: 13px !important;
+  }
+
+  html[data-virgo-active="1"] #send_but {
     width: 36px !important;
     height: 36px !important;
     min-width: 36px !important;
     min-height: 36px !important;
     font-size: 15px !important;
+  }
+
+  html[data-virgo-active="1"] #send_but.fa-paper-plane {
+    font-size: 0 !important;
+  }
+
+  html[data-virgo-active="1"] #send_but.fa-paper-plane::before {
+    width: 16px !important;
+    height: 16px !important;
+  }
+
+  html[data-virgo-active="1"] #send_form .mes_stop {
+    width: 36px !important;
+    height: 36px !important;
+    min-width: 36px !important;
+    min-height: 36px !important;
+    font-size: 0 !important;
+    backdrop-filter: blur(8px) saturate(135%) !important;
+    -webkit-backdrop-filter: blur(8px) saturate(135%) !important;
+  }
+
+  html[data-virgo-active="1"] #virgo-scroll-bottom-btn {
+    bottom: calc(var(--virgo-composer-pad, 132px) - 20px) !important;
+    right: 12px !important;
+    width: 38px !important;
+    height: 38px !important;
+    font-size: 14.5px !important;
+    backdrop-filter: blur(14px) saturate(140%) !important;
+    -webkit-backdrop-filter: blur(14px) saturate(140%) !important;
   }
 
   /* 强制字号 >= 16px，彻底杜绝 iOS Safari 聚焦输入框自动放大页面 */
@@ -11619,6 +12291,769 @@ html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-act-btn.
 }
 
 /* ==========================================================================
+   10.5 侧边微光轨（Edge Rail · 贴边磨砂微耳 + 双端纤细单列玻璃条，默认关闭按需开启）
+   ========================================================================== */
+
+html[data-virgo-active="1"] .virgo-rail-src-hidden {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+html[data-virgo-active="1"] .virgo-rail-src-hidden * {
+  pointer-events: none !important;
+}
+
+html[data-virgo-active="1"][data-virgo-rail-picking="1"] body {
+  cursor: crosshair !important;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes virgo-rail-restored {
+    0% {
+      box-shadow: 0 0 0 0 rgba(94, 158, 255, 0.56);
+      transform: scale(1.06);
+    }
+    100% {
+      box-shadow: 0 0 0 14px rgba(94, 158, 255, 0);
+      transform: scale(1);
+    }
+  }
+
+  html[data-virgo-active="1"] .virgo-rail-just-restored {
+    animation: virgo-rail-restored 620ms var(--v-spring);
+  }
+}
+
+@keyframes virgo-rail-enter-right {
+  from { opacity: 0; transform: translateX(8px) scale(0.96); }
+  to { opacity: 1; transform: translateX(0) scale(1); }
+}
+
+@keyframes virgo-rail-enter-left {
+  from { opacity: 0; transform: translateX(-8px) scale(0.96); }
+  to { opacity: 1; transform: translateX(0) scale(1); }
+}
+
+@keyframes virgo-rail-banner-in {
+  from { opacity: 0; transform: translate(-50%, -10px) scale(0.97); }
+  to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+
+/* 收起态：极简贴边磨砂微耳（浅色白瓷 / 深色黑曜石磨砂，与滚动条清晰区隔、一眼可辨） */
+html[data-virgo-active="1"] #virgo-rail-handle {
+  position: fixed !important;
+  z-index: 2800 !important;
+  width: 24px;
+  height: 64px;
+  display: flex !important;
+  align-items: center;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+  outline: none !important;
+  transition: left 300ms var(--v-spring), top 160ms var(--v-spring), opacity 180ms ease;
+}
+
+html[data-virgo-active="1"] #virgo-rail-handle.is-right {
+  justify-content: flex-end;
+  padding-right: 0;
+}
+
+html[data-virgo-active="1"] #virgo-rail-handle.is-left {
+  justify-content: flex-start;
+  padding-left: 0;
+}
+
+html[data-virgo-active="1"] #virgo-rail-handle.is-dragging {
+  cursor: grabbing;
+  transition: none !important;
+}
+
+html[data-virgo-active="1"] #virgo-rail-handle .virgo-rail-tab {
+  width: 13px;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--v-rail-tab-bg);
+  background-image: var(--v-liquid-sheen);
+  backdrop-filter: blur(18px) saturate(155%);
+  -webkit-backdrop-filter: blur(18px) saturate(155%);
+  border: 1px solid var(--v-rail-tab-border);
+  box-shadow: var(--v-rail-tab-shadow);
+  box-sizing: border-box;
+  transition: width 200ms var(--v-spring), height 200ms var(--v-spring),
+    border-radius 180ms ease, border-color 180ms ease, box-shadow 200ms ease, background-color 180ms ease;
+}
+
+html[data-virgo-active="1"] #virgo-rail-handle.is-right .virgo-rail-tab {
+  border-radius: 9px 0 0 9px;
+  border-right: none;
+  padding-left: 2px;
+}
+
+html[data-virgo-active="1"] #virgo-rail-handle.is-left .virgo-rail-tab {
+  border-radius: 0 9px 9px 0;
+  border-left: none;
+  padding-right: 2px;
+}
+
+html[data-virgo-active="1"] #virgo-rail-handle .virgo-rail-tab-chevron {
+  width: 5px;
+  height: 5px;
+  border-top: 1.6px solid var(--v-text-muted);
+  border-left: 1.6px solid var(--v-text-muted);
+  border-radius: 0.5px;
+  opacity: 0.72;
+  transition: border-color 180ms ease, opacity 180ms ease, transform 200ms var(--v-spring);
+}
+
+html[data-virgo-active="1"] #virgo-rail-handle.is-right .virgo-rail-tab-chevron {
+  transform: translateX(1px) rotate(-45deg);
+}
+
+html[data-virgo-active="1"] #virgo-rail-handle.is-left .virgo-rail-tab-chevron {
+  transform: translateX(-1px) rotate(135deg);
+}
+
+html[data-virgo-active="1"] #virgo-rail-handle.has-items .virgo-rail-tab-chevron {
+  border-color: color-mix(in srgb, var(--v-accent) 78%, var(--v-text-muted));
+  opacity: 0.94;
+}
+
+@media (hover: hover) {
+  html[data-virgo-active="1"] #virgo-rail-handle:hover .virgo-rail-tab {
+    width: 17px;
+    border-color: color-mix(in srgb, var(--v-accent) 44%, var(--v-rail-tab-border));
+    box-shadow: var(--v-rail-tab-shadow), 0 0 12px var(--v-accent-glow);
+  }
+
+  html[data-virgo-active="1"] #virgo-rail-handle:hover .virgo-rail-tab-chevron {
+    border-color: var(--v-accent);
+    opacity: 1;
+  }
+}
+
+html[data-virgo-active="1"] #virgo-rail-handle.is-open {
+  pointer-events: none !important;
+  opacity: 0 !important;
+}
+
+html[data-virgo-active="1"] #virgo-rail-handle.is-dragging .virgo-rail-tab {
+  width: 14px;
+  height: 52px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--v-accent);
+  box-shadow: 0 0 14px var(--v-accent-glow);
+}
+
+html[data-virgo-active="1"] #virgo-rail-handle.is-dragging .virgo-rail-tab-chevron {
+  border-color: var(--v-accent);
+  opacity: 1;
+}
+
+html[data-virgo-active="1"] #virgo-rail-handle.is-picking {
+  opacity: 0.2 !important;
+  pointer-events: none !important;
+}
+
+html[data-virgo-active="1"] #virgo-rail-snap-guide {
+  position: fixed !important;
+  z-index: 2795 !important;
+  top: 0;
+  width: 4px;
+  height: 52px;
+  border-radius: 999px;
+  background-color: var(--v-accent);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 140ms ease;
+}
+
+html[data-virgo-active="1"] #virgo-rail-snap-guide.is-visible {
+  opacity: 0.42;
+}
+
+/* 展开态：双端统一纤细单列玻璃条（图标 + 清晰全名，右缘 14px 净空避开 #chat 滚动条） */
+html[data-virgo-active="1"] #virgo-rail-dock[hidden] {
+  display: none !important;
+}
+
+html[data-virgo-active="1"] #virgo-rail-dock:not([hidden]) {
+  position: fixed !important;
+  z-index: 2850 !important;
+  width: 196px;
+  max-width: calc(100vw - 28px);
+  max-height: 62vh;
+  max-height: min(62dvh, calc(100dvh - 88px));
+  display: flex !important;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 6px;
+  border-radius: 16px;
+  background-color: var(--v-glass-bg);
+  background-image: var(--v-liquid-sheen);
+  backdrop-filter: blur(22px) saturate(155%);
+  -webkit-backdrop-filter: blur(22px) saturate(155%);
+  border: 1px solid var(--v-liquid-border);
+  box-shadow: var(--v-glass-shadow), var(--v-liquid-rim);
+  color: var(--v-text-ui);
+  box-sizing: border-box !important;
+  font-family: var(--v-default-font-stack);
+  transition: width 200ms var(--v-spring), border-radius 200ms var(--v-spring);
+}
+
+html[data-virgo-active="1"] #virgo-rail-dock.from-right {
+  animation: virgo-rail-enter-right 180ms var(--v-spring);
+}
+
+html[data-virgo-active="1"] #virgo-rail-dock.from-left {
+  animation: virgo-rail-enter-left 180ms var(--v-spring);
+}
+
+html[data-virgo-active="1"] #virgo-rail-dock.is-editing:not([hidden]) {
+  width: 234px;
+  padding: 8px;
+  background-color: var(--v-glass-bg-panel);
+  background-image: var(--v-panel-sheen);
+  backdrop-filter: blur(24px) saturate(155%);
+  -webkit-backdrop-filter: blur(24px) saturate(155%);
+  border-color: var(--v-panel-border);
+  box-shadow: var(--v-panel-shadow), var(--v-panel-highlight);
+}
+
+html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-strip-head[hidden],
+html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-head-done[hidden],
+html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-rename-bar[hidden] {
+  display: none !important;
+}
+
+html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-strip-head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 2px 4px 7px;
+  border-bottom: 1px solid var(--v-hairline);
+  margin-bottom: 5px;
+}
+
+html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-strip-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--v-text-ui);
+}
+
+html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-count-pill {
+  min-width: 17px;
+  height: 17px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background-color: var(--v-tint-control);
+  color: var(--v-text-muted);
+  font-size: 10.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-head-done {
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  margin: 0 !important;
+  padding: 2px 6px !important;
+  border-radius: 6px !important;
+  color: var(--v-accent) !important;
+  font-family: inherit;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-head-done:hover {
+    background-color: var(--v-accent-soft) !important;
+  }
+}
+
+html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-rename-bar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 6px;
+  margin-bottom: 5px;
+  border-radius: 10px;
+  background-color: var(--v-tint-subtle);
+  border: 1px solid color-mix(in srgb, var(--v-accent) 42%, transparent);
+}
+
+html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-rename-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 27px;
+  margin: 0 !important;
+  padding: 0 8px !important;
+  border-radius: 7px !important;
+  border: 1px solid var(--v-ctrl-border) !important;
+  background-color: var(--v-ctrl-bg) !important;
+  color: var(--v-text-ui) !important;
+  font-family: inherit;
+  font-size: 12.5px;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-rename-input:focus {
+  border-color: var(--v-accent) !important;
+}
+
+html[data-virgo-active="1"] #virgo-rail-dock :is(.virgo-rail-rename-ok, .virgo-rail-rename-cancel) {
+  width: 26px !important;
+  height: 26px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: none !important;
+  border-radius: 7px !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  box-shadow: none !important;
+}
+
+html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-rename-ok {
+  background-color: var(--v-accent) !important;
+  color: var(--v-accent-fg) !important;
+}
+
+html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-rename-cancel {
+  background-color: var(--v-tint-control) !important;
+  color: var(--v-text-muted) !important;
+}
+
+/* 中段轻滚区：62vh 限高内自动滚动，底部工具钉死不滚走 */
+html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--v-scrollbar) transparent;
+}
+
+html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+
+html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-scroll::-webkit-scrollbar-thumb {
+  background-color: var(--v-scrollbar);
+  border-radius: 999px;
+}
+
+html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-scroll.has-more-bottom {
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 16px), transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 16px), transparent 100%);
+}
+
+html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-scroll.has-more-top {
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 14px, #000 100%);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 14px, #000 100%);
+}
+
+html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-scroll.has-more-top.has-more-bottom {
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 14px, #000 calc(100% - 16px), transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 14px, #000 calc(100% - 16px), transparent 100%);
+}
+
+html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-row.is-offline {
+  opacity: 0.46;
+}
+
+/* 统一洗美图标核心槽 */
+html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-well {
+  width: 26px;
+  height: 26px;
+  border-radius: 7.5px;
+  background-color: var(--v-rail-well-bg);
+  border: 1px solid var(--v-rail-well-border);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+  position: relative;
+  color: var(--v-text-ui);
+  font-size: 13px;
+  line-height: 1;
+  transition: color 150ms ease, background-color 150ms ease;
+}
+
+html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-well.is-img {
+  border: none;
+  background-size: cover;
+  background-position: center;
+}
+
+html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-well.is-img::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: var(--v-avatar-ring);
+  pointer-events: none;
+}
+
+html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-well img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-well i {
+  font-size: 13px;
+  line-height: 1;
+}
+
+html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-well-emoji {
+  font-size: 14px;
+  line-height: 1;
+}
+
+html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-well.is-mono {
+  background-color: var(--v-accent-soft);
+  border-color: transparent;
+}
+
+html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-well-mono {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--v-accent);
+  line-height: 1;
+}
+
+html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-row {
+  display: flex;
+  align-items: center;
+  gap: 8.5px;
+  min-height: 34px;
+  padding: 4px 8px 4px 5px;
+  border-radius: 10px;
+  color: var(--v-text-ui);
+  cursor: pointer;
+  flex: 0 0 auto;
+  outline: none !important;
+  transition: background-color 140ms ease, transform 140ms var(--v-spring);
+}
+
+html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-row:active {
+  transform: scale(0.98);
+}
+
+@media (hover: hover) {
+  html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-row:hover {
+    background-color: var(--v-tint-control);
+  }
+
+  html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-row:hover .virgo-rail-well {
+    color: var(--v-accent);
+  }
+}
+
+html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-row.is-newly-added {
+  background-color: var(--v-accent-soft);
+}
+
+html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-row-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--v-text-ui);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-row-act {
+  width: 26px !important;
+  height: 26px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: none !important;
+  border-radius: 7px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--v-text-muted) !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+@media (hover: hover) {
+  html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-row-act.is-rename:hover {
+    background-color: var(--v-tint-hover) !important;
+    color: var(--v-accent) !important;
+  }
+
+  html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-row-act.is-eject:hover {
+    background-color: var(--v-danger-bg) !important;
+    color: var(--v-danger) !important;
+  }
+}
+
+/* 底部固定工具区（永不随条目滚动离开） */
+html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-tools {
+  flex: 0 0 auto;
+  width: 100%;
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 2px 0;
+  margin-top: 5px;
+  border-top: 1px solid var(--v-hairline);
+}
+
+html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-strip-btn {
+  height: 29px !important;
+  margin: 0 !important;
+  padding: 0 10px !important;
+  border: none !important;
+  border-radius: 8px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--v-text-muted) !important;
+  font-family: inherit;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-strip-btn.is-pick {
+  background-color: var(--v-accent-soft) !important;
+  color: var(--v-accent) !important;
+  font-weight: 600 !important;
+}
+
+html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-strip-btn.is-danger {
+  color: var(--v-danger) !important;
+}
+
+@media (hover: hover) {
+  html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-strip-btn:hover:not(.is-pick):not(.is-danger) {
+    background-color: var(--v-tint-hover) !important;
+    color: var(--v-text-ui) !important;
+  }
+
+  html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-strip-btn.is-danger:hover {
+    background-color: var(--v-danger-bg) !important;
+  }
+}
+
+html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-empty {
+  padding: 12px 8px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 5px;
+}
+
+html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-empty-title {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--v-text-ui);
+}
+
+html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-empty-desc {
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--v-text-muted);
+}
+
+/* 拾取模式：全屏透明拦截护盾 + 独立高亮选框 + 顶部完成横幅（零光标闪烁、零误触原插件） */
+html[data-virgo-active="1"] #virgo-rail-pick-overlay[hidden],
+html[data-virgo-active="1"] #virgo-rail-pick-highlight[hidden],
+html[data-virgo-active="1"] #virgo-rail-picker-banner[hidden],
+html[data-virgo-active="1"] #virgo-rail-pick-tag[hidden] {
+  display: none !important;
+}
+
+html[data-virgo-active="1"] #virgo-rail-pick-overlay:not([hidden]) {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 2147483647 !important;
+  background: transparent !important;
+  cursor: crosshair !important;
+  touch-action: none !important;
+  user-select: none !important;
+}
+
+html[data-virgo-active="1"] #virgo-rail-pick-highlight:not([hidden]) {
+  position: fixed !important;
+  z-index: 2147483647 !important;
+  pointer-events: none !important;
+  box-sizing: border-box !important;
+  border: 2px solid var(--v-accent) !important;
+  background-color: var(--v-accent-soft) !important;
+  box-shadow: 0 0 0 4px var(--v-accent-soft) !important;
+  transition: left 60ms ease, top 60ms ease, width 60ms ease, height 60ms ease;
+}
+
+html[data-virgo-active="1"] #virgo-rail-picker-banner:not([hidden]) {
+  position: fixed !important;
+  top: max(18px, calc(env(safe-area-inset-top, 0px) + 12px));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2147483647 !important;
+  max-width: calc(100vw - 24px);
+  padding: 7px 8px 7px 13px;
+  border-radius: 999px;
+  background-color: var(--v-glass-bg);
+  background-image: var(--v-liquid-sheen);
+  backdrop-filter: blur(22px) saturate(155%);
+  -webkit-backdrop-filter: blur(22px) saturate(155%);
+  border: 1px solid color-mix(in srgb, var(--v-accent) 42%, var(--v-liquid-border));
+  box-shadow: var(--v-glass-shadow), var(--v-liquid-rim), 0 0 0 3px var(--v-accent-soft);
+  display: flex !important;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--v-default-font-stack);
+  animation: virgo-rail-banner-in 200ms var(--v-spring);
+}
+
+html[data-virgo-active="1"] #virgo-rail-picker-banner .virgo-rail-picker-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background-color: var(--v-accent);
+  box-shadow: 0 0 0 3px var(--v-accent-soft);
+  flex-shrink: 0;
+}
+
+html[data-virgo-active="1"] #virgo-rail-picker-banner .virgo-rail-picker-text {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--v-text-ui);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+html[data-virgo-active="1"] #virgo-rail-picker-banner .virgo-rail-picker-done {
+  height: 26px !important;
+  margin: 0 !important;
+  padding: 0 12px !important;
+  border: none !important;
+  border-radius: 999px !important;
+  background-color: var(--v-accent) !important;
+  color: var(--v-accent-fg) !important;
+  font-family: inherit;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  cursor: pointer;
+  flex-shrink: 0;
+  box-shadow: none !important;
+}
+
+html[data-virgo-active="1"] #virgo-rail-pick-tag:not([hidden]) {
+  position: fixed !important;
+  z-index: 2147483647 !important;
+  padding: 4px 8px;
+  border-radius: 7px;
+  background-color: var(--v-accent);
+  color: var(--v-accent-fg);
+  font-family: var(--v-default-font-stack);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none !important;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.28);
+}
+
+/* 手机端侧边微光轨适配：收起微耳透明热区向内扩至 32×56px（避让边缘侧滑返回），毛玻璃降载与 16px 防缩放改名框 */
+@media (max-width: 768px) {
+  html[data-virgo-active="1"] #virgo-rail-handle {
+    width: 32px !important;
+    height: 56px !important;
+  }
+
+  html[data-virgo-active="1"] #virgo-rail-handle.is-right {
+    padding-right: 1px !important;
+  }
+
+  html[data-virgo-active="1"] #virgo-rail-handle.is-left {
+    padding-left: 1px !important;
+  }
+
+  html[data-virgo-active="1"] #virgo-rail-handle .virgo-rail-tab {
+    width: 12px !important;
+    height: 48px !important;
+    padding: 0 !important;
+    border-radius: 999px !important;
+    border: 1px solid var(--v-rail-tab-border) !important;
+    backdrop-filter: blur(12px) saturate(145%) !important;
+    -webkit-backdrop-filter: blur(12px) saturate(145%) !important;
+  }
+
+  html[data-virgo-active="1"] #virgo-rail-dock:not([hidden]) {
+    width: min(224px, calc(100vw - 28px)) !important;
+    backdrop-filter: blur(14px) saturate(145%) !important;
+    -webkit-backdrop-filter: blur(14px) saturate(145%) !important;
+    max-height: min(62dvh, calc(100dvh - 120px - env(safe-area-inset-bottom, 0px))) !important;
+  }
+
+  html[data-virgo-active="1"] #virgo-rail-dock.is-editing:not([hidden]) {
+    width: min(240px, calc(100vw - 28px)) !important;
+  }
+
+  html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-row {
+    min-height: 40px !important;
+  }
+
+  html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-row-act {
+    width: 30px !important;
+    height: 30px !important;
+  }
+
+  html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-rename-input {
+    font-size: max(16px, var(--v-reading-size)) !important;
+    height: 32px !important;
+  }
+}
+
+/* ==========================================================================
    11. 禁用模糊效果（body.no-blur · 方案 A：全局关闭 backdrop-filter 节能，保留轻透半透明质感）
    ========================================================================== */
 
@@ -11643,6 +13078,11 @@ html[data-virgo-active="1"] body.no-blur :is(
   .select2-dropdown,
   #nonQRFormItems,
   #send_form > #file_form,
+  #send_form .mes_stop,
+  #virgo-scroll-bottom-btn,
+  #virgo-rail-handle .virgo-rail-tab,
+  #virgo-rail-dock,
+  #virgo-rail-picker-banner,
   #toast-container > :is(.toast, .toast-success, .toast-error, .toast-info, .toast-warning),
   .virgo-carousel-nav,
   #Backgrounds #bg-scroll-top,
@@ -11681,6 +13121,7 @@ html[data-virgo-active="1"] body.no-blur :is(
   #virgo-bar-popover,
   #virgo-welcome-view-popover,
   #virgo-welcome-archive-modal .virgo-archive-sheet,
+  #virgo-rail-dock.is-editing,
   .autoComplete,
   .autoComplete-details,
   .select2-dropdown,
@@ -11698,6 +13139,10 @@ html[data-virgo-active="1"] body.no-blur :is(
   #nonQRFormItems,
   #send_form.virgo-input-focused #nonQRFormItems,
   #send_form > #file_form,
+  #virgo-scroll-bottom-btn,
+  #virgo-rail-handle .virgo-rail-tab,
+  #virgo-rail-dock:not(.is-editing),
+  #virgo-rail-picker-banner,
   .virgo-carousel-nav,
   .virgo-welcome-search-bar,
   #Backgrounds #bg-scroll-top
@@ -11776,14 +13221,30 @@ html[data-virgo-active="1"]:is([data-virgo-ext-dock="open"], [data-virgo-welcome
     .welcomeRecent .recentChatList .recentChat .virgo-archive-badge,
     #chat .mes .mes_buttons,
     #chat .mes :is(.swipe_left, .swipe_right, .swipes-counter, .timestamp),
+    #chat .mes_reasoning_header,
+    #chat .mes_reasoning_header_title,
+    #chat .mes_reasoning_actions :is(.mes_button, .edit_button.menu_button),
     #nonQRFormItems,
     #virgo-ext-toggle,
     #virgo-ext-toggle i,
     #send_but,
+    #send_form .mes_stop,
+    #send_form > #file_form #file_form_reset,
+    #virgo-scroll-bottom-btn,
+    #virgo-scroll-bottom-btn .virgo-scroll-bottom-dot,
+    #virgo-rail-handle,
+    #virgo-rail-handle .virgo-rail-tab,
+    #virgo-rail-handle .virgo-rail-tab-chevron,
+    #virgo-rail-snap-guide,
+    #virgo-rail-dock,
+    #virgo-rail-pick-highlight,
+    #virgo-rail-picker-banner,
+    #virgo-rail-dock :is(.virgo-rail-well, .virgo-rail-row, .virgo-rail-row-act, .virgo-rail-strip-btn),
     #Backgrounds .bg_example,
     #Backgrounds .bg_folder_tile,
     #Backgrounds #bg-scroll-top
   ),
+  html[data-virgo-active="1"] #send_form .mes_stop::after,
   html[data-virgo-active="1"] #virgo-top-sensor::after,
   html[data-virgo-active="1"] #virgo-welcome-view-popover .virgo-wv-switch::after,
   html[data-virgo-active="1"] .drawer-content .inline-drawer-icon::before,

@@ -6,12 +6,15 @@
  *    保留原完整时间与 API/模型 title 悬停提示，仅浅层观察 `#chat` 直接子节点零流式开销）。
  * 3. 默认问号头像 -> Apple 通讯录首字徽章（聊天区 + 用户设定管理抽屉，默认路径 + 16×16 灰度指纹双保险，零自定义头像误伤）。
  * 4. 保护角色卡自绘透明 iframe（CSS 默认 color-scheme: normal 防首帧白闪与 sandbox 失效，仅对显式声明深浅色的同源 iframe 放行）。
+ * 5. 长对话智能「回底 ↓」微胶囊（仅监听 `#chat` passive scroll + rAF 节流，零流式开销；距底 > 420px 浮出，回底自动消隐，生成中角标微光呼吸）。
  */
 
 const MES_ACTION_TRIGGER_SEL =
     '.extraMesButtonsHint, .mes_edit, .mes_edit_done, .mes_edit_cancel, .mes_reasoning_edit, .mes_reasoning_edit_done, .mes_reasoning_edit_cancel';
 const MES_ACTION_OPEN_SEL = '.extraMesButtons.visible, .edit_textarea, .reasoning_edit_textarea';
 const IFRAME_SELECTOR = '#chat .mes iframe';
+const SCROLL_BOTTOM_SHOW_PX = 420;
+const SCROLL_BOTTOM_HIDE_PX = 120;
 
 const MONTH_MAP = {
     jan: 0, january: 0,
@@ -263,6 +266,7 @@ export function createChatManager() {
         });
 
         // 2. 聊天时间戳前端无损精简（仅展示层缩写，停用 100% 还原）
+        let scheduleScrollBottomSync = () => {};
         const setTimestampText = (ts, nextText) => {
             const textNodes = [];
             for (const node of ts.childNodes) {
@@ -365,6 +369,7 @@ export function createChatManager() {
             const now = new Date();
             const dayKey = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
             chat.querySelectorAll('.mes .timestamp').forEach((ts) => formatTimestampEl(ts, now, dayKey));
+            scheduleScrollBottomSync();
         };
 
         const scheduleTimestampSync = () => {
@@ -625,6 +630,140 @@ export function createChatManager() {
             );
         });
 
+        // 5. 长对话智能「回底 ↓」微胶囊（仅监听 #chat passive scroll + rAF 节流，零流式开销）
+        const root = doc.documentElement;
+        const scrollBottomBtn = doc.createElement('div');
+        scrollBottomBtn.id = 'virgo-scroll-bottom-btn';
+        scrollBottomBtn.className = 'virgo-scroll-bottom-btn interactable';
+        scrollBottomBtn.setAttribute('role', 'button');
+        scrollBottomBtn.tabIndex = -1;
+        scrollBottomBtn.setAttribute('aria-hidden', 'true');
+        scrollBottomBtn.title = '回到底部';
+        scrollBottomBtn.setAttribute('aria-label', '回到底部');
+        scrollBottomBtn.innerHTML =
+            '<i class="fa-solid fa-arrow-down" aria-hidden="true"></i>' +
+            '<span class="virgo-scroll-bottom-dot" aria-hidden="true"></span>';
+
+        let scrollBottomVisible = false;
+        let scrollBottomRaf = 0;
+        let scrollBoundChat = null;
+        let lastFirstMes = null;
+
+        const setScrollBottomVisible = (next) => {
+            const flag = Boolean(next);
+            if (scrollBottomVisible === flag) return;
+            scrollBottomVisible = flag;
+            scrollBottomBtn.classList.toggle('virgo-visible', flag);
+            if (flag) {
+                scrollBottomBtn.removeAttribute('aria-hidden');
+                scrollBottomBtn.tabIndex = 0;
+            } else {
+                if (doc.activeElement === scrollBottomBtn) {
+                    try { scrollBottomBtn.blur(); } catch {}
+                }
+                scrollBottomBtn.setAttribute('aria-hidden', 'true');
+                scrollBottomBtn.tabIndex = -1;
+            }
+        };
+
+        const ensureScrollBottomMounted = () => {
+            const sheld = doc.getElementById('sheld');
+            if (sheld) {
+                doc.querySelectorAll('#virgo-scroll-bottom-btn').forEach((el) => {
+                    if (el !== scrollBottomBtn) el.remove();
+                });
+                if (scrollBottomBtn.parentElement !== sheld) {
+                    sheld.appendChild(scrollBottomBtn);
+                }
+            }
+            const chat = doc.getElementById('chat');
+            if (chat !== scrollBoundChat) {
+                if (scrollBoundChat) {
+                    scrollBoundChat.removeEventListener('scroll', scheduleScrollBottomSync);
+                }
+                scrollBoundChat = chat;
+                lastFirstMes = null;
+                if (chat) {
+                    chat.addEventListener('scroll', scheduleScrollBottomSync, { passive: true });
+                }
+            }
+            return chat;
+        };
+
+        const syncScrollBottom = () => {
+            scrollBottomRaf = 0;
+            if (!active) return;
+            const chat = ensureScrollBottomMounted();
+            if (!chat || root.getAttribute('data-virgo-welcome') === '1' || chat.clientHeight <= 0) {
+                lastFirstMes = null;
+                setScrollBottomVisible(false);
+                return;
+            }
+            const firstMes = chat.querySelector(':scope > .mes');
+            const chatChanged = firstMes !== lastFirstMes;
+            lastFirstMes = firstMes;
+            const distFromBottom = chat.scrollHeight - chat.scrollTop - chat.clientHeight;
+            const nextVisible = (chatChanged || !scrollBottomVisible)
+                ? distFromBottom > SCROLL_BOTTOM_SHOW_PX
+                : distFromBottom > SCROLL_BOTTOM_HIDE_PX;
+            setScrollBottomVisible(nextVisible);
+        };
+
+        scheduleScrollBottomSync = () => {
+            if (!active || scrollBottomRaf) return;
+            scrollBottomRaf = window.requestAnimationFrame(syncScrollBottom);
+        };
+
+        const scrollChatToBottom = () => {
+            const chat = doc.getElementById('chat');
+            if (!chat) return;
+            const reduced = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
+            const targetTop = Math.max(0, chat.scrollHeight - chat.clientHeight);
+            if (typeof chat.scrollTo === 'function') {
+                chat.scrollTo({ top: targetTop, behavior: reduced ? 'auto' : 'smooth' });
+            } else {
+                chat.scrollTop = targetTop;
+            }
+            if (reduced || targetTop - chat.scrollTop <= SCROLL_BOTTOM_HIDE_PX) {
+                scheduleScrollBottomSync();
+            }
+        };
+
+        const onScrollBottomClick = (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            scrollChatToBottom();
+        };
+        const onScrollBottomKeyDown = (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                e.stopPropagation();
+                scrollChatToBottom();
+            }
+        };
+
+        scrollBottomBtn.addEventListener('click', onScrollBottomClick);
+        scrollBottomBtn.addEventListener('keydown', onScrollBottomKeyDown);
+        window.addEventListener('resize', scheduleScrollBottomSync, { passive: true });
+        syncScrollBottom();
+
+        onCleanup(() => {
+            if (scrollBottomRaf) {
+                window.cancelAnimationFrame(scrollBottomRaf);
+                scrollBottomRaf = 0;
+            }
+            if (scrollBoundChat) {
+                scrollBoundChat.removeEventListener('scroll', scheduleScrollBottomSync);
+                scrollBoundChat = null;
+            }
+            window.removeEventListener('resize', scheduleScrollBottomSync);
+            scrollBottomBtn.removeEventListener('click', onScrollBottomClick);
+            scrollBottomBtn.removeEventListener('keydown', onScrollBottomKeyDown);
+            scrollBottomBtn.remove();
+            scrollBottomVisible = false;
+            lastFirstMes = null;
+        });
+
         return {
             destroy,
             syncTimestamps: scheduleTimestampSync,
@@ -632,6 +771,7 @@ export function createChatManager() {
             refresh: () => {
                 scheduleTimestampSync();
                 scheduleDefaultAvatarsSync(true);
+                scheduleScrollBottomSync();
             }
         };
     } catch (err) {

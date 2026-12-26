@@ -130,6 +130,7 @@ export function createComposerManager() {
 
     // 2. 动态测量悬浮底栏高度，保证聊天最后一条始终能完全滚到玻璃框上方
     let measureRaf = 0;
+    let lastMeasuredPad = 0;
     const measureComposerPad = () => {
         measureRaf = 0;
         if (!active) return;
@@ -137,7 +138,12 @@ export function createComposerManager() {
         if (!formSheld) return;
         const h = Math.ceil(formSheld.offsetHeight);
         if (h > 0) {
-            root.style.setProperty('--virgo-composer-pad', `${h + 22}px`);
+            const nextPad = h + 22;
+            if (nextPad !== lastMeasuredPad) {
+                lastMeasuredPad = nextPad;
+                root.style.setProperty('--virgo-composer-pad', `${nextPad}px`);
+                doc.dispatchEvent(new CustomEvent('virgo:composer-pad-change'));
+            }
         }
     };
 
@@ -317,7 +323,11 @@ export function createComposerManager() {
         });
 
         const ro = new ResizeObserver(scheduleComposerMeasure);
-        ro.observe(formSheld);
+        try {
+            ro.observe(formSheld, { box: 'border-box' });
+        } catch {
+            ro.observe(formSheld);
+        }
         onCleanup(() => ro.disconnect());
 
         const onWelcomeDockOpen = () => scheduleScan();
