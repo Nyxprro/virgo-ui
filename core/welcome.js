@@ -13,6 +13,7 @@
 const LAYOUT_DESKTOP_KEY = 'virgo-welcome-layout-desktop';
 const LAYOUT_MOBILE_KEY = 'virgo-welcome-layout-mobile';
 const GROUP_CHARS_KEY = 'virgo-welcome-group-chars';
+const WELCOME_DOCK_PINNED_KEY = 'virgo-welcome-dock-pinned';
 
 const VALID_LAYOUTS = new Set(['carousel', 'grid', 'list']);
 const LAYOUT_OPTIONS = [
@@ -248,10 +249,11 @@ export function createWelcomeManager({ onBackdropChange } = {}) {
             return meta;
         };
 
-        // 0. 视图与合并偏好（桌面与手机排列模式独立记忆；合并开关默认关闭）
+        // 0. 视图与合并偏好（桌面与手机排列模式独立记忆；合并开关与常驻扩展栏均默认关闭）
         let desktopLayout = normalizeLayout(readPref(LAYOUT_DESKTOP_KEY, 'carousel'));
         let mobileLayout = normalizeLayout(readPref(LAYOUT_MOBILE_KEY, 'carousel'));
         let groupByChar = readPref(GROUP_CHARS_KEY, '0') === '1';
+        let welcomeDockPinned = readPref(WELCOME_DOCK_PINNED_KEY, '0') === '1';
         let currentLayout = narrowScreenMedia.matches ? mobileLayout : desktopLayout;
 
         let searchOpen = false;
@@ -461,9 +463,15 @@ export function createWelcomeManager({ onBackdropChange } = {}) {
         }
         layoutSection.append(layoutLabel, layoutSegmented);
 
+        const syncWelcomeDockPinnedAttr = () => {
+            if (welcomeDockPinned) root.setAttribute('data-virgo-welcome-dock-pinned', '1');
+            else root.removeAttribute('data-virgo-welcome-dock-pinned');
+        };
+
         const groupRow = doc.createElement('button');
         groupRow.type = 'button';
         groupRow.className = 'virgo-wv-toggle-row interactable';
+        groupRow.dataset.setting = 'group-chars';
         groupRow.setAttribute('role', 'switch');
         groupRow.setAttribute('aria-checked', String(groupByChar));
 
@@ -497,6 +505,38 @@ export function createWelcomeManager({ onBackdropChange } = {}) {
         limitHint.className = 'virgo-wv-limit-hint';
         limitHint.hidden = true;
 
+        const dockPinRow = doc.createElement('button');
+        dockPinRow.type = 'button';
+        dockPinRow.className = 'virgo-wv-toggle-row interactable';
+        dockPinRow.dataset.setting = 'welcome-dock-pinned';
+        dockPinRow.setAttribute('role', 'switch');
+        dockPinRow.setAttribute('aria-checked', String(welcomeDockPinned));
+
+        const dockPinTextWrap = doc.createElement('span');
+        dockPinTextWrap.className = 'virgo-wv-toggle-text';
+        const dockPinTitle = doc.createElement('span');
+        dockPinTitle.className = 'virgo-wv-toggle-title';
+        dockPinTitle.textContent = '主页常驻扩展栏';
+        const dockPinDesc = doc.createElement('span');
+        dockPinDesc.className = 'virgo-wv-toggle-desc';
+        dockPinDesc.textContent = '默认显示底部 QR 与扩展按钮';
+        dockPinTextWrap.append(dockPinTitle, dockPinDesc);
+
+        const dockPinSwitch = doc.createElement('span');
+        dockPinSwitch.className = 'virgo-wv-switch';
+        dockPinSwitch.setAttribute('aria-hidden', 'true');
+
+        dockPinRow.append(dockPinTextWrap, dockPinSwitch);
+        dockPinRow.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            welcomeDockPinned = !welcomeDockPinned;
+            writePref(WELCOME_DOCK_PINNED_KEY, welcomeDockPinned ? '1' : '0');
+            syncWelcomeDockPinnedAttr();
+            setWelcomeDockOpen(welcomeDockPinned);
+            syncViewPopoverUI();
+        });
+
         const popoverDivider = doc.createElement('div');
         popoverDivider.className = 'virgo-wv-divider';
 
@@ -516,7 +556,7 @@ export function createWelcomeManager({ onBackdropChange } = {}) {
             nativeSettingsBtn?.click();
         });
 
-        viewPopover.append(layoutSection, groupRow, limitHint, popoverDivider, nativeSettingsRow);
+        viewPopover.append(layoutSection, groupRow, limitHint, dockPinRow, popoverDivider, nativeSettingsRow);
         doc.body.appendChild(viewPopover);
         onPanelCleanup(() => {
             viewPopoverOpen = false;
@@ -528,8 +568,8 @@ export function createWelcomeManager({ onBackdropChange } = {}) {
             const rect = viewBtn.getBoundingClientRect();
             const vw = window.innerWidth || 1280;
             const vh = window.innerHeight || 800;
-            const popW = viewPopover.offsetWidth || 256;
-            const popH = viewPopover.offsetHeight || 190;
+            const popW = viewPopover.offsetWidth || 264;
+            const popH = viewPopover.offsetHeight || 240;
             let left = rect.right - popW;
             left = Math.max(10, Math.min(vw - popW - 10, left));
             let top = rect.bottom + 8;
@@ -549,6 +589,8 @@ export function createWelcomeManager({ onBackdropChange } = {}) {
             }
             groupRow.setAttribute('aria-checked', String(groupByChar));
             groupRow.classList.toggle('is-on', groupByChar);
+            dockPinRow.setAttribute('aria-checked', String(welcomeDockPinned));
+            dockPinRow.classList.toggle('is-on', welcomeDockPinned);
 
             const totalCards = getCards().length;
             const hasNativeSettings = Boolean(panel.querySelector('.recentChatsSettings'));
@@ -1331,11 +1373,11 @@ export function createWelcomeManager({ onBackdropChange } = {}) {
                     setViewPopoverOpen(false);
                 }
             }
-            if (root.getAttribute('data-virgo-welcome-dock') === 'open') {
+            if (!welcomeDockPinned && root.getAttribute('data-virgo-welcome-dock') === 'open') {
                 if (
                     target instanceof Element &&
                     !target.closest(
-                        '.virgo-welcome-ext-btn, #form_sheld, #options, #extensionsMenu, .popup, dialog, .drawer-content, .select2-container, .select2-dropdown, #virgo-welcome-view-popover, #virgo-welcome-archive-modal'
+                        '.virgo-welcome-ext-btn, #form_sheld, #options, #extensionsMenu, #qr-assistant, #quick-reply-backdrop, .popup, dialog, .drawer-content, .select2-container, .select2-dropdown, #virgo-welcome-view-popover, #virgo-welcome-archive-modal'
                     ) &&
                     target.closest('#chat, #bg1, #bg_custom')
                 ) {
@@ -1377,8 +1419,8 @@ export function createWelcomeManager({ onBackdropChange } = {}) {
                 closeAllCardActions();
                 return;
             }
-            if (root.getAttribute('data-virgo-welcome-dock') === 'open') {
-                if (doc.querySelector('.popup:not([hidden]), dialog[open]')) return;
+            if (!welcomeDockPinned && root.getAttribute('data-virgo-welcome-dock') === 'open') {
+                if (doc.querySelector('.popup:not([hidden]), dialog[open], #qr-assistant.visible, #quick-reply-backdrop.visible')) return;
                 setWelcomeDockOpen(false);
             }
         };
@@ -1389,6 +1431,7 @@ export function createWelcomeManager({ onBackdropChange } = {}) {
             window.removeEventListener('click', onWindowClickCapture, true);
             doc.removeEventListener('keydown', onGlobalEsc);
             root.removeAttribute('data-virgo-welcome-dock');
+            root.removeAttribute('data-virgo-welcome-dock-pinned');
             root.removeAttribute('data-virgo-welcome-layout');
             root.removeAttribute('data-virgo-welcome-grouped');
             closeAllCardActions();
@@ -1775,6 +1818,8 @@ export function createWelcomeManager({ onBackdropChange } = {}) {
         });
 
         // 初始同步
+        syncWelcomeDockPinnedAttr();
+        if (welcomeDockPinned) setWelcomeDockOpen(true);
         applyLayoutAttr(true);
         applyCardsState();
         let initSyncTimer = window.setTimeout(() => {
@@ -1806,6 +1851,7 @@ export function createWelcomeManager({ onBackdropChange } = {}) {
         } else {
             root.removeAttribute('data-virgo-welcome');
             root.removeAttribute('data-virgo-welcome-dock');
+            root.removeAttribute('data-virgo-welcome-dock-pinned');
             root.removeAttribute('data-virgo-welcome-layout');
             root.removeAttribute('data-virgo-welcome-grouped');
             cleanupPanelBindings();
@@ -1847,6 +1893,7 @@ export function createWelcomeManager({ onBackdropChange } = {}) {
         cleanups.length = 0;
         root.removeAttribute('data-virgo-welcome');
         root.removeAttribute('data-virgo-welcome-dock');
+        root.removeAttribute('data-virgo-welcome-dock-pinned');
         root.removeAttribute('data-virgo-welcome-layout');
         root.removeAttribute('data-virgo-welcome-grouped');
         doc.querySelectorAll('.recentChat .avatar img[data-virgo-orig-src]').forEach((img) => {

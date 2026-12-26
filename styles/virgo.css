@@ -7851,6 +7851,7 @@ html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-dock="ope
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
+  gap: 0 !important;
   padding: 0 5px !important;
   margin: 0 !important;
   border-radius: 999px !important;
@@ -7867,6 +7868,14 @@ html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-dock="ope
   gap: 2px !important;
 }
 
+html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-dock="open"] #rightSendForm {
+  gap: 0 !important;
+  width: auto !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
 html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-dock="open"] #leftSendForm > :is(div, button, a) {
   width: 26px !important;
   height: 26px !important;
@@ -7874,8 +7883,20 @@ html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-dock="ope
   font-size: 13px !important;
 }
 
+/* 放行挂载在 #rightSendForm 的第三方扩展入口钮（如 QR助手 #quick-reply-rocket-button），空态占宽 0px 对未装插件零变化 */
+html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-dock="open"] #rightSendForm > :is(div, button, a):not(#send_but):not(#mes_stop):not(.mes_stop):not(#mes_impersonate):not(#mes_continue):not(.stscript_btn):not(#send_but_sheld):not(.tt-agent-guidance-button):not(.displayNone):not([hidden]):not(.hidden) {
+  width: 26px !important;
+  height: 26px !important;
+  min-width: 26px !important;
+  min-height: 26px !important;
+  line-height: 26px !important;
+  margin: 0 0 0 2px !important;
+  border-radius: 999px !important;
+  font-size: 13px !important;
+}
+
 html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-dock="open"] #send_textarea,
-html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-dock="open"] #rightSendForm,
+html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-dock="open"] #rightSendForm > :is(#send_but, #mes_stop, .mes_stop, #mes_impersonate, #mes_continue, .stscript_btn, #send_but_sheld, .tt-agent-guidance-button),
 html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-dock="open"] #virgo-ext-toggle,
 html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-dock="open"] #send_form > #file_form {
   display: none !important;
@@ -7928,6 +7949,12 @@ html[data-virgo-active="1"][data-virgo-welcome="1"] body.bubblechat .welcomePane
   border-radius: 0 !important;
   box-shadow: none !important;
   overflow: visible !important;
+}
+
+/* 开启主页常驻扩展栏时为底部悬浮条预留净空，不挡住页码点且临时点 ✦ 不产生画面跳动 */
+html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-dock="open"][data-virgo-welcome-dock-pinned="1"] .welcomePanel,
+html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-dock="open"][data-virgo-welcome-dock-pinned="1"] body.bubblechat .welcomePanel {
+  padding-bottom: 92px !important;
 }
 
 /* 隐藏原生冗余版本条、外链、快捷按钮及原生纵向展开按钮（含 TauriTavern 外层 .recentChatsMore 避免尾部幽灵空隙） */
@@ -8756,6 +8783,11 @@ html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="l
   padding: 64px 0 64px 0 !important;
   gap: 16px !important;
   box-sizing: border-box !important;
+}
+
+html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-dock="open"]:is([data-virgo-welcome-layout="grid"], [data-virgo-welcome-layout="list"]) .welcomePanel,
+html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-dock="open"]:is([data-virgo-welcome-layout="grid"], [data-virgo-welcome-layout="list"]) body.bubblechat .welcomePanel {
+  padding-bottom: 112px !important;
 }
 
 html[data-virgo-active="1"][data-virgo-welcome="1"]:is([data-virgo-welcome-layout="grid"], [data-virgo-welcome-layout="list"]) .virgo-carousel-nav,
@@ -9963,6 +9995,11 @@ html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-act-btn.
     gap: 18px !important;
   }
 
+  html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-dock="open"][data-virgo-welcome-dock-pinned="1"] .welcomePanel,
+  html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-dock="open"][data-virgo-welcome-dock-pinned="1"] body.bubblechat .welcomePanel {
+    padding-bottom: calc(122px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
   html[data-virgo-active="1"][data-virgo-welcome="1"] .virgo-welcome-hero {
     padding: 0 18px !important;
     gap: 8px !important;
@@ -10024,6 +10061,11 @@ html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-act-btn.
     padding: max(28px, calc(env(safe-area-inset-top, 0px) + 22px)) 14px calc(104px + env(safe-area-inset-bottom, 0px)) 14px !important;
     gap: 14px !important;
     box-sizing: border-box !important;
+  }
+
+  html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-dock="open"]:is([data-virgo-welcome-layout="grid"], [data-virgo-welcome-layout="list"]) .welcomePanel,
+  html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-dock="open"]:is([data-virgo-welcome-layout="grid"], [data-virgo-welcome-layout="list"]) body.bubblechat .welcomePanel {
+    padding-bottom: calc(132px + env(safe-area-inset-bottom, 0px)) !important;
   }
 
   html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-pinned="1"]:is([data-virgo-welcome-layout="grid"], [data-virgo-welcome-layout="list"]) .welcomePanel,
@@ -10467,7 +10509,8 @@ html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-act-btn.
     grid-row: 3 !important;
     grid-column: 1 / -1 !important;
     position: sticky !important;
-    left: calc(50% - 46px) !important;
+    left: 50% !important;
+    translate: -50% 0 !important;
     justify-self: start !important;
     width: fit-content !important;
     min-width: 92px !important;
@@ -10477,6 +10520,29 @@ html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-act-btn.
     border-radius: 999px !important;
     backdrop-filter: blur(14px) saturate(145%) !important;
     -webkit-backdrop-filter: blur(14px) saturate(145%) !important;
+  }
+
+  html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-dock="open"] #leftSendForm {
+    gap: 8px !important;
+  }
+
+  html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-dock="open"] #leftSendForm > :is(div, button, a):not(.displayNone):not([hidden]):not(.hidden) {
+    border-radius: 999px !important;
+  }
+
+  html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-dock="open"] #rightSendForm {
+    gap: 0 !important;
+  }
+
+  html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-dock="open"] #rightSendForm > :is(div, button, a):not(#send_but):not(#mes_stop):not(.mes_stop):not(#mes_impersonate):not(#mes_continue):not(.stscript_btn):not(#send_but_sheld):not(.tt-agent-guidance-button):not(.displayNone):not([hidden]):not(.hidden) {
+    width: 36px !important;
+    height: 36px !important;
+    min-width: 36px !important;
+    min-height: 36px !important;
+    line-height: 36px !important;
+    margin: 0 0 0 8px !important;
+    border-radius: 999px !important;
+    font-size: 16px !important;
   }
 
   html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-dock="open"] :is(#options, #extensionsMenu) {
