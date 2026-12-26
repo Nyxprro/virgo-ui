@@ -2724,7 +2724,9 @@ html[data-virgo-active="1"][data-virgo-ext-dock="open"] #virgo-ext-toggle > i {
   transform: rotate(180deg);
 }
 
-/* 发送按钮：空态保持全透明极细柔边圆圈，有字亮起实心晴空果蓝；标准 .fa-paper-plane 态用内联 SVG 空心细线纸飞机（不改 FA font-weight 防缺字），非纸飞机态完整保留原生图标 */
+/* 发送按钮：空态保持全透明极细柔边圆圈，有字亮起实心晴空果蓝；
+   严禁对 #send_but 设 font-size: 0（QR助手 uhhhh15/QR 等插件会读取 getComputedStyle(#send_but).fontSize 同步自身图标字号，设 0 会导致聊天态 QR 图标缩成 0px 隐身）；
+   标准 .fa-paper-plane 态仅通过 ::before 的 content: "" + 内联 SVG mask-image 替换原生字形，非纸飞机态完整保留原生图标 */
 html[data-virgo-active="1"] #send_but {
   width: 30px !important;
   height: 30px !important;
@@ -2741,18 +2743,12 @@ html[data-virgo-active="1"] #send_but {
   display: inline-flex;
   align-items: center !important;
   justify-content: center !important;
-  font-size: 13.5px !important;
+  font-size: 14px !important;
   line-height: 1 !important;
   box-shadow: none !important;
   cursor: pointer;
   transition: background-color 180ms ease, border-color 180ms ease,
     color 180ms ease, box-shadow 200ms ease, transform 160ms var(--v-spring) !important;
-}
-
-/* 仅对标准纸飞机图标态隐藏原生 FA 字形并改用纯 CSS 内联 SVG 空心细线纸飞机，兜底宿主/插件临时替换非 .fa-paper-plane 图标类 */
-html[data-virgo-active="1"] #send_but.fa-paper-plane {
-  font-size: 0 !important;
-  line-height: 0 !important;
 }
 
 /* 生成/重 roll/斜杠命令执行期让位隐藏（保留 TauriTavern 引导发送态），杜绝与停止键并排或 30px 幽灵占位 */
@@ -11117,10 +11113,6 @@ html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-act-btn.
     min-width: 36px !important;
     min-height: 36px !important;
     font-size: 15px !important;
-  }
-
-  html[data-virgo-active="1"] #send_but.fa-paper-plane {
-    font-size: 0 !important;
   }
 
   html[data-virgo-active="1"] #send_but.fa-paper-plane::before {
