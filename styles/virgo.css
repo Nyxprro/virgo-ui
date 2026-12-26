@@ -1029,6 +1029,38 @@ html[data-virgo-active="1"] #chat {
   scrollbar-gutter: stable both-edges;
 }
 
+/* 固定顶栏态（data-virgo-pinned="1" · 方案 B2）：仅聊天页且非 TT 原生顶栏时将 #sheld 整体下移至顶栏下方，
+   联动 --doc-height（兼容 iOS/Android 软键盘收展与横竖屏），使首楼 #0、滚动中段与插件跳转均严格停在顶栏下方绝不钻底遮字；
+   叠加 12px 纯 CSS 顶部柔雾渐隐消除硬切感（桌面右留 16px 兼顾 10px/16px 滚动条，透显壁纸态自动隐身，默认隐藏态零变化） */
+html[data-virgo-active="1"][data-virgo-pinned="1"]:not([data-virgo-welcome="1"]):not([data-tt-drawer-bar]) #sheld {
+  top: calc(var(--v-dock-top) + var(--v-dock-height) + 6px) !important;
+  bottom: auto !important;
+  height: calc(100vh - var(--v-dock-top) - var(--v-dock-height) - 6px) !important;
+  height: calc(var(--doc-height, 100dvh) - var(--v-dock-top) - var(--v-dock-height) - 6px) !important;
+  max-height: calc(var(--doc-height, 100dvh) - var(--v-dock-top) - var(--v-dock-height) - 6px) !important;
+}
+
+html[data-virgo-active="1"][data-virgo-pinned="1"]:not([data-virgo-welcome="1"]):not([data-tt-drawer-bar]):not([data-virgo-bg-translucent="1"]) #sheld::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 16px;
+  height: 12px;
+  background: linear-gradient(
+    to bottom,
+    var(--v-canvas) 0%,
+    color-mix(in srgb, var(--v-canvas) 62%, transparent) 44%,
+    transparent 100%
+  );
+  pointer-events: none;
+  z-index: 5;
+}
+
+html[data-virgo-active="1"][data-virgo-pinned="1"]:not([data-virgo-welcome="1"]):not([data-tt-drawer-bar]) #chat {
+  padding-top: 12px !important;
+}
+
 /* 可选「透显聊天背景壁纸」模式：将 html 置透明让 body 的 --v-canvas 提升至根画布（位于 z-index: -2/-1 壁纸层之下），既露出壁纸又保留 body 实色供 TauriTavern 原生底色采样不回退纯白；并用全视口 body::before 护眼柔雾蒙层覆盖全屏（零全屏模糊开销） */
 html[data-virgo-active="1"][data-virgo-bg-translucent="1"]:not([data-virgo-welcome="1"]) {
   background-color: transparent !important;
@@ -8508,6 +8540,12 @@ html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-dock="ope
   padding-bottom: 92px !important;
 }
 
+/* 固定顶栏态下为主页抬头预留顶栏净空，防止矮屏/分屏标题钻入固定顶栏下方 */
+html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-pinned="1"]:not([data-tt-drawer-bar]) .welcomePanel,
+html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-pinned="1"]:not([data-tt-drawer-bar]) body.bubblechat .welcomePanel {
+  padding-top: calc(var(--v-dock-top) + var(--v-dock-height) + 18px) !important;
+}
+
 /* 隐藏原生冗余版本条、外链、快捷按钮及原生纵向展开按钮（含 TauriTavern 外层 .recentChatsMore 避免尾部幽灵空隙） */
 html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomePanel .welcomeHeaderTitle,
 html[data-virgo-active="1"][data-virgo-welcome="1"] .welcomePanel .welcomeHeader,
@@ -9339,6 +9377,11 @@ html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="l
 html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-dock="open"]:is([data-virgo-welcome-layout="grid"], [data-virgo-welcome-layout="list"]) .welcomePanel,
 html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-dock="open"]:is([data-virgo-welcome-layout="grid"], [data-virgo-welcome-layout="list"]) body.bubblechat .welcomePanel {
   padding-bottom: 112px !important;
+}
+
+html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-pinned="1"]:not([data-tt-drawer-bar]):is([data-virgo-welcome-layout="grid"], [data-virgo-welcome-layout="list"]) .welcomePanel,
+html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-pinned="1"]:not([data-tt-drawer-bar]):is([data-virgo-welcome-layout="grid"], [data-virgo-welcome-layout="list"]) body.bubblechat .welcomePanel {
+  padding-top: calc(var(--v-dock-top) + var(--v-dock-height) + 22px) !important;
 }
 
 html[data-virgo-active="1"][data-virgo-welcome="1"]:is([data-virgo-welcome-layout="grid"], [data-virgo-welcome-layout="list"]) .virgo-carousel-nav,
@@ -10610,6 +10653,30 @@ html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-act-btn.
     padding-bottom: calc(122px + env(safe-area-inset-bottom, 0px)) !important;
   }
 
+  html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-pinned="1"]:not([data-tt-drawer-bar]):not([data-virgo-welcome-layout="grid"]):not([data-virgo-welcome-layout="list"]) .welcomePanel,
+  html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-pinned="1"]:not([data-tt-drawer-bar]):not([data-virgo-welcome-layout="grid"]):not([data-virgo-welcome-layout="list"]) body.bubblechat .welcomePanel {
+    padding-top: calc(var(--v-dock-top) + var(--virgo-mob-dock-h, var(--v-dock-height)) + 12px) !important;
+    padding-bottom: calc(44px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-pinned="1"]:not([data-tt-drawer-bar])[data-virgo-welcome-dock="open"][data-virgo-welcome-dock-pinned="1"]:not([data-virgo-welcome-layout="grid"]):not([data-virgo-welcome-layout="list"]) .welcomePanel,
+  html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-pinned="1"]:not([data-tt-drawer-bar])[data-virgo-welcome-dock="open"][data-virgo-welcome-dock-pinned="1"]:not([data-virgo-welcome-layout="grid"]):not([data-virgo-welcome-layout="list"]) body.bubblechat .welcomePanel {
+    padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  @media (max-height: 700px) {
+    html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-pinned="1"]:not([data-tt-drawer-bar])[data-virgo-welcome-dock="open"][data-virgo-welcome-dock-pinned="1"]:not([data-virgo-welcome-layout="grid"]):not([data-virgo-welcome-layout="list"]) .welcomePanel,
+    html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-pinned="1"]:not([data-tt-drawer-bar])[data-virgo-welcome-dock="open"][data-virgo-welcome-dock-pinned="1"]:not([data-virgo-welcome-layout="grid"]):not([data-virgo-welcome-layout="list"]) body.bubblechat .welcomePanel {
+      --v-card-w: min(64vw, 240px);
+      gap: 12px !important;
+      padding-bottom: calc(108px + env(safe-area-inset-bottom, 0px)) !important;
+    }
+
+    html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-pinned="1"]:not([data-tt-drawer-bar])[data-virgo-welcome-dock="open"][data-virgo-welcome-dock-pinned="1"]:not([data-virgo-welcome-layout="grid"]):not([data-virgo-welcome-layout="list"]) .virgo-carousel-dots {
+      margin-top: 12px !important;
+    }
+  }
+
   html[data-virgo-active="1"][data-virgo-welcome="1"] .virgo-welcome-hero {
     padding: 0 18px !important;
     gap: 8px !important;
@@ -10678,8 +10745,8 @@ html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-act-btn.
     padding-bottom: calc(132px + env(safe-area-inset-bottom, 0px)) !important;
   }
 
-  html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-pinned="1"]:is([data-virgo-welcome-layout="grid"], [data-virgo-welcome-layout="list"]) .welcomePanel,
-  html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-pinned="1"]:is([data-virgo-welcome-layout="grid"], [data-virgo-welcome-layout="list"]) body.bubblechat .welcomePanel {
+  html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-pinned="1"]:not([data-tt-drawer-bar]):is([data-virgo-welcome-layout="grid"], [data-virgo-welcome-layout="list"]) .welcomePanel,
+  html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-pinned="1"]:not([data-tt-drawer-bar]):is([data-virgo-welcome-layout="grid"], [data-virgo-welcome-layout="list"]) body.bubblechat .welcomePanel {
     padding-top: calc(var(--v-dock-top) + var(--virgo-mob-dock-h, var(--v-dock-height)) + 16px) !important;
   }
 
@@ -10832,6 +10899,22 @@ html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-act-btn.
     scrollbar-gutter: auto !important;
     scrollbar-width: none !important;
     padding: max(22px, calc(env(safe-area-inset-top, 0px) + 18px)) 8px var(--virgo-composer-pad, 120px) 8px !important;
+  }
+
+  html[data-virgo-active="1"][data-virgo-pinned="1"]:not([data-virgo-welcome="1"]):not([data-tt-drawer-bar]) #sheld {
+    top: calc(var(--v-dock-top) + var(--virgo-mob-dock-h, var(--v-dock-height)) + 6px) !important;
+    bottom: auto !important;
+    height: calc(100vh - var(--v-dock-top) - var(--virgo-mob-dock-h, var(--v-dock-height)) - 6px) !important;
+    height: calc(var(--doc-height, 100dvh) - var(--v-dock-top) - var(--virgo-mob-dock-h, var(--v-dock-height)) - 6px) !important;
+    max-height: calc(var(--doc-height, 100dvh) - var(--v-dock-top) - var(--virgo-mob-dock-h, var(--v-dock-height)) - 6px) !important;
+  }
+
+  html[data-virgo-active="1"][data-virgo-pinned="1"]:not([data-virgo-welcome="1"]):not([data-tt-drawer-bar]):not([data-virgo-bg-translucent="1"]) #sheld::before {
+    right: 0;
+  }
+
+  html[data-virgo-active="1"][data-virgo-pinned="1"]:not([data-virgo-welcome="1"]):not([data-tt-drawer-bar]) #chat {
+    padding-top: 12px !important;
   }
 
   html[data-virgo-active="1"]:not([data-virgo-welcome="1"]) #chat::-webkit-scrollbar {
