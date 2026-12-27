@@ -1216,7 +1216,7 @@ export function createEdgeRailManager() {
     }
 
     function clampHandleTop(px) {
-        const hH = handle.offsetHeight || (mobileMq.matches ? 56 : 64);
+        const hH = handle.offsetHeight || (mobileMq.matches ? 58 : 64);
         const { minTop, maxTop } = getVerticalBounds(hH);
         return Math.max(minTop, Math.min(maxTop, px));
     }
@@ -1224,12 +1224,15 @@ export function createEdgeRailManager() {
     function positionHandle(instant = false) {
         if (destroyed) return;
         const { vw, vh } = getViewportSize();
-        const hW = handle.offsetWidth || (mobileMq.matches ? 32 : 24);
-        const hH = handle.offsetHeight || (mobileMq.matches ? 56 : 64);
+        const hW = handle.offsetWidth || (mobileMq.matches ? 34 : 24);
+        const hH = handle.offsetHeight || (mobileMq.matches ? 58 : 64);
         const clampedTop = clampHandleTop(state.topRatio * vh - hH / 2);
-        const edgeInset = mobileMq.matches ? 6 : 0;
+        const edgeInset = 0;
 
-        if (instant) handle.style.transition = 'none';
+        if (instant) {
+            handle.style.transition = 'none';
+            handleTab.style.transition = 'none';
+        }
         handle.style.top = `${Math.round(clampedTop)}px`;
         handle.style.right = '';
         if (state.edge === 'right') {
@@ -1244,6 +1247,7 @@ export function createEdgeRailManager() {
         if (instant) {
             void handle.offsetWidth;
             handle.style.transition = '';
+            handleTab.style.transition = '';
         }
     }
 
@@ -1260,7 +1264,7 @@ export function createEdgeRailManager() {
         if (destroyed || !state.open) return;
         const { vh } = getViewportSize();
         const hTop = parseFloat(handle.style.top) || vh * state.topRatio;
-        const hH = handle.offsetHeight || (mobileMq.matches ? 56 : 64);
+        const hH = handle.offsetHeight || (mobileMq.matches ? 58 : 64);
         const hCenter = hTop + hH / 2;
 
         dock.classList.toggle('from-right', state.edge === 'right');
@@ -2181,7 +2185,7 @@ export function createEdgeRailManager() {
         if (!dragCtx.moved) return;
 
         const { vw } = getViewportSize();
-        const hW = handle.offsetWidth || 24;
+        const hW = handle.offsetWidth || (mobileMq.matches ? 34 : 24);
         const nextTop = clampHandleTop(dragCtx.originTop + dy);
         const nextLeft = Math.max(0, Math.min(vw - hW, dragCtx.originLeft + dx));
         handle.style.left = `${Math.round(nextLeft)}px`;
@@ -2191,7 +2195,7 @@ export function createEdgeRailManager() {
         const targetEdge = centerX < vw / 2 ? 'left' : 'right';
         dragCtx.previewEdge = targetEdge;
         if (targetEdge !== state.edge || Math.abs(dx) > 26) {
-            const guideInset = mobileMq.matches ? 8 : 5;
+            const guideInset = 5;
             snapGuide.style.top = `${Math.round(nextTop + (handle.offsetHeight - 52) / 2)}px`;
             snapGuide.style.left = targetEdge === 'left' ? `${guideInset}px` : '';
             snapGuide.style.right = targetEdge === 'right' ? `${guideInset}px` : '';
@@ -2221,7 +2225,7 @@ export function createEdgeRailManager() {
         }
         suppressHandleClickUntil = Date.now() + 400;
         const { vh } = getViewportSize();
-        const hH = handle.offsetHeight || (mobileMq.matches ? 56 : 64);
+        const hH = handle.offsetHeight || (mobileMq.matches ? 58 : 64);
         const finalTop = parseFloat(handle.style.top) || ctx.originTop;
         state.edge = ctx.previewEdge;
         state.topRatio = Math.max(0.12, Math.min(0.82, (finalTop + hH / 2) / Math.max(1, vh)));

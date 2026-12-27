@@ -2988,6 +2988,7 @@ html[data-virgo-active="1"] :is(#options, #extensionsMenu) {
   border: 1px solid var(--v-panel-border) !important;
   box-shadow: var(--v-panel-shadow), var(--v-panel-highlight) !important;
   color: var(--v-text-ui) !important;
+  font-size: 13px !important;
 }
 
 /* #options 内层 .options-content 必须完全透明去框，杜绝与外层 #options 叠出双层毛玻璃色差与双边框 */
@@ -3012,7 +3013,7 @@ html[data-virgo-active="1"] #extensionsMenu > .extension_container:empty {
   display: none !important;
 }
 
-html[data-virgo-active="1"] #extensionsMenu > .extension_container:not(:empty):not(.displayNone):not([hidden]) {
+html[data-virgo-active="1"] #extensionsMenu > .extension_container:not(:empty):not(.displayNone):not([hidden]):not(.hidden) {
   display: flex;
   flex-direction: column;
   gap: 1px;
@@ -3026,12 +3027,12 @@ html[data-virgo-active="1"] #options .options-content hr {
   opacity: 0.85 !important;
 }
 
-/* 统一 #options 与 #extensionsMenu 每一行的行高、留白、圆角与字阶（排除 :empty / .displayNone / [hidden] 防撑出空行） */
+/* 统一 #options 与 #extensionsMenu 每一行的行高、留白、圆角与字阶（兼容 <div> / <a> / <button> 如柏宝书 #bbs-menu-item，排除 :empty / .displayNone / [hidden] / .hidden 防撑出空行） */
 html[data-virgo-active="1"] :is(
   #options .options-content a,
-  #extensionsMenu > .extension_container > div,
-  #extensionsMenu > div:not(.extension_container)
-):not(:empty):not(.displayNone):not([hidden]) {
+  #extensionsMenu > .extension_container > :is(div, a, button),
+  #extensionsMenu > :is(div, a, button):not(.extension_container)
+):not(:empty):not(.displayNone):not([hidden]):not(.hidden) {
   color: var(--v-text-ui) !important;
   opacity: 0.90 !important;
   min-height: 30px !important;
@@ -3042,15 +3043,37 @@ html[data-virgo-active="1"] :is(
   font-weight: 450 !important;
   line-height: 1.35 !important;
   align-items: center !important;
+  text-decoration: none !important;
   box-sizing: border-box !important;
   transition: opacity 140ms ease, background-color 140ms ease, color 140ms ease !important;
 }
 
+/* 兜底 #extensionsMenu 内非 <div> 入口（<a> / <button>）横排与按钮去壳（不加 display !important，100% 保住插件 jQuery .hide() / .displayNone） */
+html[data-virgo-active="1"] :is(
+  #extensionsMenu > .extension_container > :is(a, button),
+  #extensionsMenu > :is(a, button):not(.extension_container)
+):not(:empty):not(.displayNone):not([hidden]):not(.hidden) {
+  display: flex;
+  cursor: pointer;
+}
+
+html[data-virgo-active="1"] :is(
+  #extensionsMenu > .extension_container > button,
+  #extensionsMenu > button:not(.extension_container)
+):not(:empty):not(.displayNone):not([hidden]):not(.hidden) {
+  background-color: transparent !important;
+  border: none !important;
+  margin: 0 !important;
+  width: 100%;
+  text-align: left;
+  font-family: inherit;
+}
+
 /* 解除 #options 的 .fa-lg 与宿主 1.1em 巨型粗图标，将两个菜单所有图标统一收细至精致 14px（保留插件图标自定义色） */
 html[data-virgo-active="1"] :is(
-  #options .options-content a > :is(i, svg, .fa-lg),
-  #extensionsMenu > .extension_container > div > :is(i, svg, .extensionsMenuExtensionButton),
-  #extensionsMenu > div:not(.extension_container) > :is(i, svg, .extensionsMenuExtensionButton)
+  #options .options-content a > :is(i, svg, .fa-lg, .fa-solid, .fa-regular, .fa-brands),
+  #extensionsMenu > .extension_container > :is(div, a, button) > :is(i, svg, .fa-lg, .fa-solid, .fa-regular, .fa-brands, .extensionsMenuExtensionButton),
+  #extensionsMenu > :is(div, a, button):not(.extension_container) > :is(i, svg, .fa-lg, .fa-solid, .fa-regular, .fa-brands, .extensionsMenuExtensionButton)
 ) {
   width: 18px !important;
   height: 18px !important;
@@ -3067,16 +3090,24 @@ html[data-virgo-active="1"] :is(
 }
 
 @media (hover: hover) {
-  html[data-virgo-active="1"] :is(#options .options-content a, #extensionsMenu > .extension_container > div, #extensionsMenu > div:not(.extension_container)):hover {
+  html[data-virgo-active="1"] :is(
+    #options .options-content a,
+    #extensionsMenu > .extension_container > :is(div, a, button),
+    #extensionsMenu > :is(div, a, button):not(.extension_container)
+  ):not(:empty):not(.displayNone):not([hidden]):not(.hidden):hover {
     opacity: 1 !important;
     background-color: var(--v-tint-hover) !important;
   }
 
-  html[data-virgo-active="1"] :is(#options .options-content a, #extensionsMenu > .extension_container > div, #extensionsMenu > div:not(.extension_container)):hover > :is(i, svg, .extensionsMenuExtensionButton) {
+  html[data-virgo-active="1"] :is(
+    #options .options-content a,
+    #extensionsMenu > .extension_container > :is(div, a, button),
+    #extensionsMenu > :is(div, a, button):not(.extension_container)
+  ):not(:empty):not(.displayNone):not([hidden]):not(.hidden):hover > :is(i, svg, .fa-lg, .fa-solid, .fa-regular, .fa-brands, .extensionsMenuExtensionButton) {
     opacity: 1;
   }
 
-  html[data-virgo-active="1"] #options .options-content a#option_delete_mes:hover {
+  html[data-virgo-active="1"] #options .options-content a#option_delete_mes:not(:empty):not(.displayNone):not([hidden]):not(.hidden):hover {
     background-color: var(--v-danger-bg) !important;
     color: var(--v-danger) !important;
   }
@@ -11092,7 +11123,7 @@ html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-act-btn.
 /* 10.1 纯触屏交互增强（不误伤触屏 Windows 笔记本：要求 hover: none 且 pointer: coarse） */
 @media (hover: none) and (pointer: coarse) {
   /* 消除触屏浏览器自带点击灰框 + 屏蔽宿主残余粘滞 :hover（如 .right_menu_button 增亮 / .select_chat_block 浮白），改用松手即退的瞬态 :active 反馈 */
-  html[data-virgo-active="1"] :is(button, [role="button"], .interactable, .menu_button, .drawer-icon, .right_menu_button) {
+  html[data-virgo-active="1"] :is(button, [role="button"], .interactable, .menu_button, .drawer-icon, .right_menu_button, #options .options-content a, #extensionsMenu :is(a, div)) {
     -webkit-tap-highlight-color: transparent;
   }
 
@@ -11141,6 +11172,15 @@ html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-act-btn.
   html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-item:active,
   html[data-virgo-active="1"] :is(.select_chat_block, .swipe_picker_block):not([highlight]):active {
     background-color: var(--v-chip-hover-bg) !important;
+  }
+
+  html[data-virgo-active="1"] :is(
+    #options .options-content a,
+    #extensionsMenu > .extension_container > :is(div, a, button),
+    #extensionsMenu > :is(div, a, button):not(.extension_container)
+  ):not(:empty):not(.displayNone):not([hidden]):not(.hidden):active {
+    opacity: 1 !important;
+    background-color: var(--v-tint-active) !important;
   }
 
   /* 顶部微光把手：加粗加长并加高隐形触控热区至 30px 方便手指轻点唤出 */
@@ -11970,6 +12010,13 @@ html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-act-btn.
 
   html[data-virgo-active="1"] #chat .mes > .swipeRightBlock {
     right: 15px !important;
+  }
+
+  /* 手机端纯正文段落两端对齐（仅作用于 .mes_text 直接子纯段落，不动桌面端、思考过程与状态栏/美化块，不加 !important） */
+  html[data-virgo-active="1"] #chat .mes:not(.smallSysMes, [ch_name="SillyTavern System"]) .mes_text > p:not([id], [class], [style]) {
+    text-align: justify;
+    text-justify: inter-ideograph;
+    hanging-punctuation: allow-end;
   }
 
   html[data-virgo-active="1"] #chat .mes_reasoning_details[open] > .mes_reasoning {
@@ -14343,29 +14390,26 @@ html[data-virgo-active="1"] #virgo-rail-pick-tag:not([hidden]) {
   box-shadow: 0 6px 18px rgba(15, 23, 42, 0.28);
 }
 
-/* 手机端侧边微光轨适配：收起微耳透明热区向内扩至 32×56px（避让边缘侧滑返回），毛玻璃降载与 16px 防缩放改名框 */
+/* 手机端侧边微光轨适配：收起微耳视觉 0px 贴边半圆耳（14×50px，与桌面同源）+ 透明热区向内扩至 34×58px，毛玻璃降载与 16px 防缩放改名框 */
 @media (max-width: 768px) {
   html[data-virgo-active="1"] #virgo-rail-handle {
-    width: 32px !important;
-    height: 56px !important;
-  }
-
-  html[data-virgo-active="1"] #virgo-rail-handle.is-right {
-    padding-right: 1px !important;
-  }
-
-  html[data-virgo-active="1"] #virgo-rail-handle.is-left {
-    padding-left: 1px !important;
+    width: 34px !important;
+    height: 58px !important;
   }
 
   html[data-virgo-active="1"] #virgo-rail-handle .virgo-rail-tab {
-    width: 12px !important;
-    height: 48px !important;
-    padding: 0 !important;
-    border-radius: 999px !important;
-    border: 1px solid var(--v-rail-tab-border) !important;
+    width: 14px !important;
+    height: 50px !important;
     backdrop-filter: blur(12px) saturate(145%) !important;
     -webkit-backdrop-filter: blur(12px) saturate(145%) !important;
+  }
+
+  html[data-virgo-active="1"] #virgo-rail-handle.is-right:not(.is-dragging) .virgo-rail-tab {
+    border-radius: 10px 0 0 10px;
+  }
+
+  html[data-virgo-active="1"] #virgo-rail-handle.is-left:not(.is-dragging) .virgo-rail-tab {
+    border-radius: 0 10px 10px 0;
   }
 
   html[data-virgo-active="1"] #virgo-rail-dock:not([hidden]) {
@@ -14592,6 +14636,12 @@ html[data-virgo-active="1"]:is([data-virgo-ext-dock="open"], [data-virgo-welcome
     #send_but,
     #send_form .mes_stop,
     #send_form > #file_form #file_form_reset,
+    #options .options-content a,
+    #options .options-content a > :is(i, svg, .fa-lg, .fa-solid, .fa-regular, .fa-brands),
+    #extensionsMenu > .extension_container > :is(div, a, button),
+    #extensionsMenu > .extension_container > :is(div, a, button) > :is(i, svg, .fa-lg, .fa-solid, .fa-regular, .fa-brands, .extensionsMenuExtensionButton),
+    #extensionsMenu > :is(div, a, button):not(.extension_container),
+    #extensionsMenu > :is(div, a, button):not(.extension_container) > :is(i, svg, .fa-lg, .fa-solid, .fa-regular, .fa-brands, .extensionsMenuExtensionButton),
     #virgo-scroll-bottom-btn,
     #virgo-scroll-bottom-btn .virgo-scroll-bottom-dot,
     #virgo-rail-handle,
