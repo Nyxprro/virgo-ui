@@ -12,7 +12,7 @@ import { createComposerManager } from './core/composer.js';
 import { createFontManager, FONT_PRESETS, normalizeFontPreset, normalizeFontScope, purgeLocalFontDatabase } from './core/fonts.js';
 import { createEdgeRailManager } from './core/storage-box.js';
 
-const VERSION = '1.1.5';
+const VERSION = '1.2.0';
 const REPO_SLUG = 'Nyxprro/virgo-ui';
 const SETTINGS_KEY = 'virgoUI';
 const ENABLED_STORAGE_KEY = 'virgo-ui-enabled';
@@ -22,6 +22,17 @@ const FONT_PRESET_STORAGE_KEY = 'virgo-font-preset';
 const FONT_SCOPE_STORAGE_KEY = 'virgo-font-scope';
 const FONT_CUSTOM_INPUT_STORAGE_KEY = 'virgo-font-custom-input';
 const EDGE_RAIL_ENABLED_STORAGE_KEY = 'virgo-edge-rail-enabled';
+const THEME_PALETTE_STORAGE_KEY = 'virgo-theme-palette';
+const THEME_PALETTES = [
+    { id: 'default', label: '默认（由顶栏日夜控制）', baseScheme: null },
+    { id: 'vintage-paper', label: '旧书暖纸', baseScheme: 'light' },
+    { id: 'celadon-mist', label: '青瓷微雨', baseScheme: 'light' },
+    { id: 'sakura-milk', label: '奶雾淡樱', baseScheme: 'light' },
+    { id: 'vintage-espresso', label: '焦糖暖咖', baseScheme: 'dark' },
+    { id: 'noir-rose', label: '丝绒柔樱', baseScheme: 'dark' },
+    { id: 'smoked-rose', label: '烟熏玫瑰', baseScheme: 'dark' },
+    { id: 'oled-noir', label: '极夜纯黑', baseScheme: 'dark' }
+];
 const ALL_STORAGE_KEYS = [
     ENABLED_STORAGE_KEY,
     BG_TRANSLUCENT_STORAGE_KEY,
@@ -30,6 +41,7 @@ const ALL_STORAGE_KEYS = [
     FONT_SCOPE_STORAGE_KEY,
     FONT_CUSTOM_INPUT_STORAGE_KEY,
     EDGE_RAIL_ENABLED_STORAGE_KEY,
+    THEME_PALETTE_STORAGE_KEY,
     'virgo-edge-rail-items',
     'virgo-edge-rail-pos',
     'virgo-color-scheme',
@@ -133,6 +145,15 @@ function clampTransparency(val) {
     const n = Math.round(Number(val));
     if (!Number.isFinite(n)) return DEFAULT_BG_TRANSPARENCY;
     return Math.max(0, Math.min(100, n));
+}
+
+function getThemePaletteDef(id) {
+    const raw = String(id || '').trim();
+    return THEME_PALETTES.find((p) => p.id === raw) || THEME_PALETTES[0];
+}
+
+function normalizeThemePalette(id) {
+    return getThemePaletteDef(id).id;
 }
 
 const SETTING_CODECS = {
@@ -239,6 +260,15 @@ const settings = {
         storageKey: EDGE_RAIL_ENABLED_STORAGE_KEY,
         defaultValue: false,
         codec: SETTING_CODECS.boolean
+    }),
+    themePalette: createPersistedSetting({
+        field: 'themePalette',
+        storageKey: THEME_PALETTE_STORAGE_KEY,
+        defaultValue: 'default',
+        codec: SETTING_CODECS.string,
+        normalizeRead: normalizeThemePalette,
+        normalizeWrite: normalizeThemePalette,
+        requireNonEmptyLocal: true
     }),
     fontPreset: createPersistedSetting({
         field: 'fontPreset',
@@ -605,6 +635,7 @@ function unmountStylesheet(removeNode = false) {
     clearPendingStyleSwap();
     clearEntranceFade();
     document.documentElement.removeAttribute('data-virgo-active');
+    document.documentElement.removeAttribute('data-virgo-palette');
     unmountFontStylesheets(removeNode);
     const links = findAllStylesheetLinks();
     for (const link of links) {
@@ -628,7 +659,15 @@ function enableVirgo() {
         mountStylesheet();
         mountIsolation();
         syncTranslucentBg();
-        runtime = createVirgoRuntime({ onBackdropChange: notifyHostBackdrop });
+        runtime = createVirgoRuntime({
+            onBackdropChange: notifyHostBackdrop,
+            initialPalette: getThemePaletteDef(settings.themePalette.read()),
+            onPaletteResetToDefault: () => {
+                settings.themePalette.write('default');
+                const sel = document.getElementById('virgo_ui_theme_palette');
+                if (sel) sel.value = 'default';
+            }
+        });
         welcomeManager = createWelcomeManager({
             onBackdropChange: () => {
                 notifyHostBackdrop();
@@ -839,6 +878,14 @@ function mountExtensionPanelCard() {
                     <span>侧边微光轨（悬浮钮收纳）</span>
                 </label>
             </div>
+            <div class="virgo-card-palette-section">
+                <div class="virgo-card-font-row">
+                    <label class="virgo-card-field-label" for="virgo_ui_theme_palette">主题配色</label>
+                    <select id="virgo_ui_theme_palette">
+                        ${THEME_PALETTES.map(p => `<option value="${p.id}"${settings.themePalette.read() === p.id ? ' selected' : ''}>${p.label}</option>`).join('')}
+                    </select>
+                </div>
+            </div>
             <div class="virgo-card-font-section">
                 <div class="virgo-card-font-row">
                     <label class="virgo-card-field-label" for="virgo_ui_font_preset">阅读字体</label>
@@ -913,6 +960,12 @@ function mountExtensionPanelCard() {
     railCheckbox?.addEventListener('change', () => {
         settings.edgeRailEnabled.write(railCheckbox.checked);
         syncEdgeRail();
+    });
+
+    const paletteSelect = card.querySelector('#virgo_ui_theme_palette');
+    paletteSelect?.addEventListener('change', () => {
+        const nextPalette = settings.themePalette.write(paletteSelect.value);
+        if (enabled) runtime?.setPalette?.(getThemePaletteDef(nextPalette));
     });
 
     const fontSelect = card.querySelector('#virgo_ui_font_preset');
@@ -1254,11 +1307,19 @@ function boot() {
         syncEdgeRail();
     };
 
+    const syncThemePaletteControlsUI = (preferPersisted = false) => {
+        const nextPalette = settings.themePalette.read(preferPersisted);
+        const paletteSel = document.getElementById('virgo_ui_theme_palette');
+        if (paletteSel) paletteSel.value = nextPalette;
+        if (enabled) runtime?.setPalette?.(getThemePaletteDef(nextPalette));
+    };
+
     const onAppReady = () => {
         mountExtensionPanelCard();
         syncVirgo();
         syncBgControlsUI(true);
         syncEdgeRailControlsUI(true);
+        syncThemePaletteControlsUI(true);
         syncFontControlsUI(true);
         runtime?.refresh();
         welcomeManager?.refresh();
@@ -1274,6 +1335,7 @@ function boot() {
         syncVirgo();
         syncBgControlsUI(true);
         syncEdgeRailControlsUI(true);
+        syncThemePaletteControlsUI(true);
         syncFontControlsUI(true);
         runtime?.refresh();
     };
@@ -1457,6 +1519,9 @@ export async function clean() {
     edgeRailManager?.destroy();
     edgeRailManager = null;
 
+    const paletteSel = document.getElementById('virgo_ui_theme_palette');
+    if (paletteSel) paletteSel.value = 'default';
+
     if (enabled) {
         const bgCb = document.getElementById('virgo_ui_bg_translucent');
         const bgRow = document.getElementById('virgo_ui_bg_opacity_row');
@@ -1475,6 +1540,7 @@ export async function clean() {
         const scopeCb = document.getElementById('virgo_ui_font_reading_only');
         const customBox = document.getElementById('virgo_ui_font_custom_box');
         const customEl = document.getElementById('virgo_ui_font_custom_input');
+        runtime?.setPalette?.(THEME_PALETTES[0], { resetScheme: true });
         if (sel) sel.value = 'default';
         if (scopeCb) scopeCb.checked = true;
         if (scopeRow) scopeRow.hidden = true;
@@ -1482,6 +1548,8 @@ export async function clean() {
         if (customEl) customEl.value = '';
         renderFontStatusUI();
         applyFonts(true);
+    } else {
+        document.documentElement.removeAttribute('data-virgo-palette');
     }
 }
 

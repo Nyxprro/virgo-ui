@@ -39,7 +39,7 @@ function writePref(key, value) {
     } catch {}
 }
 
-export function createVirgoRuntime({ onBackdropChange } = {}) {
+export function createVirgoRuntime({ onBackdropChange, initialPalette = null, onPaletteResetToDefault = null } = {}) {
     const doc = document;
     const root = doc.documentElement;
     const cleanups = [];
@@ -61,10 +61,13 @@ export function createVirgoRuntime({ onBackdropChange } = {}) {
     };
 
     try {
-        // 1. 配色模式（默认：暮夜灰深色）
+        // 1. 配色模式（默认：暮夜灰深色；扩展单面配色会锁定 data-virgo-scheme 基座但不改写原日夜偏好）
         const savedScheme = readPref(SCHEME_STORAGE_KEY, 'dark');
         let schemeIndex = SCHEMES.findIndex((item) => item.mode === savedScheme);
         if (schemeIndex < 0) schemeIndex = 0;
+        let activePalette = initialPalette && initialPalette.id && initialPalette.id !== 'default' && initialPalette.baseScheme
+            ? initialPalette
+            : null;
 
         const systemLightMedia = window.matchMedia('(prefers-color-scheme: light)');
         const narrowScreenMedia = window.matchMedia('(max-width: 768px)');
@@ -92,6 +95,7 @@ export function createVirgoRuntime({ onBackdropChange } = {}) {
         onCleanup(() => {
             const meta = doc.head?.querySelector('meta[name="theme-color"]');
             if (meta && origThemeMeta !== null) meta.setAttribute('content', origThemeMeta);
+            root.removeAttribute('data-virgo-palette');
             root.removeAttribute('data-virgo-scheme');
         });
 
@@ -137,9 +141,15 @@ export function createVirgoRuntime({ onBackdropChange } = {}) {
         let popoverOpen = false;
 
         const syncPopoverUI = () => {
-            const current = SCHEMES[schemeIndex];
-            if (popSchemeIcon) popSchemeIcon.className = 'fa-solid ' + current.icon;
-            if (popSchemeBadge) popSchemeBadge.textContent = current.short;
+            if (activePalette?.baseScheme) {
+                const icon = activePalette.baseScheme === 'light' ? 'fa-sun' : 'fa-moon';
+                if (popSchemeIcon) popSchemeIcon.className = 'fa-solid ' + icon;
+                if (popSchemeBadge) popSchemeBadge.textContent = activePalette.label;
+            } else {
+                const current = SCHEMES[schemeIndex];
+                if (popSchemeIcon) popSchemeIcon.className = 'fa-solid ' + current.icon;
+                if (popSchemeBadge) popSchemeBadge.textContent = current.short;
+            }
             if (popPinBtn) popPinBtn.setAttribute('aria-pressed', String(pinned));
             if (popPinBadge) {
                 popPinBadge.textContent = pinned ? '已固定' : '自动隐藏';
@@ -148,6 +158,19 @@ export function createVirgoRuntime({ onBackdropChange } = {}) {
         };
 
         const applyScheme = (notify = false) => {
+            if (activePalette?.baseScheme) {
+                root.setAttribute('data-virgo-palette', activePalette.id);
+                root.setAttribute('data-virgo-scheme', activePalette.baseScheme);
+                const iconEl = schemeBtn.querySelector('i');
+                if (iconEl) iconEl.className = 'fa-solid ' + (activePalette.baseScheme === 'light' ? 'fa-sun' : 'fa-moon');
+                const tip = `Virgo UI 配色：${activePalette.label}（点击切换回默认日夜）`;
+                schemeBtn.title = tip;
+                schemeBtn.setAttribute('aria-label', tip);
+                syncPopoverUI();
+                syncThemeColorMeta();
+                return;
+            }
+            root.removeAttribute('data-virgo-palette');
             const current = SCHEMES[schemeIndex];
             root.setAttribute('data-virgo-scheme', current.mode);
             const iconEl = schemeBtn.querySelector('i');
@@ -168,7 +191,24 @@ export function createVirgoRuntime({ onBackdropChange } = {}) {
             }
         };
 
+        const setPalette = (paletteDef, { resetScheme = false } = {}) => {
+            if (!active) return;
+            activePalette = paletteDef && paletteDef.id && paletteDef.id !== 'default' && paletteDef.baseScheme
+                ? paletteDef
+                : null;
+            if (resetScheme) schemeIndex = 0;
+            applyScheme(false);
+        };
+
         const cycleScheme = () => {
+            if (activePalette?.baseScheme) {
+                const prevBase = activePalette.baseScheme;
+                activePalette = null;
+                onPaletteResetToDefault?.();
+                schemeIndex = prevBase === 'light' ? 0 : 1;
+                applyScheme(true);
+                return;
+            }
             schemeIndex = (schemeIndex + 1) % SCHEMES.length;
             applyScheme(true);
         };
@@ -739,9 +779,9 @@ export function createVirgoRuntime({ onBackdropChange } = {}) {
             doc.removeEventListener('change', onPinCheckboxChange, true);
         });
 
-        // 8. 监听系统深浅色切换
+        // 8. 监听系统深浅色切换（单面扩展配色激活时锁定基座，不受系统深浅色串色）
         const onSystemSchemeChange = () => {
-            if (SCHEMES[schemeIndex].mode === 'system') syncThemeColorMeta();
+            if (!activePalette?.baseScheme && SCHEMES[schemeIndex].mode === 'system') syncThemeColorMeta();
         };
         systemLightMedia.addEventListener('change', onSystemSchemeChange);
         onCleanup(() => systemLightMedia.removeEventListener('change', onSystemSchemeChange));
@@ -764,10 +804,13 @@ export function createVirgoRuntime({ onBackdropChange } = {}) {
 
         return {
             destroy,
+            setPalette,
             syncTimestamps: chatManager.syncTimestamps,
             syncDefaultAvatars: chatManager.syncDefaultAvatars,
             getState: () => ({
-                scheme: SCHEMES[schemeIndex].mode,
+                scheme: activePalette?.baseScheme || SCHEMES[schemeIndex].mode,
+                savedScheme: SCHEMES[schemeIndex].mode,
+                palette: activePalette?.id || 'default',
                 pinned,
                 barOpen,
                 dockWidth: currentDockWidth
