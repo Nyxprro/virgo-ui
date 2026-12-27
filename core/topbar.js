@@ -534,6 +534,7 @@ export function createVirgoRuntime({ onBackdropChange } = {}) {
 
         const onPointerMove = (e) => {
             if (!active) return;
+            if (root.getAttribute('data-virgo-scrubbing') === '1') return;
             if (e.pointerType && e.pointerType !== 'mouse' && e.pointerType !== 'pen') return;
             lastPointerX = e.clientX;
             lastPointerY = e.clientY;

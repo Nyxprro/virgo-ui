@@ -3369,17 +3369,22 @@ html[data-virgo-active="1"] #virgo-scroll-bottom-btn {
   font-size: 13px !important;
   line-height: 1 !important;
   cursor: pointer;
-  user-select: none;
+  touch-action: none !important;
+  -webkit-user-select: none !important;
+  user-select: none !important;
+  -webkit-touch-callout: none !important;
+  -webkit-tap-highlight-color: transparent !important;
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
   transform: translateY(8px) scale(0.9);
   transition: opacity 200ms ease, visibility 200ms ease,
     transform 220ms var(--v-spring), bottom 200ms var(--v-spring),
-    background-color 150ms ease, border-color 150ms ease, color 150ms ease !important;
+    background-color 150ms ease, border-color 150ms ease, box-shadow 180ms ease, color 150ms ease !important;
 }
 
-html[data-virgo-active="1"][data-virgo-welcome="1"] #virgo-scroll-bottom-btn {
+html[data-virgo-active="1"][data-virgo-welcome="1"] #virgo-scroll-bottom-btn,
+html[data-virgo-active="1"][data-virgo-welcome="1"] #virgo-scrub-hud {
   display: none !important;
 }
 
@@ -3391,7 +3396,7 @@ html[data-virgo-active="1"]:not([data-virgo-welcome="1"]) #virgo-scroll-bottom-b
 }
 
 @media (hover: hover) {
-  html[data-virgo-active="1"]:not([data-virgo-welcome="1"]) #virgo-scroll-bottom-btn.virgo-visible:hover {
+  html[data-virgo-active="1"]:not([data-virgo-welcome="1"]) #virgo-scroll-bottom-btn.virgo-visible:not(.virgo-scrubbing):hover {
     background-color: var(--v-pill-hover-bg) !important;
     border-color: var(--v-pill-hover-border) !important;
     color: var(--v-pill-hover-color) !important;
@@ -3399,8 +3404,108 @@ html[data-virgo-active="1"]:not([data-virgo-welcome="1"]) #virgo-scroll-bottom-b
   }
 }
 
-html[data-virgo-active="1"]:not([data-virgo-welcome="1"]) #virgo-scroll-bottom-btn.virgo-visible:active {
+html[data-virgo-active="1"]:not([data-virgo-welcome="1"]) #virgo-scroll-bottom-btn.virgo-visible:not(.virgo-scrubbing):active {
   transform: translateY(0) scale(0.93);
+}
+
+html[data-virgo-active="1"]:not([data-virgo-welcome="1"]) #virgo-scroll-bottom-btn.virgo-visible.virgo-scrubbing {
+  background-color: var(--v-pill-hover-bg) !important;
+  border-color: color-mix(in srgb, var(--v-accent) 76%, var(--v-liquid-border)) !important;
+  box-shadow: 0 0 0 2.5px var(--v-accent-soft), 0 0 14px var(--v-accent-glow),
+    var(--v-liquid-pill-shadow), var(--v-liquid-pill-rim) !important;
+  color: var(--v-accent) !important;
+  transform: translateY(0) scale(1.04) !important;
+  cursor: ns-resize !important;
+}
+
+html[data-virgo-active="1"][data-virgo-scrubbing="1"],
+html[data-virgo-active="1"][data-virgo-scrubbing="1"] body {
+  -webkit-user-select: none !important;
+  user-select: none !important;
+  -webkit-touch-callout: none !important;
+  cursor: ns-resize !important;
+}
+
+html[data-virgo-active="1"][data-virgo-scrubbing="1"] #chat {
+  scroll-behavior: auto !important;
+}
+
+html[data-virgo-active="1"] #virgo-scrub-hud {
+  position: absolute !important;
+  top: 64px;
+  bottom: min(calc(var(--virgo-composer-pad, 138px) + 36px), calc(100% - 120px));
+  right: 13px;
+  width: 3px !important;
+  min-height: 56px;
+  z-index: 41 !important;
+  pointer-events: none !important;
+  -webkit-user-select: none !important;
+  user-select: none !important;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(4px);
+  transition: opacity 110ms ease, visibility 110ms ease, transform 140ms var(--v-spring) !important;
+}
+
+html[data-virgo-active="1"][data-virgo-pinned="1"]:not([data-virgo-welcome="1"]):not([data-tt-drawer-bar]) #virgo-scrub-hud {
+  top: 16px;
+}
+
+html[data-virgo-active="1"] #virgo-scrub-hud[data-avoid-rail="1"] {
+  right: 22px;
+}
+
+html[data-virgo-active="1"]:not([data-virgo-welcome="1"]) #virgo-scrub-hud.virgo-active {
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(0);
+}
+
+html[data-virgo-active="1"] #virgo-scrub-hud .virgo-scrub-rail {
+  position: relative;
+  width: 3px;
+  height: 100%;
+  border-radius: 999px;
+  background-color: color-mix(in srgb, var(--v-text-muted) 22%, transparent);
+  overflow: hidden;
+}
+
+html[data-virgo-active="1"] #virgo-scrub-hud .virgo-scrub-thumb {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 3px;
+  min-height: 16px;
+  border-radius: 999px;
+  background-color: var(--v-accent);
+  box-shadow: 0 0 8px var(--v-accent-glow);
+}
+
+html[data-virgo-active="1"] #virgo-scrub-hud .virgo-scrub-badge {
+  position: absolute;
+  top: 0;
+  right: 12px;
+  min-width: 38px;
+  height: 24px;
+  padding: 0 9px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  background-color: var(--v-pill-bg);
+  background-image: var(--v-liquid-sheen);
+  backdrop-filter: blur(18px) saturate(155%);
+  -webkit-backdrop-filter: blur(18px) saturate(155%);
+  border: 1px solid var(--v-liquid-border);
+  box-shadow: var(--v-liquid-pill-shadow), var(--v-liquid-pill-rim);
+  color: var(--v-text-ui);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+  line-height: 1;
 }
 
 html[data-virgo-active="1"] #virgo-scroll-bottom-btn .virgo-scroll-bottom-dot {
@@ -11325,7 +11430,7 @@ html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-act-btn.
     background-color: var(--v-danger) !important;
   }
 
-  html[data-virgo-active="1"]:not([data-virgo-welcome="1"]) #virgo-scroll-bottom-btn.virgo-visible:active {
+  html[data-virgo-active="1"]:not([data-virgo-welcome="1"]) #virgo-scroll-bottom-btn.virgo-visible:not(.virgo-scrubbing):active {
     background-color: var(--v-pill-hover-bg) !important;
     color: var(--v-pill-hover-color) !important;
     transform: scale(0.93);
@@ -12181,6 +12286,28 @@ html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-act-btn.
     width: 38px !important;
     height: 38px !important;
     font-size: 14.5px !important;
+    backdrop-filter: blur(14px) saturate(140%) !important;
+    -webkit-backdrop-filter: blur(14px) saturate(140%) !important;
+  }
+
+  html[data-virgo-active="1"] #virgo-scrub-hud {
+    top: max(54px, calc(env(safe-area-inset-top, 0px) + 44px));
+    bottom: min(calc(var(--virgo-composer-pad, 132px) + 34px), calc(100% - 110px));
+    right: 6px;
+  }
+
+  html[data-virgo-active="1"][data-virgo-pinned="1"]:not([data-virgo-welcome="1"]):not([data-tt-drawer-bar]) #virgo-scrub-hud {
+    top: 14px;
+  }
+
+  html[data-virgo-active="1"] #virgo-scrub-hud[data-avoid-rail="1"] {
+    right: 20px;
+  }
+
+  html[data-virgo-active="1"] #virgo-scrub-hud .virgo-scrub-badge {
+    right: 10px;
+    height: 26px;
+    font-size: 12.5px;
     backdrop-filter: blur(14px) saturate(140%) !important;
     -webkit-backdrop-filter: blur(14px) saturate(140%) !important;
   }
@@ -14470,6 +14597,7 @@ html[data-virgo-active="1"] body.no-blur :is(
   .zoomed_avatar,
   .zoomed_avatar .panelControlBar,
   #virgo-scroll-bottom-btn,
+  #virgo-scrub-hud .virgo-scrub-badge,
   #virgo-rail-handle .virgo-rail-tab,
   #virgo-rail-dock,
   #virgo-rail-picker-banner,
@@ -14533,6 +14661,7 @@ html[data-virgo-active="1"] body.no-blur :is(
   #send_form > #file_form,
   .zoomed_avatar .panelControlBar,
   #virgo-scroll-bottom-btn,
+  #virgo-scrub-hud .virgo-scrub-badge,
   #virgo-rail-handle .virgo-rail-tab,
   #virgo-rail-dock:not(.is-editing),
   #virgo-rail-picker-banner,
@@ -14644,6 +14773,7 @@ html[data-virgo-active="1"]:is([data-virgo-ext-dock="open"], [data-virgo-welcome
     #extensionsMenu > :is(div, a, button):not(.extension_container) > :is(i, svg, .fa-lg, .fa-solid, .fa-regular, .fa-brands, .extensionsMenuExtensionButton),
     #virgo-scroll-bottom-btn,
     #virgo-scroll-bottom-btn .virgo-scroll-bottom-dot,
+    #virgo-scrub-hud,
     #virgo-rail-handle,
     #virgo-rail-handle .virgo-rail-tab,
     #virgo-rail-handle .virgo-rail-tab-chevron,

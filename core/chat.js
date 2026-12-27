@@ -6,7 +6,7 @@
  *    保留原完整时间与 API/模型 title 悬停提示，仅浅层观察 `#chat` 直接子节点零流式开销）。
  * 3. 默认问号头像 -> Apple 通讯录首字徽章（聊天区 + 用户设定管理抽屉，默认路径 + 16×16 灰度指纹双保险，零自定义头像误伤）。
  * 4. 保护角色卡自绘透明 iframe（CSS 默认 color-scheme: normal 防首帧白闪与 sandbox 失效，仅对显式声明深浅色的同源 iframe 放行）。
- * 5. 长对话智能「回底 ↓」微胶囊（仅监听 `#chat` passive scroll + rAF 节流，零流式开销；距底 > 420px 浮出，回底自动消隐，生成中角标微光呼吸）。
+ * 5. 长对话智能「回底 ↓」微胶囊与长按拖拽快滑（仅监听 `#chat` passive scroll + rAF 节流，零流式开销；距底 > 420px 浮出，短按平滑回底，长按 240ms 相对位移快滑 + 3px 右缘进度微轨与当前楼层微标）。
  */
 
 const MES_ACTION_TRIGGER_SEL =
@@ -15,6 +15,10 @@ const MES_ACTION_OPEN_SEL = '.extraMesButtons.visible, .edit_textarea, .reasonin
 const IFRAME_SELECTOR = '#chat .mes iframe';
 const SCROLL_BOTTOM_SHOW_PX = 420;
 const SCROLL_BOTTOM_HIDE_PX = 120;
+const SCRUB_HOLD_MS = 240;
+const SCRUB_CANCEL_MOVE_PX = 10;
+const SCRUB_FINE_KNEE_PX = 44;
+const SCRUB_CLICK_SUPPRESS_MS = 450;
 
 const MONTH_MAP = {
     jan: 0, january: 0,
@@ -178,6 +182,28 @@ function extractMonogram(rawName, fallback = 'U') {
     const stripped = s.replace(MONOGRAM_TRIM_RE, '') || s;
     const first = Array.from(stripped)[0] || fallback;
     return /^[a-z]$/.test(first) ? first.toUpperCase() : first;
+}
+
+function mapScrubDelta(absDy, dirRate, refSpan) {
+    if (absDy <= 0 || dirRate <= 0) return 0;
+    const r0 = dirRate <= 4 ? dirRate : Math.min(dirRate, 4 + Math.log2(dirRate / 4) * 1.2);
+    const knee = Math.min(SCRUB_FINE_KNEE_PX, Math.max(16, refSpan * 0.4));
+    if (dirRate <= r0 + 0.001 || refSpan <= knee + 10) {
+        return absDy * dirRate;
+    }
+    const r1 = Math.max(dirRate, (dirRate * refSpan - 0.5 * r0 * knee) / (refSpan - 0.5 * knee));
+    if (absDy <= knee) {
+        return r0 * absDy + ((r1 - r0) / (2 * knee)) * absDy * absDy;
+    }
+    return 0.5 * (r0 + r1) * knee + r1 * (absDy - knee);
+}
+
+function formatFloorLabel(mesEl, fallbackIdx) {
+    const rawId = mesEl?.getAttribute?.('mesid');
+    if (rawId !== null && rawId !== undefined && /^\d+$/.test(rawId.trim())) {
+        return `#${rawId.trim()}`;
+    }
+    return `#${fallbackIdx}`;
 }
 
 export function createChatManager() {
@@ -630,7 +656,7 @@ export function createChatManager() {
             );
         });
 
-        // 5. 长对话智能「回底 ↓」微胶囊（仅监听 #chat passive scroll + rAF 节流，零流式开销）
+        // 5. 长对话智能「回底 ↓」微胶囊 + 长按拖拽快滑（仅监听 #chat passive scroll + rAF 节流，零流式开销）
         const root = doc.documentElement;
         const scrollBottomBtn = doc.createElement('div');
         scrollBottomBtn.id = 'virgo-scroll-bottom-btn';
@@ -638,16 +664,50 @@ export function createChatManager() {
         scrollBottomBtn.setAttribute('role', 'button');
         scrollBottomBtn.tabIndex = -1;
         scrollBottomBtn.setAttribute('aria-hidden', 'true');
-        scrollBottomBtn.title = '回到底部';
+        scrollBottomBtn.title = '回到底部 · 长按上下拖动快滑';
         scrollBottomBtn.setAttribute('aria-label', '回到底部');
         scrollBottomBtn.innerHTML =
             '<i class="fa-solid fa-arrow-down" aria-hidden="true"></i>' +
             '<span class="virgo-scroll-bottom-dot" aria-hidden="true"></span>';
 
+        const scrubHud = doc.createElement('div');
+        scrubHud.id = 'virgo-scrub-hud';
+        scrubHud.className = 'virgo-scrub-hud';
+        scrubHud.setAttribute('aria-hidden', 'true');
+        scrubHud.innerHTML =
+            '<div class="virgo-scrub-rail"><div class="virgo-scrub-thumb"></div></div>' +
+            '<div class="virgo-scrub-badge"></div>';
+        const scrubRailEl = scrubHud.querySelector('.virgo-scrub-rail');
+        const scrubThumbEl = scrubHud.querySelector('.virgo-scrub-thumb');
+        const scrubBadgeEl = scrubHud.querySelector('.virgo-scrub-badge');
+
         let scrollBottomVisible = false;
         let scrollBottomRaf = 0;
         let scrollBoundChat = null;
         let lastFirstMes = null;
+
+        const scrub = {
+            pointerId: null,
+            active: false,
+            hasCapture: false,
+            listenersBound: false,
+            holdTimer: 0,
+            frameRaf: 0,
+            downX: 0,
+            downY: 0,
+            lastY: 0,
+            pendingY: 0,
+            anchorY: 0,
+            anchorScrollTop: 0,
+            upRate: 2,
+            downRate: 2,
+            upRefSpan: 320,
+            downRefSpan: 140,
+            mesList: [],
+            lastBadgeText: '',
+            lastEndAt: 0,
+            suppressClickUntil: 0
+        };
 
         const setScrollBottomVisible = (next) => {
             const flag = Boolean(next);
@@ -672,8 +732,14 @@ export function createChatManager() {
                 doc.querySelectorAll('#virgo-scroll-bottom-btn').forEach((el) => {
                     if (el !== scrollBottomBtn) el.remove();
                 });
+                doc.querySelectorAll('#virgo-scrub-hud').forEach((el) => {
+                    if (el !== scrubHud) el.remove();
+                });
                 if (scrollBottomBtn.parentElement !== sheld) {
                     sheld.appendChild(scrollBottomBtn);
+                }
+                if (scrubHud.parentElement !== sheld) {
+                    sheld.appendChild(scrubHud);
                 }
             }
             const chat = doc.getElementById('chat');
@@ -690,13 +756,374 @@ export function createChatManager() {
             return chat;
         };
 
+        const syncScrubRailAvoidance = () => {
+            const railHandle = doc.getElementById('virgo-rail-handle');
+            const avoidRail = Boolean(
+                railHandle &&
+                railHandle.isConnected &&
+                railHandle.classList.contains('is-right') &&
+                !railHandle.classList.contains('is-open') &&
+                !railHandle.classList.contains('is-picking') &&
+                railHandle.offsetWidth > 0
+            );
+            if (avoidRail) scrubHud.setAttribute('data-avoid-rail', '1');
+            else scrubHud.removeAttribute('data-avoid-rail');
+        };
+
+        const resolveCurrentFloorLabel = (chat, scrollTop, maxScroll, progress) => {
+            if (
+                scrub.mesList.length > 0 &&
+                (!scrub.mesList[0].isConnected || !scrub.mesList[scrub.mesList.length - 1].isConnected)
+            ) {
+                scrub.mesList = Array.from(chat.querySelectorAll(':scope > .mes:not(.displayNone):not([hidden])'));
+            }
+            let mesList = scrub.mesList;
+            let count = mesList.length;
+            if (count === 0) return `${Math.round(progress * 100)}%`;
+            if (count === 1 || scrollTop <= 2) return formatFloorLabel(mesList[0], 0);
+            if (maxScroll - scrollTop <= 2) return formatFloorLabel(mesList[count - 1], count - 1);
+
+            const chatRect = chat.getBoundingClientRect();
+            const ch = Math.max(1, chatRect.height);
+            const bottomBlend = Math.max(0, Math.min(1, 1 - (maxScroll - scrollTop) / ch));
+            const probeY = chatRect.top + Math.min(88, ch * 0.18) + bottomBlend * (ch * 0.62);
+
+            const search = (list) => {
+                let lo = 0;
+                let hi = list.length - 1;
+                let best = 0;
+                while (lo <= hi) {
+                    const mid = (lo + hi) >> 1;
+                    const node = list[mid];
+                    if (!node.isConnected) return -1;
+                    const top = node.getBoundingClientRect().top;
+                    if (top <= probeY) {
+                        best = mid;
+                        lo = mid + 1;
+                    } else {
+                        hi = mid - 1;
+                    }
+                }
+                return best;
+            };
+
+            let best = search(mesList);
+            if (best < 0) {
+                scrub.mesList = Array.from(chat.querySelectorAll(':scope > .mes:not(.displayNone):not([hidden])'));
+                mesList = scrub.mesList;
+                count = mesList.length;
+                if (count === 0) return `${Math.round(progress * 100)}%`;
+                best = Math.max(0, search(mesList));
+            }
+            return formatFloorLabel(mesList[best], best);
+        };
+
+        const updateScrubHud = (chat, scrollTop, maxScroll) => {
+            const progress = maxScroll > 0 ? Math.max(0, Math.min(1, scrollTop / maxScroll)) : 0;
+            const actualRailH = scrubRailEl?.clientHeight || 0;
+            const railH = actualRailH > 0 ? actualRailH : 240;
+            const visibleRatio = chat.scrollHeight > 0 ? chat.clientHeight / chat.scrollHeight : 0.25;
+            const maxThumbH = Math.max(16, Math.min(64, Math.floor(railH * 0.55)));
+            const thumbH = Math.round(Math.max(16, Math.min(maxThumbH, railH * visibleRatio)));
+            const thumbY = Math.round(progress * Math.max(0, railH - thumbH));
+            if (scrubThumbEl) {
+                scrubThumbEl.style.height = `${thumbH}px`;
+                scrubThumbEl.style.transform = `translate3d(0, ${thumbY}px, 0)`;
+            }
+            if (scrubBadgeEl) {
+                const label = resolveCurrentFloorLabel(chat, scrollTop, maxScroll, progress);
+                if (scrub.lastBadgeText !== label) {
+                    scrub.lastBadgeText = label;
+                    scrubBadgeEl.textContent = label;
+                }
+                const badgeH = scrubBadgeEl.offsetHeight || 24;
+                const badgeY = Math.round(
+                    Math.max(0, Math.min(railH - badgeH, thumbY + (thumbH - badgeH) / 2))
+                );
+                scrubBadgeEl.style.transform = `translate3d(0, ${badgeY}px, 0)`;
+            }
+        };
+
+        const flushScrubFrame = () => {
+            if (scrub.frameRaf) {
+                window.cancelAnimationFrame(scrub.frameRaf);
+                scrub.frameRaf = 0;
+            }
+            if (!active || !scrub.active) return;
+            const chat = doc.getElementById('chat');
+            if (!chat || root.getAttribute('data-virgo-welcome') === '1' || chat.clientHeight <= 0) {
+                endScrub(false);
+                return;
+            }
+            const liveMaxScroll = Math.max(0, chat.scrollHeight - chat.clientHeight);
+            const dy = scrub.pendingY - scrub.anchorY;
+            let deltaScroll = 0;
+            if (dy < 0) {
+                deltaScroll = -mapScrubDelta(-dy, scrub.upRate, scrub.upRefSpan);
+            } else if (dy > 0) {
+                deltaScroll = mapScrubDelta(dy, scrub.downRate, scrub.downRefSpan);
+            }
+            const targetTop = Math.max(0, Math.min(liveMaxScroll, Math.round(scrub.anchorScrollTop + deltaScroll)));
+            if (Math.abs(chat.scrollTop - targetTop) >= 1) {
+                chat.scrollTop = targetTop;
+            }
+            updateScrubHud(chat, chat.scrollTop, liveMaxScroll);
+        };
+
+        const onScrubTouchMove = (e) => {
+            if (scrub.active && e.cancelable) {
+                e.preventDefault();
+            }
+        };
+
+        const onScrubSelectStart = (e) => {
+            if (scrub.active) e.preventDefault();
+        };
+
+        const onScrubContextMenu = (e) => {
+            if (scrub.pointerId !== null || scrub.active) {
+                e.preventDefault();
+            }
+        };
+
+        const onScrubKeyDown = (e) => {
+            if (e.key === 'Escape' && (scrub.active || scrub.pointerId !== null)) {
+                e.preventDefault();
+                e.stopPropagation();
+                endScrub(scrub.active);
+            }
+        };
+
+        const onScrubInterrupt = () => {
+            if (scrub.pointerId !== null || scrub.active) {
+                endScrub(scrub.active);
+            }
+        };
+
+        const onScrubVisibilityChange = () => {
+            if (doc.hidden && (scrub.pointerId !== null || scrub.active)) {
+                endScrub(scrub.active);
+            }
+        };
+
+        const onScrubPointerMove = (e) => {
+            if (scrub.pointerId === null || e.pointerId !== scrub.pointerId) return;
+            if (e.isTrusted && e.pointerType === 'mouse' && typeof e.buttons === 'number' && (e.buttons & 1) === 0) {
+                endScrub(scrub.active);
+                return;
+            }
+            scrub.lastY = e.clientY;
+            if (!scrub.active) {
+                if (Math.hypot(e.clientX - scrub.downX, e.clientY - scrub.downY) > SCRUB_CANCEL_MOVE_PX) {
+                    endScrub(false);
+                }
+                return;
+            }
+            if (e.cancelable) e.preventDefault();
+            scrub.pendingY = e.clientY;
+            if (!scrub.frameRaf) {
+                scrub.frameRaf = window.requestAnimationFrame(flushScrubFrame);
+            }
+        };
+
+        const onScrubPointerEnd = (e) => {
+            if (scrub.pointerId === null || e.pointerId !== scrub.pointerId) return;
+            if (scrub.active) {
+                scrub.pendingY = e.clientY;
+                flushScrubFrame();
+                if (e.cancelable) e.preventDefault();
+                endScrub(true);
+            } else {
+                endScrub(false);
+            }
+        };
+
+        const onScrubPointerCancel = (e) => {
+            if (scrub.pointerId === null || e.pointerId !== scrub.pointerId) return;
+            endScrub(scrub.active);
+        };
+
+        const onScrubLostCapture = (e) => {
+            if (scrub.active && scrub.hasCapture && (scrub.pointerId === null || e.pointerId === scrub.pointerId)) {
+                endScrub(true);
+            }
+        };
+
+        const attachScrubListeners = () => {
+            if (scrub.listenersBound) return;
+            scrub.listenersBound = true;
+            window.addEventListener('pointermove', onScrubPointerMove);
+            window.addEventListener('pointerup', onScrubPointerEnd);
+            window.addEventListener('pointercancel', onScrubPointerCancel);
+            window.addEventListener('blur', onScrubInterrupt);
+            window.addEventListener('touchmove', onScrubTouchMove, { passive: false });
+            scrollBottomBtn.addEventListener('lostpointercapture', onScrubLostCapture);
+            doc.addEventListener('keydown', onScrubKeyDown, true);
+            doc.addEventListener('selectstart', onScrubSelectStart);
+            doc.addEventListener('contextmenu', onScrubContextMenu, true);
+            doc.addEventListener('visibilitychange', onScrubVisibilityChange);
+        };
+
+        const detachScrubListeners = () => {
+            if (!scrub.listenersBound) return;
+            scrub.listenersBound = false;
+            window.removeEventListener('pointermove', onScrubPointerMove);
+            window.removeEventListener('pointerup', onScrubPointerEnd);
+            window.removeEventListener('pointercancel', onScrubPointerCancel);
+            window.removeEventListener('blur', onScrubInterrupt);
+            window.removeEventListener('touchmove', onScrubTouchMove);
+            scrollBottomBtn.removeEventListener('lostpointercapture', onScrubLostCapture);
+            doc.removeEventListener('keydown', onScrubKeyDown, true);
+            doc.removeEventListener('selectstart', onScrubSelectStart);
+            doc.removeEventListener('contextmenu', onScrubContextMenu, true);
+            doc.removeEventListener('visibilitychange', onScrubVisibilityChange);
+        };
+
+        function endScrub(wasScrubbing) {
+            if (scrub.holdTimer) {
+                window.clearTimeout(scrub.holdTimer);
+                scrub.holdTimer = 0;
+            }
+            if (scrub.frameRaf) {
+                window.cancelAnimationFrame(scrub.frameRaf);
+                scrub.frameRaf = 0;
+            }
+            const pid = scrub.pointerId;
+            const hadCapture = scrub.hasCapture;
+            scrub.pointerId = null;
+            scrub.hasCapture = false;
+            scrub.active = false;
+            scrub.mesList = [];
+            scrub.lastBadgeText = '';
+
+            detachScrubListeners();
+
+            if (hadCapture && pid !== null) {
+                try {
+                    if (scrollBottomBtn.hasPointerCapture?.(pid)) {
+                        scrollBottomBtn.releasePointerCapture(pid);
+                    }
+                } catch {}
+            }
+
+            root.removeAttribute('data-virgo-scrubbing');
+            scrollBottomBtn.classList.remove('virgo-scrubbing');
+            scrubHud.classList.remove('virgo-active');
+
+            if (wasScrubbing) {
+                const now = Date.now();
+                scrub.lastEndAt = now;
+                scrub.suppressClickUntil = now + SCRUB_CLICK_SUPPRESS_MS;
+                scheduleScrollBottomSync();
+            }
+        }
+
+        const activateScrub = () => {
+            scrub.holdTimer = 0;
+            if (!active || scrub.pointerId === null || !scrollBottomVisible) {
+                endScrub(false);
+                return;
+            }
+            const chat = doc.getElementById('chat');
+            if (!chat || root.getAttribute('data-virgo-welcome') === '1' || chat.clientHeight <= 0) {
+                endScrub(false);
+                return;
+            }
+            const maxScroll = Math.max(0, chat.scrollHeight - chat.clientHeight);
+            if (maxScroll <= 4) {
+                endScrub(false);
+                return;
+            }
+
+            scrub.active = true;
+            scrub.anchorY = scrub.lastY;
+            scrub.pendingY = scrub.lastY;
+            scrub.anchorScrollTop = chat.scrollTop;
+            scrub.lastBadgeText = '';
+            scrub.mesList = Array.from(chat.querySelectorAll(':scope > .mes:not(.displayNone):not([hidden])'));
+
+            syncScrubRailAvoidance();
+            root.setAttribute('data-virgo-scrubbing', '1');
+            scrollBottomBtn.classList.add('virgo-scrubbing');
+            scrubHud.classList.add('virgo-active');
+
+            const vh = (window.visualViewport?.height && window.visualViewport.height > 160)
+                ? Math.min(window.innerHeight || window.visualViewport.height, window.visualViewport.height)
+                : (window.innerHeight || 800);
+            const railH = scrubRailEl?.clientHeight || Math.max(220, Math.round(vh * 0.52));
+            const effectiveSpan = Math.max(200, Math.min(440, railH));
+            const topSafe = (chat.getBoundingClientRect?.().top || 0) + 28;
+            const upRoom = Math.max(140, scrub.anchorY - topSafe);
+            const downRoom = Math.max(88, vh - 16 - scrub.anchorY);
+            const baseRate = Math.max(1.8, maxScroll / effectiveSpan);
+            const upNeeded = scrub.anchorScrollTop / Math.max(160, upRoom);
+            const remainingDown = Math.max(0, maxScroll - scrub.anchorScrollTop);
+            const downNeeded = remainingDown / Math.max(88, downRoom);
+
+            scrub.upRefSpan = Math.min(effectiveSpan, Math.max(160, upRoom));
+            scrub.downRefSpan = Math.min(effectiveSpan, Math.max(88, downRoom));
+            scrub.upRate = Math.max(baseRate, Math.min(baseRate * 1.6, upNeeded));
+            scrub.downRate = Math.max(baseRate, Math.min(baseRate * 2.4, downNeeded));
+
+            try {
+                if (typeof scrollBottomBtn.setPointerCapture === 'function') {
+                    scrollBottomBtn.setPointerCapture(scrub.pointerId);
+                    scrub.hasCapture = true;
+                }
+            } catch {
+                scrub.hasCapture = false;
+            }
+            try {
+                window.getSelection?.()?.removeAllRanges?.();
+            } catch {}
+
+            // 激活瞬间 0 跳动：不改动 chat.scrollTop，仅同步微轨滑块与当前楼层微标
+            updateScrubHud(chat, scrub.anchorScrollTop, maxScroll);
+        };
+
+        const onScrollBottomPointerDown = (e) => {
+            if (!active || !scrollBottomVisible) return;
+            if (scrub.pointerId !== null) return;
+            if (e.isPrimary === false) return;
+            if (e.pointerType === 'mouse' && e.button !== 0) return;
+            if (root.getAttribute('data-virgo-welcome') === '1') return;
+
+            if (Date.now() - scrub.lastEndAt > 80) {
+                scrub.suppressClickUntil = 0;
+            }
+
+            scrub.pointerId = e.pointerId;
+            scrub.active = false;
+            scrub.hasCapture = false;
+            scrub.downX = e.clientX;
+            scrub.downY = e.clientY;
+            scrub.lastY = e.clientY;
+            scrub.pendingY = e.clientY;
+
+            attachScrubListeners();
+            scrub.holdTimer = window.setTimeout(activateScrub, SCRUB_HOLD_MS);
+        };
+
+        const onScrollBottomContextMenu = (e) => {
+            e.preventDefault();
+        };
+
+        const onScrollBottomDragStart = (e) => {
+            e.preventDefault();
+        };
+
         const syncScrollBottom = () => {
             scrollBottomRaf = 0;
             if (!active) return;
             const chat = ensureScrollBottomMounted();
             if (!chat || root.getAttribute('data-virgo-welcome') === '1' || chat.clientHeight <= 0) {
+                if (scrub.pointerId !== null || scrub.active) endScrub(false);
                 lastFirstMes = null;
                 setScrollBottomVisible(false);
+                return;
+            }
+            if (scrub.active) {
+                setScrollBottomVisible(true);
                 return;
             }
             const firstMes = chat.querySelector(':scope > .mes');
@@ -732,6 +1159,10 @@ export function createChatManager() {
         const onScrollBottomClick = (e) => {
             e.preventDefault();
             e.stopPropagation();
+            if (scrub.active || Date.now() < scrub.suppressClickUntil) {
+                e.stopImmediatePropagation?.();
+                return;
+            }
             scrollChatToBottom();
         };
         const onScrollBottomKeyDown = (e) => {
@@ -744,10 +1175,14 @@ export function createChatManager() {
 
         scrollBottomBtn.addEventListener('click', onScrollBottomClick);
         scrollBottomBtn.addEventListener('keydown', onScrollBottomKeyDown);
+        scrollBottomBtn.addEventListener('pointerdown', onScrollBottomPointerDown);
+        scrollBottomBtn.addEventListener('contextmenu', onScrollBottomContextMenu);
+        scrollBottomBtn.addEventListener('dragstart', onScrollBottomDragStart);
         window.addEventListener('resize', scheduleScrollBottomSync, { passive: true });
         syncScrollBottom();
 
         onCleanup(() => {
+            endScrub(false);
             if (scrollBottomRaf) {
                 window.cancelAnimationFrame(scrollBottomRaf);
                 scrollBottomRaf = 0;
@@ -759,7 +1194,13 @@ export function createChatManager() {
             window.removeEventListener('resize', scheduleScrollBottomSync);
             scrollBottomBtn.removeEventListener('click', onScrollBottomClick);
             scrollBottomBtn.removeEventListener('keydown', onScrollBottomKeyDown);
+            scrollBottomBtn.removeEventListener('pointerdown', onScrollBottomPointerDown);
+            scrollBottomBtn.removeEventListener('contextmenu', onScrollBottomContextMenu);
+            scrollBottomBtn.removeEventListener('dragstart', onScrollBottomDragStart);
             scrollBottomBtn.remove();
+            scrubHud.removeAttribute('data-avoid-rail');
+            scrubHud.remove();
+            root.removeAttribute('data-virgo-scrubbing');
             scrollBottomVisible = false;
             lastFirstMes = null;
         });
