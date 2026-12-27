@@ -210,6 +210,15 @@ html[data-virgo-active="1"] {
   --v-code-bg: #1b1b1f;
   --v-code-text: #b7c5de;
   --v-quote-bg: rgba(255, 255, 255, 0.032);
+  --v-hljs-comment: #7f8794;
+  --v-hljs-keyword: #d291e8;
+  --v-hljs-string: #8ec99f;
+  --v-hljs-number: #e5a976;
+  --v-hljs-title: #78b0ff;
+  --v-hljs-type: #6fc5cf;
+  --v-hljs-attr: #e38c8c;
+  --v-hljs-meta: #9ea9bc;
+  --v-hljs-deletion: #ff867e;
 
   /* 晴空果蓝（主强调色） */
   --v-accent: #5e9eff;
@@ -414,6 +423,15 @@ html[data-virgo-active="1"][data-virgo-scheme="light"] {
   --v-code-bg: #e8edf5;
   --v-code-text: #3b4d71;
   --v-quote-bg: rgba(30, 48, 86, 0.036);
+  --v-hljs-comment: #647082;
+  --v-hljs-keyword: #9b2fae;
+  --v-hljs-string: #1e7a48;
+  --v-hljs-number: #b35312;
+  --v-hljs-title: #1d5fd6;
+  --v-hljs-type: #0f6d7a;
+  --v-hljs-attr: #b83232;
+  --v-hljs-meta: #4d5a70;
+  --v-hljs-deletion: #c62828;
 
   --v-accent: #2c7bf6;
   --v-accent-hover: #1a6ae6;
@@ -609,6 +627,15 @@ html[data-virgo-active="1"][data-virgo-scheme="light"] {
     --v-code-bg: #e8edf5;
     --v-code-text: #3b4d71;
     --v-quote-bg: rgba(30, 48, 86, 0.036);
+    --v-hljs-comment: #647082;
+    --v-hljs-keyword: #9b2fae;
+    --v-hljs-string: #1e7a48;
+    --v-hljs-number: #b35312;
+    --v-hljs-title: #1d5fd6;
+    --v-hljs-type: #0f6d7a;
+    --v-hljs-attr: #b83232;
+    --v-hljs-meta: #4d5a70;
+    --v-hljs-deletion: #c62828;
 
     --v-accent: #2c7bf6;
     --v-accent-hover: #1a6ae6;
@@ -1320,17 +1347,84 @@ html[data-virgo-active="1"] body.documentstyle #chat .mes:not(.smallSysMes, [ch_
   transition: background-color 180ms ease !important;
 }
 
-/* 解除原生占位 div 与批量选择框对 Grid 列宽的干扰（严禁覆写 .del_checkbox 的 display） */
+/* 解除原生占位 div 与批量选择框对 Grid 列宽的干扰；单独美化 .del_checkbox 为 Apple 圆角果蓝勾选框（铁律：严禁覆写 .del_checkbox 的 display 以保住 jQuery .show()/.hide()） */
 html[data-virgo-active="1"] #chat .mes > .for_checkbox {
   display: none !important;
 }
 
-html[data-virgo-active="1"] #chat .mes > .del_checkbox {
+html[data-virgo-active="1"] #chat .mes > input[type="checkbox"].del_checkbox {
   position: absolute !important;
   top: 14px !important;
   right: 16px !important;
   z-index: 8;
   margin: 0 !important;
+  padding: 0 !important;
+  box-sizing: border-box !important;
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  width: 18px !important;
+  height: 18px !important;
+  min-width: 18px !important;
+  min-height: 18px !important;
+  border-radius: 6px !important;
+  background-color: var(--v-checkbox-bg) !important;
+  border: 1.5px solid var(--v-checkbox-border) !important;
+  outline: none !important;
+  box-shadow: var(--v-ctrl-shadow) !important;
+  filter: none !important;
+  transform: none !important;
+  opacity: 1 !important;
+  cursor: pointer;
+  overflow: hidden !important;
+  transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease !important;
+}
+
+html[data-virgo-active="1"] #chat .mes > input[type="checkbox"].del_checkbox::before {
+  content: "" !important;
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  clip-path: none !important;
+  box-shadow: none !important;
+  background-color: transparent !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M3.6 8.3L6.6 11.2L12.4 5.1' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: center !important;
+  background-size: 12px 12px !important;
+  transform: scale(0.55) !important;
+  opacity: 0 !important;
+  transform-origin: center !important;
+  transition: transform 170ms var(--v-spring), opacity 130ms ease !important;
+}
+
+html[data-virgo-active="1"] #chat .mes > input[type="checkbox"].del_checkbox:focus-visible {
+  box-shadow: 0 0 0 2.5px var(--v-accent-soft) !important;
+}
+
+html[data-virgo-active="1"] #chat .mes > input[type="checkbox"].del_checkbox:checked {
+  background-color: var(--v-accent) !important;
+  border-color: var(--v-accent) !important;
+  box-shadow: 0 1px 4px var(--v-accent-soft) !important;
+}
+
+html[data-virgo-active="1"] #chat .mes > input[type="checkbox"].del_checkbox:checked::before {
+  transform: scale(1) !important;
+  opacity: 1 !important;
+}
+
+@media (hover: hover) {
+  html[data-virgo-active="1"] #chat .mes > input[type="checkbox"].del_checkbox:not(:checked):hover {
+    border-color: color-mix(in srgb, var(--v-accent) 62%, var(--v-border-strong)) !important;
+    background-color: var(--v-ctrl-hover-bg) !important;
+  }
+}
+
+@media (hover: none) {
+  html[data-virgo-active="1"] #chat .mes > input[type="checkbox"].del_checkbox:not(:checked):hover {
+    border-color: var(--v-checkbox-border) !important;
+    background-color: var(--v-checkbox-bg) !important;
+  }
 }
 
 /* 用户发言：Apple 温润微浮石板卡片（非对称格式塔回合间距：上方 22px 留白收尾，下方 8px 引出 AI 正文） */
@@ -1807,7 +1901,8 @@ html[data-virgo-active="1"] #chat :is(.mes_text, .mes_reasoning) :not(pre) > cod
   font-size: 0.9em;
 }
 
-html[data-virgo-active="1"] #chat :is(.mes_text, .mes_reasoning) pre:not([class], [style]) {
+html[data-virgo-active="1"] #chat :is(.mes_text, .mes_reasoning) pre:not([id], [class], [style]) {
+  position: relative;
   margin-block: 0.9em;
   border: 1px solid var(--v-border);
   border-radius: var(--v-radius-md);
@@ -1815,12 +1910,135 @@ html[data-virgo-active="1"] #chat :is(.mes_text, .mes_reasoning) pre:not([class]
   overflow-x: auto;
 }
 
-html[data-virgo-active="1"] #chat :is(.mes_text, .mes_reasoning) pre:not([class], [style]) code {
-  padding: 0.95em 1.15em;
+html[data-virgo-active="1"] #chat :is(.mes_text, .mes_reasoning) pre:not([id], [class], [style]) code {
+  padding: 0.95em 2.75em 0.95em 1.15em;
   border: none;
   background: transparent !important;
   color: var(--v-code-text);
   line-height: 1.55;
+}
+
+/* 代码块语法高亮（hljs）与原生复制按钮：严格限定在聊天区 pre:not([style]) 作用域，深色温润可读、浅色/系统浅色告别发虚白字 */
+html[data-virgo-active="1"] #chat :is(.mes_text, .mes_reasoning) pre:not([style]) code.hljs:not([style]) {
+  color: var(--v-code-text);
+  text-shadow: none;
+}
+
+html[data-virgo-active="1"] #chat :is(.mes_text, .mes_reasoning) pre:not([style]) code.hljs:not([style]) :is(.hljs-comment, .hljs-quote):not([style]) {
+  color: var(--v-hljs-comment);
+  font-style: italic;
+}
+
+html[data-virgo-active="1"] #chat :is(.mes_text, .mes_reasoning) pre:not([style]) code.hljs:not([style]) :is(.hljs-keyword, .hljs-selector-tag, .hljs-doctag, .hljs-template-tag, .hljs-meta .hljs-keyword):not([style]) {
+  color: var(--v-hljs-keyword);
+}
+
+html[data-virgo-active="1"] #chat :is(.mes_text, .mes_reasoning) pre:not([style]) code.hljs:not([style]) :is(.hljs-string, .hljs-regexp, .hljs-template-variable, .hljs-selector-attr, .hljs-selector-pseudo):not([style]) {
+  color: var(--v-hljs-string);
+}
+
+html[data-virgo-active="1"] #chat :is(.mes_text, .mes_reasoning) pre:not([style]) code.hljs:not([style]) :is(.hljs-number, .hljs-literal, .hljs-symbol, .hljs-bullet, .hljs-link):not([style]) {
+  color: var(--v-hljs-number);
+}
+
+html[data-virgo-active="1"] #chat :is(.mes_text, .mes_reasoning) pre:not([style]) code.hljs:not([style]) :is(.hljs-title, .hljs-title.function_, .hljs-section, .hljs-selector-id, .hljs-selector-class):not([style]) {
+  color: var(--v-hljs-title);
+}
+
+html[data-virgo-active="1"] #chat :is(.mes_text, .mes_reasoning) pre:not([style]) code.hljs:not([style]) :is(.hljs-type, .hljs-built_in, .hljs-title.class_, .hljs-params):not([style]) {
+  color: var(--v-hljs-type);
+}
+
+html[data-virgo-active="1"] #chat :is(.mes_text, .mes_reasoning) pre:not([style]) code.hljs:not([style]) :is(.hljs-attr, .hljs-attribute, .hljs-property, .hljs-variable, .hljs-variable.language_, .hljs-name, .hljs-tag):not([style]) {
+  color: var(--v-hljs-attr);
+}
+
+html[data-virgo-active="1"] #chat :is(.mes_text, .mes_reasoning) pre:not([style]) code.hljs:not([style]) :is(.hljs-meta, .hljs-subst, .hljs-punctuation, .hljs-operator):not([style]) {
+  color: var(--v-hljs-meta);
+}
+
+html[data-virgo-active="1"] #chat :is(.mes_text, .mes_reasoning) pre:not([style]) code.hljs:not([style]) .hljs-addition:not([style]) {
+  color: var(--v-hljs-string);
+  background-color: var(--v-success-bg);
+  border-radius: 3px;
+}
+
+html[data-virgo-active="1"] #chat :is(.mes_text, .mes_reasoning) pre:not([style]) code.hljs:not([style]) .hljs-deletion:not([style]) {
+  color: var(--v-hljs-deletion);
+  background-color: var(--v-danger-bg);
+  border-radius: 3px;
+}
+
+html[data-virgo-active="1"] #chat :is(.mes_text, .mes_reasoning) pre:not([style]) code.hljs:not([style]) .hljs-emphasis:not([style]) {
+  font-style: italic;
+}
+
+html[data-virgo-active="1"] #chat :is(.mes_text, .mes_reasoning) pre:not([style]) code.hljs:not([style]) .hljs-strong:not([style]) {
+  font-weight: 600;
+}
+
+html[data-virgo-active="1"] #chat :is(.mes_text, .mes_reasoning) pre:not([style]) .code-copy:not([style]) {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  margin: 0;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--v-ctrl-bg);
+  border: 1px solid var(--v-border);
+  box-shadow: var(--v-ctrl-shadow);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: var(--v-text-muted);
+  font-size: 12px;
+  opacity: 0.62;
+  text-shadow: none;
+  filter: none;
+  cursor: pointer;
+  transition: opacity 150ms ease, background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 140ms var(--v-spring);
+}
+
+html[data-virgo-active="1"] #chat :is(.mes_text, .mes_reasoning) pre:not([style]) .code-copy:is(.fa-check, .copied):not([style]) {
+  color: var(--v-success);
+  border-color: color-mix(in srgb, var(--v-success) 34%, var(--v-border));
+  opacity: 0.96;
+}
+
+html[data-virgo-active="1"] #chat :is(.mes_text, .mes_reasoning) pre:not([style]) .code-copy:not([style]):active {
+  transform: scale(0.93);
+  opacity: 1;
+  color: var(--v-accent);
+}
+
+@media (hover: hover) {
+  html[data-virgo-active="1"] #chat :is(.mes_text, .mes_reasoning) pre:not([style]):hover .code-copy:not([style]) {
+    opacity: 0.86;
+  }
+
+  html[data-virgo-active="1"] #chat :is(.mes_text, .mes_reasoning) pre:not([style]) .code-copy:not([style]):hover {
+    opacity: 1;
+    background-color: var(--v-ctrl-hover-bg);
+    border-color: var(--v-border-strong);
+    color: var(--v-text-ui);
+  }
+}
+
+@media (hover: none) {
+  html[data-virgo-active="1"] #chat :is(.mes_text, .mes_reasoning) pre:not([style]) .code-copy:not([style]):hover {
+    opacity: 0.62;
+    background-color: var(--v-ctrl-bg);
+    border-color: var(--v-border);
+    color: var(--v-text-muted);
+  }
+
+  html[data-virgo-active="1"] #chat :is(.mes_text, .mes_reasoning) pre:not([style]) .code-copy:is(.fa-check, .copied):not([style]):hover {
+    opacity: 0.96;
+    color: var(--v-success);
+  }
 }
 
 /* 纯 Markdown 表格（严格限定无 id/class/style，绝不侵入角色卡自绘 HTML 状态栏表格）：
@@ -2136,11 +2354,212 @@ html[data-virgo-active="1"] #form_sheld::before {
   z-index: -1;
 }
 
+/* 聊天批量删除消息悬浮操作条（与输入舱 / #file_form 同源 L1 磨砂条；铁律：严禁覆写 display 以 100% 保留 jQuery .show()/.hide() 状态机） */
 html[data-virgo-active="1"] #dialogue_del_mes {
   pointer-events: auto;
-  width: min(calc(var(--sheldWidth) - 28px), 700px);
-  max-width: 100%;
+  box-sizing: border-box;
+  width: min(calc(var(--sheldWidth) - 28px), 420px);
+  max-width: calc(100vw - 28px);
   margin: 0 auto 10px auto;
+  padding: 9px 14px;
+  border-radius: 16px;
+  background-color: var(--v-composer-bg);
+  background-image: var(--v-composer-sheen);
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  border: 1px solid var(--v-composer-border);
+  box-shadow: var(--v-composer-shadow), var(--v-composer-rim);
+  color: var(--v-text-ui);
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  row-gap: 8px;
+  column-gap: 0;
+  text-align: center;
+}
+
+html[data-virgo-active="1"] #dialogue_del_mes > .menu_button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 96px;
+  min-height: 32px;
+  padding: 6px 18px;
+  margin: 0 5px !important;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.25;
+  vertical-align: middle;
+  filter: none !important;
+  transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease, color 150ms ease, transform 140ms var(--v-spring) !important;
+}
+
+html[data-virgo-active="1"] #dialogue_del_mes #dialogue_del_mes_ok {
+  background-color: var(--v-danger-bg) !important;
+  border: 1px solid color-mix(in srgb, var(--v-danger) 28%, transparent) !important;
+  color: var(--v-danger) !important;
+  box-shadow: none !important;
+}
+
+html[data-virgo-active="1"] #dialogue_del_mes #dialogue_del_mes_cancel {
+  background-color: var(--v-ctrl-bg) !important;
+  border: 1px solid var(--v-ctrl-border) !important;
+  color: var(--v-text-ui) !important;
+  box-shadow: var(--v-ctrl-shadow) !important;
+}
+
+html[data-virgo-active="1"] #dialogue_del_mes > .menu_button:active {
+  transform: scale(0.96);
+}
+
+@media (hover: hover) {
+  html[data-virgo-active="1"] #dialogue_del_mes #dialogue_del_mes_ok:hover {
+    background-color: color-mix(in srgb, var(--v-danger) 24%, transparent) !important;
+    border-color: color-mix(in srgb, var(--v-danger) 38%, transparent) !important;
+  }
+
+  html[data-virgo-active="1"] #dialogue_del_mes #dialogue_del_mes_cancel:hover {
+    background-color: var(--v-ctrl-hover-bg) !important;
+    border-color: var(--v-ctrl-hover-border) !important;
+    box-shadow: var(--v-ctrl-hover-shadow) !important;
+  }
+}
+
+@media (hover: none) {
+  html[data-virgo-active="1"] #dialogue_del_mes #dialogue_del_mes_ok:hover {
+    background-color: var(--v-danger-bg) !important;
+    border-color: color-mix(in srgb, var(--v-danger) 28%, transparent) !important;
+  }
+
+  html[data-virgo-active="1"] #dialogue_del_mes #dialogue_del_mes_cancel:hover {
+    background-color: var(--v-ctrl-bg) !important;
+    border-color: var(--v-ctrl-border) !important;
+    box-shadow: var(--v-ctrl-shadow) !important;
+  }
+}
+
+/* 角色立绘放大灯箱（Apple 相册风圆角柔影悬浮画框 + 清爽顶栏关闭钮；铁律：严禁覆写 top/left/width/height/display 保住 MovingUI 拖拽与缩放手感） */
+html[data-virgo-active="1"] .zoomed_avatar {
+  box-sizing: border-box;
+  padding: 0 !important;
+  border-radius: 18px !important;
+  background-color: var(--v-glass-bg-panel) !important;
+  background-image: var(--v-panel-sheen) !important;
+  backdrop-filter: blur(24px) saturate(150%) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(150%) !important;
+  border: 1px solid var(--v-panel-border) !important;
+  box-shadow: var(--v-panel-shadow), var(--v-panel-highlight) !important;
+  filter: none !important;
+  overflow: hidden;
+}
+
+html[data-virgo-active="1"] .zoomed_avatar .zoomed_avatar_container {
+  border-radius: 17px !important;
+  overflow: hidden;
+}
+
+html[data-virgo-active="1"] .zoomed_avatar img {
+  display: block;
+  border-radius: 17px !important;
+}
+
+html[data-virgo-active="1"] .zoomed_avatar .panelControlBar {
+  position: absolute;
+  top: 10px !important;
+  right: 10px !important;
+  min-width: 0 !important;
+  padding: 3px 4px !important;
+  gap: 2px !important;
+  border-radius: 999px !important;
+  background-color: var(--v-glass-bg) !important;
+  background-image: var(--v-liquid-sheen) !important;
+  backdrop-filter: blur(14px) saturate(150%) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(150%) !important;
+  border: 1px solid var(--v-liquid-border) !important;
+  box-shadow: var(--v-liquid-pill-shadow), var(--v-liquid-pill-rim) !important;
+  opacity: 0.76;
+  align-items: center;
+  transition: opacity 160ms ease !important;
+}
+
+html[data-virgo-active="1"] .zoomed_avatar .panelControlBar :is(.drag-grabber, .dragClose) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px !important;
+  height: 24px !important;
+  min-width: 24px !important;
+  min-height: 24px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border-radius: 999px !important;
+  background-color: transparent !important;
+  filter: none !important;
+  text-shadow: none !important;
+  line-height: 1 !important;
+  transition: background-color 140ms ease, color 140ms ease, opacity 140ms ease, transform 140ms var(--v-spring) !important;
+}
+
+html[data-virgo-active="1"] .zoomed_avatar .panelControlBar .drag-grabber {
+  font-size: 12px !important;
+  color: var(--v-text-muted) !important;
+  opacity: 0.85;
+  cursor: grab;
+}
+
+html[data-virgo-active="1"] .zoomed_avatar .panelControlBar .drag-grabber:active {
+  cursor: grabbing;
+}
+
+html[data-virgo-active="1"] .zoomed_avatar .panelControlBar .dragClose {
+  font-size: 13px !important;
+  color: var(--v-text-ui) !important;
+  opacity: 0.88;
+  cursor: pointer;
+}
+
+html[data-virgo-active="1"] .zoomed_avatar .panelControlBar .dragClose:active {
+  transform: scale(0.92);
+  background-color: var(--v-danger-bg) !important;
+  color: var(--v-danger) !important;
+}
+
+@media (hover: hover) {
+  html[data-virgo-active="1"] .zoomed_avatar:hover .panelControlBar {
+    opacity: 1 !important;
+  }
+
+  html[data-virgo-active="1"] .zoomed_avatar .panelControlBar .drag-grabber:hover {
+    background-color: var(--v-tint-hover) !important;
+    color: var(--v-text-ui) !important;
+    opacity: 1 !important;
+  }
+
+  html[data-virgo-active="1"] .zoomed_avatar .panelControlBar .dragClose:hover {
+    background-color: var(--v-danger-bg) !important;
+    color: var(--v-danger) !important;
+    opacity: 1 !important;
+  }
+}
+
+@media (hover: none) {
+  html[data-virgo-active="1"] .zoomed_avatar .panelControlBar,
+  html[data-virgo-active="1"] .zoomed_avatar:hover .panelControlBar {
+    opacity: 0.92 !important;
+  }
+
+  html[data-virgo-active="1"] .zoomed_avatar .panelControlBar .drag-grabber:hover {
+    background-color: transparent !important;
+    color: var(--v-text-muted) !important;
+    opacity: 0.85 !important;
+  }
+
+  html[data-virgo-active="1"] .zoomed_avatar .panelControlBar .dragClose:hover {
+    background-color: transparent !important;
+    color: var(--v-text-ui) !important;
+    opacity: 0.88 !important;
+  }
 }
 
 /* 兜底恢复直接挂载在 #form_sheld 下的第三方扩展栏/按钮可点击性（不加 !important 以尊重插件自设穿透或隐藏） */
@@ -3004,7 +3423,8 @@ html[data-virgo-active="1"] :is(
 }
 
 html[data-virgo-active="1"] #shadow_popup,
-html[data-virgo-active="1"] #shadow_select_chat_popup {
+html[data-virgo-active="1"] #shadow_select_chat_popup,
+html[data-virgo-active="1"] #shadow_character_popup {
   background-color: var(--v-modal-backdrop) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
@@ -3452,7 +3872,8 @@ html[data-virgo-active="1"] #extensions_settings .inline-drawer-toggle.inline-dr
 html[data-virgo-active="1"] #extensions_settings2 .inline-drawer-toggle.inline-drawer-header,
 html[data-virgo-active="1"] .drawer-content .standoutHeader.inline-drawer-header,
 html[data-virgo-active="1"] .drawer-content .inline-drawer-header,
-html[data-virgo-active="1"] .popup .inline-drawer-header {
+html[data-virgo-active="1"] .popup .inline-drawer-header,
+html[data-virgo-active="1"] #character_popup .inline-drawer-header {
   background-image: none !important;
   background-color: var(--v-ctrl-bg) !important;
   border: 1px solid var(--v-ctrl-border) !important;
@@ -3475,7 +3896,8 @@ html[data-virgo-active="1"] .popup .inline-drawer-header {
   html[data-virgo-active="1"] #extensions_settings2 .inline-drawer-toggle.inline-drawer-header:hover,
   html[data-virgo-active="1"] .drawer-content .standoutHeader.inline-drawer-header:hover,
   html[data-virgo-active="1"] .drawer-content .inline-drawer-header:hover,
-  html[data-virgo-active="1"] .popup .inline-drawer-header:hover {
+  html[data-virgo-active="1"] .popup .inline-drawer-header:hover,
+  html[data-virgo-active="1"] #character_popup .inline-drawer-header:hover {
     background-color: var(--v-ctrl-hover-bg) !important;
     border-color: var(--v-ctrl-hover-border) !important;
     box-shadow: var(--v-ctrl-hover-shadow) !important;
@@ -3485,17 +3907,22 @@ html[data-virgo-active="1"] .popup .inline-drawer-header {
 
 html[data-virgo-active="1"] .drawer-content .standoutHeader ~ .inline-drawer-content,
 html[data-virgo-active="1"] .drawer-content .inline-drawer-content,
-html[data-virgo-active="1"] .popup .inline-drawer-content {
+html[data-virgo-active="1"] .popup .inline-drawer-content,
+html[data-virgo-active="1"] #character_popup .inline-drawer-content {
   background-color: transparent !important;
   border: none !important;
   border-radius: 0 !important;
   box-shadow: none !important;
   padding: 6px 4px 10px 4px !important;
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
 }
 
 /* 巨型实心圆折叠箭 -> Apple 纤细折线箭头（平滑弹簧翻转 + 展开微亮果蓝） */
 html[data-virgo-active="1"] .drawer-content .inline-drawer-icon:is(.fa-circle-chevron-down, .fa-circle-chevron-up, .down, .up),
-html[data-virgo-active="1"] .popup .inline-drawer-icon:is(.fa-circle-chevron-down, .fa-circle-chevron-up, .down, .up) {
+html[data-virgo-active="1"] .popup .inline-drawer-icon:is(.fa-circle-chevron-down, .fa-circle-chevron-up, .down, .up),
+html[data-virgo-active="1"] #character_popup .inline-drawer-icon:is(.fa-circle-chevron-down, .fa-circle-chevron-up, .down, .up) {
   width: 20px !important;
   height: 20px !important;
   min-width: 20px;
@@ -3513,13 +3940,15 @@ html[data-virgo-active="1"] .popup .inline-drawer-icon:is(.fa-circle-chevron-dow
 }
 
 @media (hover: hover) {
-  html[data-virgo-active="1"] .drawer-content .inline-drawer-header:hover .inline-drawer-icon:is(.fa-circle-chevron-down, .down) {
+  html[data-virgo-active="1"] .drawer-content .inline-drawer-header:hover .inline-drawer-icon:is(.fa-circle-chevron-down, .down),
+  html[data-virgo-active="1"] #character_popup .inline-drawer-header:hover .inline-drawer-icon:is(.fa-circle-chevron-down, .down) {
     color: var(--v-text-muted) !important;
   }
 }
 
 html[data-virgo-active="1"] .drawer-content .inline-drawer-icon:is(.fa-circle-chevron-down, .fa-circle-chevron-up, .down, .up)::before,
-html[data-virgo-active="1"] .popup .inline-drawer-icon:is(.fa-circle-chevron-down, .fa-circle-chevron-up, .down, .up)::before {
+html[data-virgo-active="1"] .popup .inline-drawer-icon:is(.fa-circle-chevron-down, .fa-circle-chevron-up, .down, .up)::before,
+html[data-virgo-active="1"] #character_popup .inline-drawer-icon:is(.fa-circle-chevron-down, .fa-circle-chevron-up, .down, .up)::before {
   content: "" !important;
   display: block;
   width: 6px;
@@ -3532,12 +3961,14 @@ html[data-virgo-active="1"] .popup .inline-drawer-icon:is(.fa-circle-chevron-dow
 }
 
 html[data-virgo-active="1"] .drawer-content .inline-drawer-icon:is(.fa-circle-chevron-up, .up),
-html[data-virgo-active="1"] .popup .inline-drawer-icon:is(.fa-circle-chevron-up, .up) {
+html[data-virgo-active="1"] .popup .inline-drawer-icon:is(.fa-circle-chevron-up, .up),
+html[data-virgo-active="1"] #character_popup .inline-drawer-icon:is(.fa-circle-chevron-up, .up) {
   color: var(--v-accent) !important;
 }
 
 html[data-virgo-active="1"] .drawer-content .inline-drawer-icon:is(.fa-circle-chevron-up, .up)::before,
-html[data-virgo-active="1"] .popup .inline-drawer-icon:is(.fa-circle-chevron-up, .up)::before {
+html[data-virgo-active="1"] .popup .inline-drawer-icon:is(.fa-circle-chevron-up, .up)::before,
+html[data-virgo-active="1"] #character_popup .inline-drawer-icon:is(.fa-circle-chevron-up, .up)::before {
   transform: translateY(1.5px) rotate(-135deg);
 }
 
@@ -6585,6 +7016,489 @@ html[data-virgo-active="1"] #character_context_menu ul li #character_context_men
 html[data-virgo-active="1"] #character_context_menu .character_context_menu_separator {
   background-color: var(--v-hairline) !important;
   margin: 4px 6px !important;
+}
+
+/* 8.15.1 次级编辑面板轻收口（角色详情 #rm_ch_create_block / 高级定义 #character_popup / 群聊编辑 #rm_group_chats_block / 知识库）
+   严守零 display 覆写、零锁死列宽，100% 兼容柏宝箱与酒馆助手等第三方插件注入点 */
+html[data-virgo-active="1"] #rm_ch_create_block #form_create {
+  gap: 6px;
+  padding: 2px 2px 10px 2px;
+  box-sizing: border-box;
+}
+
+html[data-virgo-active="1"] #rm_ch_create_block #avatar-and-name-block {
+  gap: 8px;
+}
+
+html[data-virgo-active="1"] #rm_ch_create_block #avatar_div {
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+}
+
+html[data-virgo-active="1"] #rm_ch_create_block #avatar_div_div {
+  width: auto !important;
+  height: auto !important;
+  margin: 0 !important;
+  flex: 0 0 auto;
+}
+
+html[data-virgo-active="1"] #rm_ch_create_block #avatar_controls {
+  width: auto !important;
+  height: auto !important;
+  padding: 0 !important;
+  flex: 1 1 0;
+  min-width: 0;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 6px;
+}
+
+html[data-virgo-active="1"] #rm_ch_create_block .form_create_bottom_buttons_block {
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start !important;
+  gap: 3px;
+  width: 100%;
+  min-width: 0;
+}
+
+html[data-virgo-active="1"] #rm_ch_create_block .form_create_bottom_buttons_block > :is(.menu_button, label.menu_button) {
+  min-width: 28px;
+  min-height: 28px;
+  height: 28px;
+  padding: 0 6px;
+  margin: 0 !important;
+  border-radius: 8px;
+  font-size: 13.5px;
+  box-sizing: border-box;
+}
+
+html[data-virgo-active="1"] #rm_ch_create_block #create_button_label {
+  background-color: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  color: var(--v-text-muted) !important;
+}
+
+@media (hover: hover) {
+  html[data-virgo-active="1"] #rm_ch_create_block #create_button_label:hover {
+    background-color: var(--v-tint-hover) !important;
+    color: var(--v-text-ui) !important;
+  }
+}
+
+html[data-virgo-active="1"] #rm_ch_create_block #avatar_controls > label[for="char-management-dropdown"] {
+  width: 100%;
+  min-width: 0;
+  height: auto !important;
+}
+
+html[data-virgo-active="1"] #rm_ch_create_block #char-management-dropdown {
+  width: 100%;
+  min-width: 0;
+  margin: 0 !important;
+}
+
+html[data-virgo-active="1"] #rm_ch_create_block #tags_div {
+  width: 100%;
+  min-width: 0;
+  margin-top: 8px;
+}
+
+html[data-virgo-active="1"] :is(#rm_ch_create_block, #rm_group_chats_block) .tag_controls {
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+}
+
+html[data-virgo-active="1"] :is(#rm_ch_create_block, #rm_group_chats_block) .tag_controls .tag_input {
+  flex: 1 1 0;
+  width: auto !important;
+  min-width: 0;
+}
+
+html[data-virgo-active="1"] :is(#rm_ch_create_block, #rm_group_chats_block) .tag_controls > .menu_button {
+  margin: 0 !important;
+  flex-shrink: 0;
+}
+
+html[data-virgo-active="1"] #rm_ch_create_block #spoiler_free_desc > .inline-drawer-header {
+  align-items: center !important;
+  padding: 5px 10px !important;
+}
+
+html[data-virgo-active="1"] #rm_ch_create_block #creators_notes_div {
+  align-items: center;
+  min-width: 0;
+  gap: 4px;
+}
+
+html[data-virgo-active="1"] #rm_ch_create_block #creators_notes_div > span.flex1 {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+html[data-virgo-active="1"] #rm_ch_create_block :is(#creators_note_styles_button, #spoiler_free_desc_button) {
+  min-width: 26px !important;
+  min-height: 26px !important;
+  height: 26px !important;
+  padding: 0 5px !important;
+}
+
+html[data-virgo-active="1"] #rm_ch_create_block :is(#description_div, #first_message_div) {
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0 4px 0;
+}
+
+html[data-virgo-active="1"] #rm_ch_create_block :is(#description_div, #first_message_div) > .flex-container {
+  gap: 5px;
+  min-width: 0;
+}
+
+html[data-virgo-active="1"] #rm_ch_create_block :is(#character_open_media_overrides, .open_alternate_greetings) {
+  min-height: 27px;
+  padding: 3px 9px;
+  font-size: 12px;
+  border-radius: 8px;
+}
+
+/* 角色详情与高级定义共享：词符数统计微标降噪 & 展开编辑钮幽灵化（严禁覆写 display） */
+html[data-virgo-active="1"] :is(#rm_ch_create_block, #character_popup) .extension_token_counter {
+  font-size: 11px !important;
+  font-weight: 400;
+  color: var(--v-text-faint) !important;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  margin: 3px 2px 4px 2px;
+  opacity: 0.92;
+}
+
+html[data-virgo-active="1"] :is(#rm_ch_create_block, #character_popup) .extension_token_counter [data-token-counter] {
+  color: var(--v-text-muted);
+  font-weight: 500;
+}
+
+html[data-virgo-active="1"] :is(#rm_ch_create_block, #character_popup) .editor_maximize {
+  width: 24px !important;
+  height: 24px !important;
+  min-width: 24px !important;
+  min-height: 24px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: none !important;
+  border-radius: 6px !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+  filter: none !important;
+  color: var(--v-text-faint) !important;
+  opacity: 0.86 !important;
+  font-size: 11.5px !important;
+  transition: background-color 140ms ease, color 140ms ease, opacity 140ms ease !important;
+}
+
+@media (hover: hover) {
+  html[data-virgo-active="1"] :is(#rm_ch_create_block, #character_popup) .editor_maximize:hover {
+    background-color: var(--v-tint-hover) !important;
+    color: var(--v-text-ui) !important;
+    opacity: 1 !important;
+  }
+}
+
+/* 角色高级定义弹窗（#character_popup）：清爽抬头、发丝分隔与柔和幽灵关闭钮（不动 display/定位） */
+html[data-virgo-active="1"] #character_popup {
+  padding: 16px 18px !important;
+  box-sizing: border-box !important;
+}
+
+html[data-virgo-active="1"] #character_popup #character_popup_text {
+  padding: 2px 36px 8px 2px;
+  color: var(--v-text-muted);
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+
+html[data-virgo-active="1"] #character_popup #character_popup-button-h3 {
+  color: var(--v-text-ui);
+  font-size: 15.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+html[data-virgo-active="1"] #character_popup #character_cross {
+  top: 12px !important;
+  right: 12px !important;
+  width: 30px !important;
+  height: 30px !important;
+  min-width: 30px !important;
+  min-height: 30px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: none !important;
+  border-radius: 9px !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+  color: var(--v-text-muted) !important;
+  font-size: 15px !important;
+  opacity: 0.78 !important;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, opacity 140ms ease !important;
+}
+
+@media (hover: hover) {
+  html[data-virgo-active="1"] #character_popup #character_cross:hover {
+    background-color: var(--v-tint-hover) !important;
+    color: var(--v-text-ui) !important;
+    opacity: 1 !important;
+  }
+}
+
+html[data-virgo-active="1"] #character_popup > hr {
+  border: none !important;
+  border-top: 1px solid var(--v-hairline) !important;
+  margin: 10px 0 !important;
+}
+
+html[data-virgo-active="1"] #character_popup .inline-drawer-header h4 {
+  margin: 0 !important;
+  padding: 0 !important;
+  font-size: 13px !important;
+  font-weight: 560 !important;
+  color: var(--v-text-ui) !important;
+  min-width: 0;
+}
+
+html[data-virgo-active="1"] #character_popup .inline-drawer-header h4 small {
+  font-weight: 400;
+  font-size: 11.5px;
+  color: var(--v-text-muted);
+  margin-left: 4px;
+}
+
+html[data-virgo-active="1"] #character_popup :not(.inline-drawer-header) > h4 {
+  margin: 8px 0 4px 0;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--v-text-muted);
+  gap: 5px;
+  align-items: center;
+}
+
+html[data-virgo-active="1"] #character_popup h5 {
+  margin: 0 0 6px 0;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--v-text-muted) !important;
+  line-height: 1.45;
+}
+
+html[data-virgo-active="1"] #character_popup #depth_prompt_div {
+  gap: 10px;
+  align-items: flex-start;
+}
+
+html[data-virgo-active="1"] #character_popup #depth_prompt_div > div {
+  min-width: 0;
+}
+
+html[data-virgo-active="1"] #character_popup #talkativeness_div .slider_hint {
+  font-size: 11.5px;
+  color: var(--v-text-faint);
+}
+
+/* 群聊编辑区（#rm_group_chats_block）：折叠条对齐、幽灵操作栏与策略区自然折行（严禁覆写条件标签 display） */
+html[data-virgo-active="1"] #rm_group_chats_block {
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+html[data-virgo-active="1"] #rm_group_chats_block > .inline-drawer {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+html[data-virgo-active="1"] #rm_group_chats_block #group-metadata-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 2px;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+html[data-virgo-active="1"] #rm_group_chats_block #group-metadata-controls > .flex-container.wide100p {
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+html[data-virgo-active="1"] #rm_group_chats_block #group-metadata-controls > .flex-container.wide100p > .menu_button {
+  margin: 0 !important;
+  flex-shrink: 0;
+}
+
+html[data-virgo-active="1"] #rm_group_chats_block #rm_group_chat_name {
+  flex: 1 1 0;
+  width: auto !important;
+  min-width: 0;
+  margin: 0 !important;
+}
+
+html[data-virgo-active="1"] #rm_group_chats_block #group-chat-lorebook-dropdown {
+  width: 100%;
+  min-width: 0;
+  margin: 0 !important;
+}
+
+html[data-virgo-active="1"] #rm_group_chats_block #rm_group_top_bar {
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  font-size: 12.5px;
+}
+
+html[data-virgo-active="1"] #rm_group_chats_block #rm_group_top_bar .add_avatar.avatar {
+  width: auto;
+  height: auto;
+  flex: 0 0 auto;
+  margin: 0;
+}
+
+html[data-virgo-active="1"] #rm_group_chats_block #rm_group_buttons {
+  flex: 1 1 200px;
+  min-width: 0;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 !important;
+}
+
+html[data-virgo-active="1"] #rm_group_chats_block #rm_group_buttons > .flex1 {
+  flex: 1 1 136px;
+  min-width: 0;
+}
+
+html[data-virgo-active="1"] #rm_group_chats_block #rm_group_buttons label {
+  white-space: normal !important;
+  font-size: 12px;
+  color: var(--v-text-muted);
+  margin-bottom: 3px;
+}
+
+html[data-virgo-active="1"] #rm_group_chats_block #rm_group_buttons :is(select, textarea) {
+  width: 100%;
+  min-width: 0;
+}
+
+html[data-virgo-active="1"] #rm_group_chats_block #GroupFavDelOkBack {
+  flex: 1 1 100%;
+  width: 100%;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start !important;
+  gap: 4px !important;
+  padding-top: 6px;
+  border-top: 1px solid var(--v-hairline);
+}
+
+html[data-virgo-active="1"] #rm_group_chats_block #GroupFavDelOkBack > .menu_button {
+  min-width: 28px;
+  min-height: 28px;
+  height: 28px;
+  padding: 0 6px;
+  border-radius: 8px;
+  box-sizing: border-box;
+}
+
+html[data-virgo-active="1"] #rm_group_chats_block #group_open_media_overrides {
+  background-color: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  color: var(--v-text-muted) !important;
+}
+
+@media (hover: hover) {
+  html[data-virgo-active="1"] #rm_group_chats_block #group_open_media_overrides:hover {
+    background-color: var(--v-tint-hover) !important;
+    color: var(--v-text-ui) !important;
+  }
+}
+
+html[data-virgo-active="1"] #rm_group_chats_block #GroupFavDelOkBack > .flex1 {
+  flex: 1 1 100%;
+  min-width: 0;
+  padding-top: 4px;
+}
+
+html[data-virgo-active="1"] #rm_group_chats_block #GroupFavDelOkBack .checkbox_label {
+  white-space: normal !important;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 4px 0 !important;
+  box-sizing: border-box;
+  max-width: 100%;
+}
+
+html[data-virgo-active="1"] #rm_group_chats_block #rm_group_automode_delay {
+  width: 68px !important;
+  min-width: 56px;
+  max-width: 86px;
+}
+
+html[data-virgo-active="1"] #rm_group_chats_block #groupCurrentMemberPopoutButton {
+  margin-left: auto;
+  margin-right: 4px;
+  min-width: 26px;
+  min-height: 26px;
+  height: 26px;
+  padding: 0 5px;
+}
+
+html[data-virgo-active="1"] #rm_group_chats_block :is(#rm_group_members_filter, #rm_group_filter) {
+  width: 100%;
+  min-width: 0;
+  margin-bottom: 6px !important;
+}
+
+/* 知识库弹窗（#DataBank / .dataBankAttachments）桌面端极轻防溢出微理（不覆写任何显隐 display） */
+html[data-virgo-active="1"] :is(#DataBank, .dataBankAttachments) .attachmentListItem {
+  border-radius: 10px;
+  box-sizing: border-box;
+}
+
+html[data-virgo-active="1"] :is(#DataBank, .dataBankAttachments) .attachmentListItemName {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+html[data-virgo-active="1"] :is(#DataBank, .dataBankAttachments) .attachmentListItem > .right_menu_button {
+  filter: none !important;
+  color: var(--v-text-muted);
+  border-radius: 7px;
+  transition: background-color 140ms ease, color 140ms ease, opacity 140ms ease;
+}
+
+@media (hover: hover) {
+  html[data-virgo-active="1"] :is(#DataBank, .dataBankAttachments) .attachmentListItem > .right_menu_button:hover {
+    background-color: var(--v-tint-hover);
+    color: var(--v-text-ui);
+    filter: none !important;
+  }
 }
 
 /* 8.16 扩展抽屉（#rm_extensions_block）轻收口：通栏发丝底线 + 干练 42px 卡片 + 展开左沿拉齐（零侵入第三方内部 UI） */
@@ -10394,9 +11308,40 @@ html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-act-btn.
     color: var(--v-danger) !important;
   }
 
+  html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-row-act.is-move:not(:disabled):active {
+    background-color: var(--v-tint-hover) !important;
+    color: var(--v-text-ui) !important;
+  }
+
   html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-row-act.is-rename:active {
     background-color: var(--v-tint-hover) !important;
     color: var(--v-accent) !important;
+  }
+
+  html[data-virgo-active="1"] :is(
+    #character_popup #character_cross,
+    #rm_ch_create_block .editor_maximize,
+    #character_popup .editor_maximize,
+    #rm_ch_create_block #create_button_label,
+    #rm_group_chats_block #group_open_media_overrides,
+    #DataBank .attachmentListItem > .right_menu_button,
+    .dataBankAttachments .attachmentListItem > .right_menu_button
+  ):hover:not(:active) {
+    background-color: transparent !important;
+    filter: none !important;
+  }
+
+  html[data-virgo-active="1"] :is(
+    #character_popup #character_cross,
+    #rm_ch_create_block .editor_maximize,
+    #character_popup .editor_maximize,
+    #rm_ch_create_block #create_button_label,
+    #rm_group_chats_block #group_open_media_overrides,
+    #DataBank .attachmentListItem > .right_menu_button,
+    .dataBankAttachments .attachmentListItem > .right_menu_button
+  ):active {
+    background-color: var(--v-tint-hover) !important;
+    color: var(--v-text-ui) !important;
   }
 
   html[data-virgo-active="1"] #chat .mes :is(.swipe_left, .swipe_right) {
@@ -11032,6 +11977,43 @@ html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-act-btn.
     max-height: 42dvh;
   }
 
+  html[data-virgo-active="1"] #chat .mes > input[type="checkbox"].del_checkbox {
+    top: 12px !important;
+    right: 14px !important;
+    width: 20px !important;
+    height: 20px !important;
+    min-width: 20px !important;
+    min-height: 20px !important;
+  }
+
+  html[data-virgo-active="1"] #chat :is(.mes_text, .mes_reasoning) pre:not([style]) .code-copy:not([style]) {
+    top: 6px;
+    right: 6px;
+    width: 30px;
+    height: 30px;
+    font-size: 12.5px;
+  }
+
+  html[data-virgo-active="1"] .zoomed_avatar {
+    backdrop-filter: blur(14px) saturate(140%) !important;
+    -webkit-backdrop-filter: blur(14px) saturate(140%) !important;
+  }
+
+  html[data-virgo-active="1"] .zoomed_avatar .panelControlBar {
+    top: 8px !important;
+    right: 8px !important;
+    backdrop-filter: blur(12px) saturate(140%) !important;
+    -webkit-backdrop-filter: blur(12px) saturate(140%) !important;
+  }
+
+  html[data-virgo-active="1"] .zoomed_avatar .panelControlBar :is(.drag-grabber, .dragClose) {
+    width: 30px !important;
+    height: 30px !important;
+    min-width: 30px !important;
+    min-height: 30px !important;
+    font-size: 14px !important;
+  }
+
   /* --- 4) 手机端底部悬浮输入舱：全宽安全区 + 16px 防 iOS 缩放 + 上方扩展胶囊单行横滑 --- */
   html[data-virgo-active="1"] #form_sheld {
     padding: 8px 8px calc(10px + env(safe-area-inset-bottom, 0px)) 8px !important;
@@ -11042,6 +12024,22 @@ html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-act-btn.
   html[data-virgo-active="1"] #dialogue_del_mes {
     width: calc(100vw - 16px) !important;
     max-width: calc(100vw - 16px) !important;
+  }
+
+  html[data-virgo-active="1"] #dialogue_del_mes {
+    margin: 0 auto 2px auto !important;
+    padding: 8px 10px !important;
+    border-radius: 16px !important;
+    backdrop-filter: blur(16px) saturate(145%) !important;
+    -webkit-backdrop-filter: blur(16px) saturate(145%) !important;
+  }
+
+  html[data-virgo-active="1"] #dialogue_del_mes > .menu_button {
+    flex: 1 1 112px;
+    min-width: 112px;
+    min-height: 36px;
+    padding: 7px 16px;
+    font-size: 13.5px;
   }
 
   html[data-virgo-active="1"] #nonQRFormItems {
@@ -12363,6 +13361,250 @@ html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-act-btn.
     min-height: 32px !important;
     font-size: 13px !important;
   }
+
+  /* 次级编辑面板手机端防挤（<= 768px，含 375px 窄屏）：角色详情 / 高级定义 / 群聊编辑 / 知识库 / 高级格式化 */
+  html[data-virgo-active="1"] #rm_ch_create_block #avatar_div {
+    flex-wrap: wrap !important;
+    gap: 8px 10px !important;
+  }
+
+  html[data-virgo-active="1"] #rm_ch_create_block #avatar_controls {
+    flex: 1 1 180px !important;
+    width: auto !important;
+    min-width: 0 !important;
+  }
+
+  html[data-virgo-active="1"] #rm_ch_create_block .form_create_bottom_buttons_block,
+  html[data-virgo-active="1"] #rm_group_chats_block #GroupFavDelOkBack {
+    gap: 5px !important;
+  }
+
+  html[data-virgo-active="1"] #rm_ch_create_block .form_create_bottom_buttons_block > :is(.menu_button, label.menu_button),
+  html[data-virgo-active="1"] #rm_group_chats_block #GroupFavDelOkBack > .menu_button {
+    min-width: 32px !important;
+    min-height: 32px !important;
+    height: 32px !important;
+    padding: 0 7px !important;
+  }
+
+  html[data-virgo-active="1"] :is(#rm_ch_create_block, #rm_group_chats_block) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]), select, textarea) {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    font-size: max(16px, var(--v-reading-size)) !important;
+  }
+
+  html[data-virgo-active="1"] #character_popup {
+    width: calc(100vw - 16px) !important;
+    max-width: calc(100dvw - 16px) !important;
+    min-width: 0 !important;
+    left: 8px !important;
+    right: 8px !important;
+    top: calc(var(--v-dock-top) + 14px) !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: calc(var(--doc-height, 100dvh) - var(--v-dock-top) - 24px - env(safe-area-inset-bottom, 0px)) !important;
+    padding: 14px 13px calc(14px + env(safe-area-inset-bottom, 0px)) 13px !important;
+    border-radius: var(--v-radius-lg) !important;
+    backdrop-filter: blur(14px) saturate(140%) !important;
+    -webkit-backdrop-filter: blur(14px) saturate(140%) !important;
+  }
+
+  html[data-virgo-active="1"] #character_popup #character_cross {
+    width: 34px !important;
+    height: 34px !important;
+    min-width: 34px !important;
+    min-height: 34px !important;
+    top: 10px !important;
+    right: 10px !important;
+  }
+
+  html[data-virgo-active="1"] #character_popup .inline-drawer-content > .flex-container.flexnowrap,
+  html[data-virgo-active="1"] #character_popup #depth_prompt_div {
+    flex-direction: column !important;
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+  }
+
+  html[data-virgo-active="1"] #character_popup :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]), select, textarea) {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    font-size: max(16px, var(--v-reading-size)) !important;
+  }
+
+  /* 知识库弹窗（#DataBank / .dataBankAttachments）窄屏 375px 防挤：搜索独行全宽 + 附件卡片两行清透排布（绝不覆写可切换块 display） */
+  html[data-virgo-active="1"] :is(#DataBank, .dataBankAttachments) {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    padding: 2px !important;
+    box-sizing: border-box !important;
+  }
+
+  html[data-virgo-active="1"] :is(#DataBank, .dataBankAttachments) > .flex-container {
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+    align-items: center !important;
+  }
+
+  html[data-virgo-active="1"] :is(#DataBank, .dataBankAttachments) :is(#attachmentSearch, .attachmentSearch) {
+    flex: 1 1 100% !important;
+    min-width: 0 !important;
+    width: 100% !important;
+    font-size: max(16px, var(--v-reading-size)) !important;
+  }
+
+  html[data-virgo-active="1"] :is(#DataBank, .dataBankAttachments) :is(#attachmentSort, .attachmentSort) {
+    flex: 1 1 140px !important;
+    min-width: 0 !important;
+    font-size: max(16px, var(--v-reading-size)) !important;
+  }
+
+  html[data-virgo-active="1"] :is(#DataBank, .dataBankAttachments) .attachmentsBulkEditButton {
+    flex: 0 0 auto !important;
+    min-height: 34px !important;
+    padding: 0 11px !important;
+  }
+
+  html[data-virgo-active="1"] :is(#DataBank, .dataBankAttachments) .attachmentBulkActionsContainer > .flex-container {
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  html[data-virgo-active="1"] :is(#DataBank, .dataBankAttachments) .attachmentBulkActionsContainer .menu_button {
+    min-height: 32px !important;
+    padding: 4px 10px !important;
+    flex: 0 1 auto;
+  }
+
+  html[data-virgo-active="1"] :is(#DataBank, .dataBankAttachments) :is(.globalAttachmentsTitle, .characterAttachmentsTitle, .chatAttachmentsTitle) {
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 6px !important;
+  }
+
+  html[data-virgo-active="1"] :is(#DataBank, .dataBankAttachments) .openActionModalButton {
+    min-height: 30px !important;
+    padding: 4px 10px !important;
+  }
+
+  html[data-virgo-active="1"] :is(#DataBank, .dataBankAttachments) .attachmentListItem {
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 6px 8px !important;
+    padding: 10px !important;
+    margin-bottom: 6px !important;
+    border-radius: 11px !important;
+    background-color: var(--v-tint-subtle);
+    border: 1px solid var(--v-hairline);
+    max-width: 100% !important;
+  }
+
+  html[data-virgo-active="1"] :is(#DataBank, .dataBankAttachments) .attachmentListItemName {
+    flex: 1 1 calc(100% - 42px) !important;
+    min-width: 0 !important;
+    word-break: break-word;
+    font-size: 13.5px;
+    font-weight: 500;
+    line-height: 1.35;
+  }
+
+  html[data-virgo-active="1"] :is(#DataBank, .dataBankAttachments) :is(.attachmentListItemCreated, .attachmentListItemSize) {
+    font-size: 11.5px;
+    color: var(--v-text-muted);
+    text-align: left !important;
+    min-width: 0 !important;
+  }
+
+  html[data-virgo-active="1"] :is(#DataBank, .dataBankAttachments) .attachmentListItem > .right_menu_button {
+    width: 30px !important;
+    height: 30px !important;
+    min-width: 30px !important;
+    min-height: 30px !important;
+    line-height: 30px !important;
+    text-align: center !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border-radius: 8px !important;
+    opacity: 0.8;
+  }
+
+  /* 高级格式化抽屉（#AdvancedFormatting）窄屏 375px 防挤：三栏折单列 + 预设下拉独行 + 按钮行自然折行 */
+  html[data-virgo-active="1"] #AdvancedFormatting > .flex-container.alignItemsBaseline {
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 6px !important;
+  }
+
+  html[data-virgo-active="1"] #AdvancedFormatting > .flex-container.alignItemsBaseline > h3 {
+    min-width: 0 !important;
+  }
+
+  html[data-virgo-active="1"] #AdvancedFormatting > .flex-container.spaceEvenly {
+    flex-direction: column !important;
+    flex-wrap: nowrap !important;
+    gap: 10px !important;
+  }
+
+  html[data-virgo-active="1"] #AdvancedFormatting > .flex-container.spaceEvenly > div {
+    width: 100% !important;
+    min-width: 0 !important;
+    flex: 0 0 auto !important;
+    padding: 12px !important;
+    box-sizing: border-box !important;
+  }
+
+  html[data-virgo-active="1"] #AdvancedFormatting .flex-container {
+    flex-wrap: wrap !important;
+    min-width: 0 !important;
+    gap: 6px !important;
+  }
+
+  html[data-virgo-active="1"] #AdvancedFormatting .title_restorable {
+    flex-wrap: wrap !important;
+    min-width: 0 !important;
+    gap: 4px 6px !important;
+  }
+
+  html[data-virgo-active="1"] #AdvancedFormatting .title_restorable > :is(span, strong, b, small):first-child {
+    white-space: normal !important;
+  }
+
+  html[data-virgo-active="1"] #AdvancedFormatting select[data-preset-manager-for] {
+    flex: 1 1 100% !important;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  html[data-virgo-active="1"] #AdvancedFormatting .flex-container > :is(.flexAuto, .flex1) {
+    min-width: 0 !important;
+    flex: 1 1 140px;
+  }
+
+  html[data-virgo-active="1"] #AdvancedFormatting [name="tokenPaddingBlock"] {
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 6px !important;
+  }
+
+  html[data-virgo-active="1"] #AdvancedFormatting .checkbox_label {
+    margin-inline: 0 !important;
+    box-sizing: border-box;
+    max-width: 100%;
+  }
+
+  html[data-virgo-active="1"] #AdvancedFormatting .menu_button {
+    min-width: 32px !important;
+    min-height: 32px !important;
+  }
+
+  html[data-virgo-active="1"] #AdvancedFormatting :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]), select, textarea) {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    font-size: max(16px, var(--v-reading-size)) !important;
+  }
 }
 
 /* ==========================================================================
@@ -12589,7 +13831,7 @@ html[data-virgo-active="1"] #virgo-rail-dock.from-left {
 }
 
 html[data-virgo-active="1"] #virgo-rail-dock.is-editing:not([hidden]) {
-  width: 234px;
+  width: 272px;
   padding: 8px;
   background-color: var(--v-glass-bg-panel);
   background-image: var(--v-panel-sheen);
@@ -12841,6 +14083,15 @@ html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-row:active {
   transform: scale(0.98);
 }
 
+html[data-virgo-active="1"] #virgo-rail-dock.is-editing .virgo-rail-row {
+  gap: 7px;
+  padding: 4px 5px;
+}
+
+html[data-virgo-active="1"] #virgo-rail-dock.is-editing .virgo-rail-row:active {
+  transform: none;
+}
+
 @media (hover: hover) {
   html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-row:hover {
     background-color: var(--v-tint-control);
@@ -12882,15 +14133,30 @@ html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-row-act {
   border-radius: 7px !important;
   background: transparent !important;
   box-shadow: none !important;
+  outline: none !important;
   color: var(--v-text-muted) !important;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: background-color 140ms ease, color 140ms ease;
+  transition: background-color 140ms ease, color 140ms ease, opacity 140ms ease;
+}
+
+html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-row-act:focus-visible {
+  box-shadow: 0 0 0 2px var(--v-accent) !important;
+}
+
+html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-row-act:disabled {
+  opacity: 0.28 !important;
+  cursor: default !important;
 }
 
 @media (hover: hover) {
+  html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-row-act.is-move:not(:disabled):hover {
+    background-color: var(--v-tint-hover) !important;
+    color: var(--v-text-ui) !important;
+  }
+
   html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-row-act.is-rename:hover {
     background-color: var(--v-tint-hover) !important;
     color: var(--v-accent) !important;
@@ -13110,7 +14376,7 @@ html[data-virgo-active="1"] #virgo-rail-pick-tag:not([hidden]) {
   }
 
   html[data-virgo-active="1"] #virgo-rail-dock.is-editing:not([hidden]) {
-    width: min(240px, calc(100vw - 28px)) !important;
+    width: min(286px, calc(100vw - 28px)) !important;
   }
 
   html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-row {
@@ -13139,6 +14405,7 @@ html[data-virgo-active="1"] body.no-blur :is(
   #dialogue_popup,
   #select_chat_popup,
   #character_popup,
+  #character_popup_ok,
   #bulk_tag_popup,
   #character_context_menu,
   .list-group,
@@ -13152,8 +14419,12 @@ html[data-virgo-active="1"] body.no-blur :is(
   .autoComplete-details,
   .select2-dropdown,
   #nonQRFormItems,
+  #dialogue_del_mes,
   #send_form > #file_form,
   #send_form .mes_stop,
+  #chat :is(.mes_text, .mes_reasoning) pre:not([style]) .code-copy:not([style]),
+  .zoomed_avatar,
+  .zoomed_avatar .panelControlBar,
   #virgo-scroll-bottom-btn,
   #virgo-rail-handle .virgo-rail-tab,
   #virgo-rail-dock,
@@ -13200,6 +14471,7 @@ html[data-virgo-active="1"] body.no-blur :is(
   .autoComplete,
   .autoComplete-details,
   .select2-dropdown,
+  .zoomed_avatar,
   .extensions_info > .extensions_toolbar,
   #toast-container > :is(.toast, .toast-success, .toast-error, .toast-info, .toast-warning)
 ) {
@@ -13213,7 +14485,9 @@ html[data-virgo-active="1"] body.no-blur :is(
   #top-bar,
   #nonQRFormItems,
   #send_form.virgo-input-focused #nonQRFormItems,
+  #dialogue_del_mes,
   #send_form > #file_form,
+  .zoomed_avatar .panelControlBar,
   #virgo-scroll-bottom-btn,
   #virgo-rail-handle .virgo-rail-tab,
   #virgo-rail-dock:not(.is-editing),
@@ -13273,6 +14547,14 @@ html[data-virgo-active="1"]:is([data-virgo-ext-dock="open"], [data-virgo-welcome
     #virgo-welcome-archive-modal .virgo-archive-act-btn,
     #shadow_select_chat_popup #select_chat_popup,
     #select_chat_popup #select_chat_cross,
+    #character_popup .inline-drawer-header,
+    #character_popup #character_cross,
+    #rm_ch_create_block .editor_maximize,
+    #rm_ch_create_block #create_button_label,
+    #rm_group_chats_block #group_open_media_overrides,
+    #character_popup .editor_maximize,
+    #DataBank .attachmentListItem > .right_menu_button,
+    .dataBankAttachments .attachmentListItem > .right_menu_button,
     .select_chat_block,
     .swipe_picker_block,
     .renameChatButton,
@@ -13295,10 +14577,15 @@ html[data-virgo-active="1"]:is([data-virgo-ext-dock="open"], [data-virgo-welcome
     .welcomeRecent .recentChatList .recentChat .virgo-card-more-btn,
     .welcomeRecent .recentChatList .recentChat .virgo-archive-badge,
     #chat .mes .mes_buttons,
+    #chat .mes > input[type="checkbox"].del_checkbox,
     #chat .mes :is(.swipe_left, .swipe_right, .swipes-counter, .timestamp),
+    #chat :is(.mes_text, .mes_reasoning) pre:not([style]) .code-copy:not([style]),
     #chat .mes_reasoning_header,
     #chat .mes_reasoning_header_title,
     #chat .mes_reasoning_actions :is(.mes_button, .edit_button.menu_button),
+    #dialogue_del_mes > .menu_button,
+    .zoomed_avatar .panelControlBar,
+    .zoomed_avatar .panelControlBar :is(.drag-grabber, .dragClose),
     #nonQRFormItems,
     #virgo-ext-toggle,
     #virgo-ext-toggle i,
@@ -13319,10 +14606,12 @@ html[data-virgo-active="1"]:is([data-virgo-ext-dock="open"], [data-virgo-welcome
     #Backgrounds .bg_folder_tile,
     #Backgrounds #bg-scroll-top
   ),
+  html[data-virgo-active="1"] #chat .mes > input[type="checkbox"].del_checkbox::before,
   html[data-virgo-active="1"] #send_form .mes_stop::after,
   html[data-virgo-active="1"] #virgo-top-sensor::after,
   html[data-virgo-active="1"] #virgo-welcome-view-popover .virgo-wv-switch::after,
   html[data-virgo-active="1"] .drawer-content .inline-drawer-icon::before,
+  html[data-virgo-active="1"] #character_popup .inline-drawer-icon::before,
   html[data-virgo-active="1"] #WorldInfo #world_popup_entries_list > .world_entry[data-bai-bai-world-info-mobile-header-layout="true"] .bai-bai-wi-mobile-expand-slot .inline-drawer-toggle::before,
   html[data-virgo-active="1"] #top-settings-holder > :not(.drawer):not(style):not(script):not(link):not(template):not(.drawer-content):not(#virgo-bar-utils):not(.displayNone):not([hidden]):not(.hidden),
   html[data-virgo-active="1"]:is([data-virgo-ext-dock="open"], [data-virgo-welcome-dock="open"]) :is(

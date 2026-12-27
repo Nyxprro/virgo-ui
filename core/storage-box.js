@@ -20,6 +20,8 @@ const ATTR_HEAL_MAX_IN_WINDOW = 20;
 const ICON_SVGS = {
     plus: '<svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
     edit: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7.5 19l-4 1 1-4Z"/></svg>',
+    moveUp: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>',
+    moveDown: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>',
     rename: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>',
     eject: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/></svg>',
     check: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
@@ -1636,6 +1638,35 @@ export function createEdgeRailManager() {
         render();
     }
 
+    function moveItem(key, delta, restoreFocus = false) {
+        const idx = state.items.findIndex((x) => x.key === key);
+        if (idx === -1) return false;
+        const nextIdx = idx + delta;
+        if (nextIdx < 0 || nextIdx >= state.items.length) return false;
+
+        const [moved] = state.items.splice(idx, 1);
+        state.items.splice(nextIdx, 0, moved);
+        writeStoredItems(state.items);
+        render();
+
+        if (restoreFocus && document.activeElement !== renameInput) {
+            const newRow = scrollEl.children[nextIdx];
+            if (newRow instanceof Element) {
+                const prefSel = delta < 0 ? '.is-move-up' : '.is-move-down';
+                const altSel = delta < 0 ? '.is-move-down' : '.is-move-up';
+                const prefBtn = newRow.querySelector(prefSel);
+                const altBtn = newRow.querySelector(altSel);
+                const target = (prefBtn && !prefBtn.disabled)
+                    ? prefBtn
+                    : ((altBtn && !altBtn.disabled) ? altBtn : newRow);
+                try {
+                    target.focus({ preventScroll: true });
+                } catch {}
+            }
+        }
+        return true;
+    }
+
     function ejectItem(key) {
         const idx = state.items.findIndex((x) => x.key === key);
         if (idx === -1) return;
@@ -1733,10 +1764,13 @@ export function createEdgeRailManager() {
             empty.append(title, desc);
             scrollEl.appendChild(empty);
         } else {
-            for (const item of state.items) {
+            const itemCount = state.items.length;
+            for (let idx = 0; idx < itemCount; idx++) {
+                const item = state.items[idx];
                 const srcEl = boundElements.get(item.key) || null;
                 const row = document.createElement('div');
                 row.className = 'virgo-rail-row';
+                row.dataset.railKey = item.key;
                 row.setAttribute('role', 'button');
                 row.tabIndex = 0;
                 if (!srcEl || !srcEl.isConnected) row.classList.add('is-offline');
@@ -1752,6 +1786,36 @@ export function createEdgeRailManager() {
                 if (state.editing) {
                     const acts = document.createElement('div');
                     acts.className = 'virgo-rail-row-actions';
+                    acts.addEventListener('click', (e) => e.stopPropagation());
+
+                    const isFirst = idx === 0;
+                    const isLast = idx === itemCount - 1;
+
+                    const upBtn = document.createElement('button');
+                    upBtn.type = 'button';
+                    upBtn.className = 'virgo-rail-row-act is-move is-move-up';
+                    upBtn.setAttribute('aria-label', `上移 ${item.label}`);
+                    upBtn.disabled = isFirst;
+                    if (isFirst) upBtn.setAttribute('aria-disabled', 'true');
+                    upBtn.innerHTML = ICON_SVGS.moveUp;
+                    upBtn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        if (upBtn.disabled) return;
+                        moveItem(item.key, -1, e.detail === 0);
+                    });
+
+                    const downBtn = document.createElement('button');
+                    downBtn.type = 'button';
+                    downBtn.className = 'virgo-rail-row-act is-move is-move-down';
+                    downBtn.setAttribute('aria-label', `下移 ${item.label}`);
+                    downBtn.disabled = isLast;
+                    if (isLast) downBtn.setAttribute('aria-disabled', 'true');
+                    downBtn.innerHTML = ICON_SVGS.moveDown;
+                    downBtn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        if (downBtn.disabled) return;
+                        moveItem(item.key, 1, e.detail === 0);
+                    });
 
                     const rnBtn = document.createElement('button');
                     rnBtn.type = 'button';
@@ -1773,7 +1837,7 @@ export function createEdgeRailManager() {
                         ejectItem(item.key);
                     });
 
-                    acts.append(rnBtn, ejBtn);
+                    acts.append(upBtn, downBtn, rnBtn, ejBtn);
                     row.appendChild(acts);
                 }
 
@@ -1784,6 +1848,7 @@ export function createEdgeRailManager() {
                     else triggerMirrorClick(item);
                 });
                 row.addEventListener('keydown', (e) => {
+                    if (e.target !== row) return;
                     if (e.key === 'Enter' || e.key === ' ') {
                         e.preventDefault();
                         e.stopPropagation();
@@ -1826,6 +1891,7 @@ export function createEdgeRailManager() {
         if (prevScrollTop > 0) {
             scrollEl.scrollTop = prevScrollTop;
         }
+        syncScrollFade();
 
         if (renderDockRaf) window.cancelAnimationFrame(renderDockRaf);
         renderDockRaf = window.requestAnimationFrame(() => {
