@@ -11,8 +11,9 @@ import { createWelcomeManager } from './core/welcome.js';
 import { createComposerManager } from './core/composer.js';
 import { createFontManager, FONT_PRESETS, normalizeFontPreset, normalizeFontScope, purgeLocalFontDatabase } from './core/fonts.js';
 import { createEdgeRailManager } from './core/storage-box.js';
+import { createInlineColorPicker } from './core/color-picker.js';
 
-const VERSION = '1.2.2';
+const VERSION = '1.2.3';
 const REPO_SLUG = 'Nyxprro/virgo-ui';
 const SETTINGS_KEY = 'virgoUI';
 const ENABLED_STORAGE_KEY = 'virgo-ui-enabled';
@@ -23,6 +24,7 @@ const FONT_SCOPE_STORAGE_KEY = 'virgo-font-scope';
 const FONT_CUSTOM_INPUT_STORAGE_KEY = 'virgo-font-custom-input';
 const EDGE_RAIL_ENABLED_STORAGE_KEY = 'virgo-edge-rail-enabled';
 const THEME_PALETTE_STORAGE_KEY = 'virgo-theme-palette';
+const CUSTOM_TEXT_COLORS_STORAGE_KEY = 'virgo-custom-text-colors';
 const THEME_PALETTES = [
     { id: 'default', label: '默认（由顶栏日夜控制）', baseScheme: null },
     { id: 'vintage-paper', label: '旧书暖纸', baseScheme: 'light' },
@@ -33,6 +35,18 @@ const THEME_PALETTES = [
     { id: 'smoked-rose', label: '烟熏玫瑰', baseScheme: 'dark' },
     { id: 'oled-noir', label: '极夜纯黑', baseScheme: 'dark' }
 ];
+const TEXT_COLOR_CHANNELS = [
+    { key: 'text', label: '正文', cssVar: '--virgo-chat-text', fallbackVar: '--v-text' },
+    { key: 'dialogue', label: '对白', cssVar: '--virgo-chat-dialogue', fallbackVar: '--v-dialogue' },
+    { key: 'italic', label: '斜体', cssVar: '--virgo-chat-italic', fallbackVar: '--v-italic' },
+    { key: 'underline', label: '下划线', cssVar: '--virgo-chat-underline', fallbackVar: '--v-underline' }
+];
+const TEXT_COLOR_CHANNEL_MAP = new Map(TEXT_COLOR_CHANNELS.map((c) => [c.key, c]));
+const VALID_COLOR_BUCKETS = new Set([
+    'default-dark',
+    'default-light',
+    ...THEME_PALETTES.filter((p) => p.id !== 'default').map((p) => p.id)
+]);
 const ALL_STORAGE_KEYS = [
     ENABLED_STORAGE_KEY,
     BG_TRANSLUCENT_STORAGE_KEY,
@@ -42,6 +56,7 @@ const ALL_STORAGE_KEYS = [
     FONT_CUSTOM_INPUT_STORAGE_KEY,
     EDGE_RAIL_ENABLED_STORAGE_KEY,
     THEME_PALETTE_STORAGE_KEY,
+    CUSTOM_TEXT_COLORS_STORAGE_KEY,
     'virgo-edge-rail-items',
     'virgo-edge-rail-pos',
     'virgo-color-scheme',
@@ -75,6 +90,13 @@ let ttBackdropApply = null;
 let ttBackdropPending = null;
 let ttBackdropFailures = 0;
 let backdropNotifyRaf = 0;
+let colorPreviewRaf = 0;
+let colorChatPaintTimer = 0;
+let colorCommitTimer = 0;
+let lastChatColorPaintAt = -1000;
+let pendingColorPreview = null;
+let inlineColorPicker = null;
+let activeColorChannel = null;
 
 function isTauriTavernMobileHost() {
     const host = globalThis.__TAURITAVERN_HOST__;
@@ -156,6 +178,45 @@ function normalizeThemePalette(id) {
     return getThemePaletteDef(id).id;
 }
 
+function normalizeHexColor(val) {
+    const s = String(val || '').trim();
+    if (/^#[0-9a-f]{6}$/i.test(s)) return s.toLowerCase();
+    const shortMatch = s.match(/^#([0-9a-f])([0-9a-f])([0-9a-f])$/i);
+    if (shortMatch) {
+        return `#${shortMatch[1]}${shortMatch[1]}${shortMatch[2]}${shortMatch[2]}${shortMatch[3]}${shortMatch[3]}`.toLowerCase();
+    }
+    return '';
+}
+
+function cssColorToHex(raw, fallback = '#888888') {
+    const direct = normalizeHexColor(raw);
+    if (direct) return direct;
+    const m = String(raw || '').trim().match(/^rgba?\(\s*(\d+(?:\.\d+)?)\s*[,\s]\s*(\d+(?:\.\d+)?)\s*[,\s]\s*(\d+(?:\.\d+)?)/i);
+    if (m) {
+        const toHex = (n) => Math.max(0, Math.min(255, Math.round(Number(n)))).toString(16).padStart(2, '0');
+        return `#${toHex(m[1])}${toHex(m[2])}${toHex(m[3])}`;
+    }
+    return fallback;
+}
+
+function normalizeCustomTextColors(raw) {
+    const out = {};
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+    for (const [bucketId, entry] of Object.entries(raw)) {
+        if (!VALID_COLOR_BUCKETS.has(bucketId)) continue;
+        if (!entry || typeof entry !== 'object' || Array.isArray(entry)) continue;
+        const cleanEntry = {};
+        for (const ch of TEXT_COLOR_CHANNELS) {
+            const hex = normalizeHexColor(entry[ch.key]);
+            if (hex) cleanEntry[ch.key] = hex;
+        }
+        if (Object.keys(cleanEntry).length > 0) {
+            out[bucketId] = cleanEntry;
+        }
+    }
+    return out;
+}
+
 const SETTING_CODECS = {
     boolean: {
         isCached: (v) => typeof v === 'boolean',
@@ -177,6 +238,21 @@ const SETTING_CODECS = {
         fromLocal: (raw) => (raw !== null ? raw : undefined),
         toLocal: (v) => v,
         normalizeWrite: (v) => String(v ?? '')
+    },
+    jsonObject: {
+        isCached: (v) => Boolean(v && typeof v === 'object' && !Array.isArray(v)),
+        fromExt: (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : undefined),
+        fromLocal: (raw) => {
+            if (!raw) return undefined;
+            try {
+                const parsed = JSON.parse(raw);
+                return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : undefined;
+            } catch {
+                return undefined;
+            }
+        },
+        toLocal: (v) => JSON.stringify(v),
+        normalizeWrite: (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {})
     }
 };
 
@@ -270,6 +346,15 @@ const settings = {
         normalizeWrite: normalizeThemePalette,
         requireNonEmptyLocal: true
     }),
+    customTextColors: createPersistedSetting({
+        field: 'customTextColors',
+        storageKey: CUSTOM_TEXT_COLORS_STORAGE_KEY,
+        defaultValue: {},
+        codec: SETTING_CODECS.jsonObject,
+        normalizeRead: normalizeCustomTextColors,
+        normalizeWrite: normalizeCustomTextColors,
+        requireNonEmptyLocal: true
+    }),
     fontPreset: createPersistedSetting({
         field: 'fontPreset',
         storageKey: FONT_PRESET_STORAGE_KEY,
@@ -296,6 +381,272 @@ const settings = {
         normalizeWrite: (v) => String(v || '').trim()
     })
 };
+
+function getActiveColorBucket() {
+    const paletteId = settings.themePalette.read();
+    if (paletteId !== 'default') {
+        return { id: paletteId, label: getThemePaletteDef(paletteId).label };
+    }
+    let scheme = document.documentElement.getAttribute('data-virgo-scheme') || runtime?.getState?.()?.scheme || '';
+    if (!scheme) {
+        try {
+            scheme = window.localStorage.getItem('virgo-color-scheme') || 'dark';
+        } catch {
+            scheme = 'dark';
+        }
+    }
+    const isLight = scheme === 'light' ||
+        (scheme === 'system' && Boolean(window.matchMedia?.('(prefers-color-scheme: light)')?.matches));
+    return isLight
+        ? { id: 'default-light', label: '晴空冰雾（浅色）' }
+        : { id: 'default-dark', label: '暮夜灰（深色）' };
+}
+
+function getChatColorTarget() {
+    return document.getElementById('chat');
+}
+
+function cancelPendingColorPreview() {
+    if (colorPreviewRaf) {
+        window.cancelAnimationFrame(colorPreviewRaf);
+        colorPreviewRaf = 0;
+    }
+    if (colorChatPaintTimer) {
+        window.clearTimeout(colorChatPaintTimer);
+        colorChatPaintTimer = 0;
+    }
+    if (colorCommitTimer) {
+        window.clearTimeout(colorCommitTimer);
+        colorCommitTimer = 0;
+    }
+    pendingColorPreview = null;
+}
+
+function commitBucketColor(bucketId, channelKey, hexOrEmpty, persistToHost = true) {
+    if (!VALID_COLOR_BUCKETS.has(bucketId)) return;
+    const current = normalizeCustomTextColors(settings.customTextColors.read());
+    const nextBucket = { ...(current[bucketId] || {}) };
+    const cleanHex = normalizeHexColor(hexOrEmpty);
+    if (cleanHex) {
+        nextBucket[channelKey] = cleanHex;
+    } else {
+        delete nextBucket[channelKey];
+    }
+    if (Object.keys(nextBucket).length > 0) {
+        current[bucketId] = nextBucket;
+    } else {
+        delete current[bucketId];
+    }
+    settings.customTextColors.write(current, persistToHost);
+}
+
+function flushPendingColorPreview(syncAfter = true) {
+    const pending = pendingColorPreview;
+    cancelPendingColorPreview();
+    if (!pending) return;
+    commitBucketColor(pending.bucketId, pending.channelKey, pending.hex, true);
+    if (syncAfter) syncCustomTextColors();
+}
+
+function paintPendingChatColor() {
+    const pending = pendingColorPreview;
+    if (!pending || !enabled) return;
+    const chatStyle = getChatColorTarget()?.style;
+    if (chatStyle) {
+        chatStyle.setProperty(pending.cssVar, pending.hex);
+    }
+    lastChatColorPaintAt = performance.now();
+}
+
+function clearCustomTextColorVars() {
+    const chatStyle = getChatColorTarget()?.style;
+    const rootStyle = document.documentElement.style;
+    for (const ch of TEXT_COLOR_CHANNELS) {
+        chatStyle?.removeProperty(ch.cssVar);
+        rootStyle.removeProperty(ch.cssVar);
+    }
+}
+
+function renderCustomTextColorsUI() {
+    const panel = document.getElementById('virgo_ui_text_colors_panel');
+    const badge = document.getElementById('virgo_ui_text_colors_badge');
+    const scopeEl = document.getElementById('virgo_ui_text_colors_scope');
+    const resetBtn = document.getElementById('virgo_ui_text_colors_reset');
+    const pickerEl = document.getElementById('virgo_ui_color_picker');
+    if (!panel) return;
+
+    const bucket = getActiveColorBucket();
+    const allColors = settings.customTextColors.read();
+    const bucketColors = allColors[bucket.id] || {};
+    const customCount = TEXT_COLOR_CHANNELS.reduce((n, ch) => n + (bucketColors[ch.key] ? 1 : 0), 0);
+
+    if (badge) {
+        badge.textContent = customCount > 0 ? `已自定 ${customCount} 项` : '';
+        badge.hidden = customCount === 0;
+    }
+    if (panel.hidden) {
+        if (pickerEl) pickerEl.hidden = true;
+        return;
+    }
+
+    if (scopeEl) scopeEl.textContent = `仅作用于当前配色：${bucket.label}`;
+    if (resetBtn) resetBtn.hidden = customCount === 0;
+
+    let rootCs = null;
+    let activeHex = '';
+    for (const ch of TEXT_COLOR_CHANNELS) {
+        const item = panel.querySelector(`.virgo-color-item[data-channel="${ch.key}"]`);
+        if (!item) continue;
+        const customHex = bucketColors[ch.key] || '';
+        const isCustom = Boolean(customHex);
+        const isEditing = activeColorChannel === ch.key;
+        let displayHex = customHex;
+        if (!displayHex) {
+            if (!rootCs) rootCs = window.getComputedStyle(document.documentElement);
+            displayHex = cssColorToHex(rootCs.getPropertyValue(ch.fallbackVar));
+        }
+        if (isEditing) activeHex = displayHex;
+        item.dataset.custom = isCustom ? '1' : '0';
+        item.dataset.editing = isEditing ? '1' : '0';
+        const dot = item.querySelector('.virgo-color-dot');
+        const btn = item.querySelector('.virgo-color-swatch-btn');
+        const clearBtn = item.querySelector('.virgo-color-clear');
+        if (dot) dot.style.backgroundColor = displayHex;
+        if (btn) btn.setAttribute('aria-pressed', isEditing ? 'true' : 'false');
+        if (clearBtn) clearBtn.hidden = !isCustom;
+    }
+
+    if (pickerEl) {
+        const activeDef = activeColorChannel ? TEXT_COLOR_CHANNEL_MAP.get(activeColorChannel) : null;
+        if (activeDef && inlineColorPicker) {
+            pickerEl.hidden = false;
+            inlineColorPicker.setColor(activeHex, activeDef.label);
+        } else {
+            pickerEl.hidden = true;
+        }
+    }
+}
+
+function syncCustomTextColors() {
+    if (!enabled) {
+        cancelPendingColorPreview();
+        clearCustomTextColorVars();
+        renderCustomTextColorsUI();
+        return;
+    }
+    const bucket = getActiveColorBucket();
+    if (pendingColorPreview && pendingColorPreview.bucketId !== bucket.id) {
+        flushPendingColorPreview(false);
+    }
+    const allColors = settings.customTextColors.read();
+    const bucketColors = allColors[bucket.id] || {};
+    const chatStyle = getChatColorTarget()?.style;
+    if (chatStyle) {
+        for (const ch of TEXT_COLOR_CHANNELS) {
+            const hex = bucketColors[ch.key];
+            if (hex) {
+                chatStyle.setProperty(ch.cssVar, hex);
+            } else {
+                chatStyle.removeProperty(ch.cssVar);
+            }
+        }
+    }
+    renderCustomTextColorsUI();
+}
+
+function previewActiveBucketColor(channelKey, hexOrEmpty, swatchRefs = null) {
+    const ch = TEXT_COLOR_CHANNEL_MAP.get(channelKey);
+    const cleanHex = normalizeHexColor(hexOrEmpty);
+    if (!ch || !cleanHex) return;
+
+    const bucket = getActiveColorBucket();
+    if (pendingColorPreview && (pendingColorPreview.bucketId !== bucket.id || pendingColorPreview.channelKey !== channelKey)) {
+        flushPendingColorPreview(false);
+    }
+    pendingColorPreview = {
+        bucketId: bucket.id,
+        channelKey,
+        cssVar: ch.cssVar,
+        hex: cleanHex
+    };
+
+    // 1. 拖动期间仅在 rAF 内极轻更新当前色点（零 getComputedStyle、零 localStorage 同步写盘）
+    if (!colorPreviewRaf) {
+        colorPreviewRaf = window.requestAnimationFrame(() => {
+            colorPreviewRaf = 0;
+            const pending = pendingColorPreview;
+            if (!pending) return;
+            if (swatchRefs?.dot) {
+                swatchRefs.dot.style.backgroundColor = pending.hex;
+            }
+            if (swatchRefs?.item && swatchRefs.item.dataset.custom !== '1') {
+                swatchRefs.item.dataset.custom = '1';
+                if (swatchRefs.clearBtn) swatchRefs.clearBtn.hidden = false;
+                const savedBucket = settings.customTextColors.read()[pending.bucketId] || {};
+                const nextCount = TEXT_COLOR_CHANNELS.reduce(
+                    (n, c) => n + (c.key === pending.channelKey || savedBucket[c.key] ? 1 : 0),
+                    0
+                );
+                const badge = document.getElementById('virgo_ui_text_colors_badge');
+                const resetBtn = document.getElementById('virgo_ui_text_colors_reset');
+                if (badge) {
+                    badge.textContent = `已自定 ${nextCount} 项`;
+                    badge.hidden = false;
+                }
+                if (resetBtn) resetBtn.hidden = false;
+            }
+        });
+    }
+
+    // 2. 节流刷新 #chat 局部自定义变量（直接点击 0ms 即刻生效，连续拖动 ~80ms 限流避免全屏重排与毛玻璃重绘堆积）
+    if (enabled) {
+        const now = performance.now();
+        const elapsed = now - lastChatColorPaintAt;
+        if (elapsed >= 80) {
+            if (colorChatPaintTimer) {
+                window.clearTimeout(colorChatPaintTimer);
+                colorChatPaintTimer = 0;
+            }
+            paintPendingChatColor();
+        } else if (!colorChatPaintTimer) {
+            colorChatPaintTimer = window.setTimeout(() => {
+                colorChatPaintTimer = 0;
+                paintPendingChatColor();
+            }, 80 - elapsed);
+        }
+    }
+
+    // 3. 停手尾防抖落盘（兜底部分移动端 WebView 关闭取色器时不派发 change 的情况）
+    if (colorCommitTimer) window.clearTimeout(colorCommitTimer);
+    colorCommitTimer = window.setTimeout(() => {
+        colorCommitTimer = 0;
+        flushPendingColorPreview(true);
+    }, 220);
+}
+
+function updateActiveBucketColor(channelKey, hexOrEmpty, persistToHost = true) {
+    const bucket = getActiveColorBucket();
+    if (pendingColorPreview && (pendingColorPreview.bucketId !== bucket.id || pendingColorPreview.channelKey !== channelKey)) {
+        flushPendingColorPreview(false);
+    } else {
+        cancelPendingColorPreview();
+    }
+    commitBucketColor(bucket.id, channelKey, hexOrEmpty, persistToHost);
+    syncCustomTextColors();
+}
+
+function resetActiveBucketColors() {
+    cancelPendingColorPreview();
+    const bucket = getActiveColorBucket();
+    const current = normalizeCustomTextColors(settings.customTextColors.read());
+    if (!Object.hasOwn(current, bucket.id)) {
+        syncCustomTextColors();
+        return;
+    }
+    delete current[bucket.id];
+    settings.customTextColors.write(current, true);
+    syncCustomTextColors();
+}
 
 function syncTranslucentBg() {
     const root = document.documentElement;
@@ -531,6 +882,7 @@ function mountStylesheet() {
         welcomeManager?.refresh();
         composerManager?.refresh();
         edgeRailManager?.refresh({ restartRebind: true });
+        syncCustomTextColors();
         notifyHostBackdrop();
     };
 
@@ -636,6 +988,7 @@ function unmountStylesheet(removeNode = false) {
     clearEntranceFade();
     document.documentElement.removeAttribute('data-virgo-active');
     document.documentElement.removeAttribute('data-virgo-palette');
+    clearCustomTextColorVars();
     unmountFontStylesheets(removeNode);
     const links = findAllStylesheetLinks();
     for (const link of links) {
@@ -666,8 +1019,12 @@ function enableVirgo() {
                 settings.themePalette.write('default');
                 const sel = document.getElementById('virgo_ui_theme_palette');
                 if (sel) sel.value = 'default';
+            },
+            onThemeChange: () => {
+                syncCustomTextColors();
             }
         });
+        syncCustomTextColors();
         welcomeManager = createWelcomeManager({
             onBackdropChange: () => {
                 notifyHostBackdrop();
@@ -687,7 +1044,9 @@ function enableVirgo() {
 function disableVirgo() {
     if (!enabled) return;
     enabled = false;
+    cancelPendingColorPreview();
     syncTranslucentBg();
+    clearCustomTextColorVars();
     edgeRailManager?.destroy();
     edgeRailManager = null;
     composerManager?.destroy();
@@ -875,7 +1234,7 @@ function mountExtensionPanelCard() {
             <div class="virgo-card-bg-row virgo-card-rail-row">
                 <label class="checkbox_label" for="virgo_ui_edge_rail" style="display:flex;align-items:center;gap:8px;cursor:pointer;margin:0;">
                     <input id="virgo_ui_edge_rail" type="checkbox" ${settings.edgeRailEnabled.read() ? 'checked' : ''} />
-                    <span>侧边微光轨（悬浮钮收纳）</span>
+                    <span>侧边微光轨（悬浮窗收纳）</span>
                 </label>
             </div>
             <div class="virgo-card-palette-section">
@@ -884,6 +1243,34 @@ function mountExtensionPanelCard() {
                     <select id="virgo_ui_theme_palette">
                         ${THEME_PALETTES.map(p => `<option value="${p.id}"${settings.themePalette.read() === p.id ? ' selected' : ''}>${p.label}</option>`).join('')}
                     </select>
+                </div>
+                <div class="virgo-text-colors-wrap">
+                    <button type="button" id="virgo_ui_text_colors_toggle" class="virgo-text-colors-toggle" aria-expanded="false" aria-controls="virgo_ui_text_colors_panel">
+                        <span class="virgo-text-colors-title">自定义正文色</span>
+                        <span class="virgo-text-colors-toggle-right">
+                            <span id="virgo_ui_text_colors_badge" class="virgo-text-colors-badge" hidden></span>
+                            <span class="virgo-text-colors-chevron" aria-hidden="true"></span>
+                        </span>
+                    </button>
+                    <div id="virgo_ui_text_colors_panel" class="virgo-text-colors-panel" hidden>
+                        <div class="virgo-text-colors-head">
+                            <span id="virgo_ui_text_colors_scope" class="virgo-text-colors-scope"></span>
+                            <button type="button" id="virgo_ui_text_colors_reset" class="virgo-text-colors-reset" hidden>恢复默认</button>
+                        </div>
+                        <div class="virgo-text-colors-grid">
+                            ${TEXT_COLOR_CHANNELS.map(ch => `
+                                <div class="virgo-color-item" data-channel="${ch.key}" data-custom="0" data-editing="0">
+                                    <div class="virgo-color-swatch-box">
+                                        <button type="button" class="virgo-color-swatch-btn" data-channel="${ch.key}" title="调整「${ch.label}」颜色" aria-label="调整${ch.label}颜色" aria-pressed="false">
+                                            <span class="virgo-color-dot"></span>
+                                        </button>
+                                        <button type="button" class="virgo-color-clear" data-channel="${ch.key}" title="恢复「${ch.label}」默认色" aria-label="恢复${ch.label}默认色" hidden>×</button>
+                                    </div>
+                                    <span class="virgo-color-label">${ch.label}</span>
+                                </div>`).join('')}
+                        </div>
+                        <div id="virgo_ui_color_picker" class="virgo-cp" hidden></div>
+                    </div>
                 </div>
             </div>
             <div class="virgo-card-font-section">
@@ -918,10 +1305,6 @@ function mountExtensionPanelCard() {
                     <div id="virgo_ui_font_status" class="virgo-font-status" role="status" aria-live="polite" hidden></div>
                 </div>
             </div>
-            <small class="virgo-card-desc" style="display:block;margin-top:8px;opacity:0.76;line-height:1.5;">
-                桌面端移至屏幕顶部唤出悬浮顶栏（快捷键 <code>Alt + T</code> 固定），手机端轻点顶部微光横条唤出；
-                取消勾选或在地址栏附加 <code>?classic</code> 可即时无痕恢复原生界面。
-            </small>
         </div>
     `;
     host.prepend(card);
@@ -964,9 +1347,83 @@ function mountExtensionPanelCard() {
 
     const paletteSelect = card.querySelector('#virgo_ui_theme_palette');
     paletteSelect?.addEventListener('change', () => {
+        flushPendingColorPreview(false);
         const nextPalette = settings.themePalette.write(paletteSelect.value);
-        if (enabled) runtime?.setPalette?.(getThemePaletteDef(nextPalette));
+        if (enabled) {
+            runtime?.setPalette?.(getThemePaletteDef(nextPalette));
+        } else {
+            renderCustomTextColorsUI();
+        }
     });
+
+    const textColorsToggle = card.querySelector('#virgo_ui_text_colors_toggle');
+    const textColorsPanel = card.querySelector('#virgo_ui_text_colors_panel');
+    const textColorsReset = card.querySelector('#virgo_ui_text_colors_reset');
+    const colorPickerHost = card.querySelector('#virgo_ui_color_picker');
+
+    const swatchRefMap = new Map();
+    card.querySelectorAll('.virgo-color-item').forEach((item) => {
+        const chKey = item.dataset.channel;
+        if (!chKey) return;
+        swatchRefMap.set(chKey, {
+            item,
+            dot: item.querySelector('.virgo-color-dot') || null,
+            clearBtn: item.querySelector('.virgo-color-clear') || null
+        });
+    });
+
+    inlineColorPicker?.destroy?.();
+    inlineColorPicker = colorPickerHost
+        ? createInlineColorPicker(colorPickerHost, {
+              onInput: (hex) => {
+                  if (!activeColorChannel) return;
+                  previewActiveBucketColor(activeColorChannel, hex, swatchRefMap.get(activeColorChannel) || null);
+              },
+              onCommit: (hex) => {
+                  if (!activeColorChannel) return;
+                  updateActiveBucketColor(activeColorChannel, hex, true);
+              }
+          })
+        : null;
+
+    textColorsToggle?.addEventListener('click', () => {
+        if (!textColorsPanel) return;
+        flushPendingColorPreview(false);
+        const willOpen = textColorsPanel.hidden;
+        textColorsPanel.hidden = !willOpen;
+        textColorsToggle.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+        if (!willOpen) {
+            activeColorChannel = null;
+            if (colorPickerHost) colorPickerHost.hidden = true;
+        }
+        renderCustomTextColorsUI();
+    });
+
+    textColorsReset?.addEventListener('click', () => {
+        resetActiveBucketColors();
+    });
+
+    card.querySelectorAll('.virgo-color-swatch-btn').forEach((btn) => {
+        const chKey = btn.dataset.channel;
+        if (!chKey) return;
+        btn.addEventListener('click', () => {
+            flushPendingColorPreview(false);
+            activeColorChannel = activeColorChannel === chKey ? null : chKey;
+            renderCustomTextColorsUI();
+        });
+    });
+
+    card.querySelectorAll('.virgo-color-clear').forEach((btn) => {
+        const chKey = btn.dataset.channel;
+        if (!chKey) return;
+        btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            updateActiveBucketColor(chKey, '', true);
+        });
+    });
+
+    renderCustomTextColorsUI();
 
     const fontSelect = card.querySelector('#virgo_ui_font_preset');
     const fontScopeRow = card.querySelector('#virgo_ui_font_scope_row');
@@ -1311,7 +1768,14 @@ function boot() {
         const nextPalette = settings.themePalette.read(preferPersisted);
         const paletteSel = document.getElementById('virgo_ui_theme_palette');
         if (paletteSel) paletteSel.value = nextPalette;
-        if (enabled) runtime?.setPalette?.(getThemePaletteDef(nextPalette));
+        if (preferPersisted) {
+            cancelPendingColorPreview();
+            settings.customTextColors.read(true);
+        }
+        if (enabled) {
+            runtime?.setPalette?.(getThemePaletteDef(nextPalette));
+        }
+        syncCustomTextColors();
     };
 
     const onAppReady = () => {
@@ -1325,6 +1789,7 @@ function boot() {
         welcomeManager?.refresh();
         composerManager?.refresh();
         edgeRailManager?.refresh({ restartRebind: true });
+        syncCustomTextColors();
         notifyHostBackdrop();
     };
 
@@ -1370,6 +1835,7 @@ function boot() {
             composerManager?.refresh();
             runtime?.syncTimestamps?.();
             runtime?.syncDefaultAvatars?.(false);
+            syncCustomTextColors();
             edgeRailManager?.refresh({ restartRebind: true });
         });
     };
@@ -1427,6 +1893,10 @@ function boot() {
             if (ctx.eventTypes.CHARACTER_EDITED) ctx.eventSource.removeListener(ctx.eventTypes.CHARACTER_EDITED, onAvatarSync);
         }
         disableVirgo();
+        cancelPendingColorPreview();
+        inlineColorPicker?.destroy?.();
+        inlineColorPicker = null;
+        activeColorChannel = null;
         cancelHostBackdropNotify();
         unmountStylesheet(true);
         fontManager = null;
@@ -1468,6 +1938,10 @@ export function disable() {
         activeTeardown();
     } else {
         disableVirgo();
+        cancelPendingColorPreview();
+        inlineColorPicker?.destroy?.();
+        inlineColorPicker = null;
+        activeColorChannel = null;
         cancelHostBackdropNotify();
         unmountStylesheet(true);
         fontManager = null;
@@ -1521,6 +1995,15 @@ export async function clean() {
 
     const paletteSel = document.getElementById('virgo_ui_theme_palette');
     if (paletteSel) paletteSel.value = 'default';
+    cancelPendingColorPreview();
+    activeColorChannel = null;
+    clearCustomTextColorVars();
+    const tcToggle = document.getElementById('virgo_ui_text_colors_toggle');
+    const tcPanel = document.getElementById('virgo_ui_text_colors_panel');
+    const cpHost = document.getElementById('virgo_ui_color_picker');
+    if (cpHost) cpHost.hidden = true;
+    if (tcPanel) tcPanel.hidden = true;
+    if (tcToggle) tcToggle.setAttribute('aria-expanded', 'false');
 
     if (enabled) {
         const bgCb = document.getElementById('virgo_ui_bg_translucent');
@@ -1541,6 +2024,7 @@ export async function clean() {
         const customBox = document.getElementById('virgo_ui_font_custom_box');
         const customEl = document.getElementById('virgo_ui_font_custom_input');
         runtime?.setPalette?.(THEME_PALETTES[0], { resetScheme: true });
+        renderCustomTextColorsUI();
         if (sel) sel.value = 'default';
         if (scopeCb) scopeCb.checked = true;
         if (scopeRow) scopeRow.hidden = true;
@@ -1550,6 +2034,7 @@ export async function clean() {
         applyFonts(true);
     } else {
         document.documentElement.removeAttribute('data-virgo-palette');
+        renderCustomTextColorsUI();
     }
 }
 

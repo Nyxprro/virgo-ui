@@ -39,7 +39,7 @@ function writePref(key, value) {
     } catch {}
 }
 
-export function createVirgoRuntime({ onBackdropChange, initialPalette = null, onPaletteResetToDefault = null } = {}) {
+export function createVirgoRuntime({ onBackdropChange, initialPalette = null, onPaletteResetToDefault = null, onThemeChange = null } = {}) {
     const doc = document;
     const root = doc.documentElement;
     const cleanups = [];
@@ -168,6 +168,7 @@ export function createVirgoRuntime({ onBackdropChange, initialPalette = null, on
                 schemeBtn.setAttribute('aria-label', tip);
                 syncPopoverUI();
                 syncThemeColorMeta();
+                onThemeChange?.();
                 return;
             }
             root.removeAttribute('data-virgo-palette');
@@ -180,6 +181,7 @@ export function createVirgoRuntime({ onBackdropChange, initialPalette = null, on
             schemeBtn.setAttribute('aria-label', tip);
             syncPopoverUI();
             syncThemeColorMeta();
+            onThemeChange?.();
             if (notify) {
                 writePref(SCHEME_STORAGE_KEY, current.mode);
                 dismissToast();
@@ -781,7 +783,10 @@ export function createVirgoRuntime({ onBackdropChange, initialPalette = null, on
 
         // 8. 监听系统深浅色切换（单面扩展配色激活时锁定基座，不受系统深浅色串色）
         const onSystemSchemeChange = () => {
-            if (!activePalette?.baseScheme && SCHEMES[schemeIndex].mode === 'system') syncThemeColorMeta();
+            if (!activePalette?.baseScheme && SCHEMES[schemeIndex].mode === 'system') {
+                syncThemeColorMeta();
+                onThemeChange?.();
+            }
         };
         systemLightMedia.addEventListener('change', onSystemSchemeChange);
         onCleanup(() => systemLightMedia.removeEventListener('change', onSystemSchemeChange));
