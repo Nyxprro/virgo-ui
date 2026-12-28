@@ -15127,6 +15127,12 @@ html[data-virgo-active="1"] .virgo-rail-src-hidden * {
   pointer-events: none !important;
 }
 
+/* 零权重恢复：紧凑单悬浮舱外壳被透传为 pointer-events: none 时，保住舱内以 display: none/block 切换、
+   未显式声明 pointer-events: auto 的弹窗/菜单及已移出兄弟钮的可点性；任何带 pointer-events: none 的插件规则（权重 >= 0,0,1）均自然覆盖 */
+:where(html[data-virgo-active="1"] [data-virgo-rail-pod="1"] > :not(.virgo-rail-src-hidden)) {
+  pointer-events: auto;
+}
+
 html[data-virgo-active="1"][data-virgo-rail-picking="1"] body {
   cursor: crosshair !important;
 }
@@ -15172,7 +15178,10 @@ html[data-virgo-active="1"] #virgo-rail-handle {
   display: flex !important;
   align-items: center;
   cursor: grab;
+  -webkit-user-select: none;
   user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
   touch-action: none;
   outline: none !important;
   transition: left 300ms var(--v-spring), top 160ms var(--v-spring), opacity 180ms ease;
@@ -15261,6 +15270,17 @@ html[data-virgo-active="1"] #virgo-rail-handle.has-items .virgo-rail-tab-chevron
 html[data-virgo-active="1"] #virgo-rail-handle.is-open {
   pointer-events: none !important;
   opacity: 0 !important;
+}
+
+html[data-virgo-active="1"] #virgo-rail-handle.is-pressing:not(.is-dragging) .virgo-rail-tab {
+  width: 17px;
+  border-color: color-mix(in srgb, var(--v-accent) 52%, var(--v-rail-tab-border));
+  box-shadow: var(--v-rail-tab-shadow), 0 0 12px var(--v-accent-glow);
+}
+
+html[data-virgo-active="1"] #virgo-rail-handle.is-pressing:not(.is-dragging) .virgo-rail-tab-chevron {
+  border-color: var(--v-accent);
+  opacity: 1;
 }
 
 html[data-virgo-active="1"] #virgo-rail-handle.is-dragging .virgo-rail-tab {
@@ -15849,11 +15869,11 @@ html[data-virgo-active="1"] #virgo-rail-pick-tag:not([hidden]) {
   box-shadow: 0 6px 18px rgba(15, 23, 42, 0.28);
 }
 
-/* 手机端侧边微光轨适配：收起微耳视觉 0px 贴边半圆耳（14×50px，与桌面同源）+ 透明热区向内扩至 34×58px，毛玻璃降载与 16px 防缩放改名框 */
+/* 手机端侧边微光轨适配：收起微耳视觉保持 0px 贴边半圆耳（14×50px，与桌面同源）+ 透明触控热区向内与上下扩至 44×72px（绕开边缘系统侧滑死区），毛玻璃降载与 16px 防缩放改名框 */
 @media (max-width: 768px) {
   html[data-virgo-active="1"] #virgo-rail-handle {
-    width: 34px !important;
-    height: 58px !important;
+    width: 44px !important;
+    height: 72px !important;
   }
 
   html[data-virgo-active="1"] #virgo-rail-handle .virgo-rail-tab {
@@ -15861,6 +15881,10 @@ html[data-virgo-active="1"] #virgo-rail-pick-tag:not([hidden]) {
     height: 50px !important;
     backdrop-filter: blur(12px) saturate(145%) !important;
     -webkit-backdrop-filter: blur(12px) saturate(145%) !important;
+  }
+
+  html[data-virgo-active="1"] #virgo-rail-handle.is-pressing:not(.is-dragging) .virgo-rail-tab {
+    width: 17px !important;
   }
 
   html[data-virgo-active="1"] #virgo-rail-handle.is-right:not(.is-dragging) .virgo-rail-tab {

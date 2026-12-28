@@ -146,12 +146,14 @@ function getShadowHost(node) {
     return root instanceof ShadowRoot && root.host instanceof Element ? root.host : null;
 }
 
+const VIRGO_MARKER_CLASSES = new Set(['virgo-rail-src-hidden', 'virgo-rail-just-restored']);
+
 function isVirgoOwnedNode(node) {
     if (!(node instanceof Element)) return false;
     const id = node.id || '';
     if (id.startsWith('virgo-') || id.startsWith('virgo_')) return true;
     for (const cls of node.classList) {
-        if (cls.startsWith('virgo-')) return true;
+        if (cls.startsWith('virgo-') && !VIRGO_MARKER_CLASSES.has(cls)) return true;
     }
     return false;
 }
@@ -214,9 +216,207 @@ function isClickableSemantic(el) {
     const tabIdx = el.getAttribute('tabindex');
     if (tabIdx !== null && tabIdx !== '-1') return true;
     try {
-        if (window.getComputedStyle(el).cursor === 'pointer') return true;
+        const cur = window.getComputedStyle(el).cursor;
+        if (cur === 'pointer' || cur === 'grab' || cur === 'grabbing') return true;
     } catch {}
     return false;
+}
+
+function hasOutOfFlowPopupChild(container, excludeEl = null) {
+    if (!(container instanceof Element)) return false;
+    for (const ch of container.children) {
+        if (ch === excludeEl || isVirgoOwnedNode(ch)) continue;
+        let cs;
+        try {
+            cs = window.getComputedStyle(ch);
+        } catch {
+            continue;
+        }
+        if (cs.position !== 'absolute' && cs.position !== 'fixed') continue;
+        if (cs.display === 'none') continue;
+        const r = ch.getBoundingClientRect();
+        if (r.width > 160 || r.height > 160) return true;
+    }
+    return false;
+}
+
+function getRectOverlapRatio(a, b) {
+    if (!a || !b || a.width <= 0 || a.height <= 0 || b.width <= 0 || b.height <= 0) return 0;
+    const xOverlap = Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left));
+    const yOverlap = Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+    if (xOverlap <= 0 || yOverlap <= 0) return 0;
+    const minArea = Math.min(a.width * a.height, b.width * b.height);
+    return minArea > 0 ? (xOverlap * yOverlap) / minArea : 0;
+}
+
+function isOutOfFlowPopupLike(cs, rect) {
+    if (cs.position !== 'absolute' && cs.position !== 'fixed') return false;
+    return rect.width > 160 || rect.height > 160;
+}
+
+function hasBlockingNonOverlappingSibling(container, excludeEl, refRect) {
+    for (const sib of container.children) {
+        if (sib === excludeEl || sib.contains(excludeEl) || isVirgoOwnedNode(sib)) continue;
+        if (sib.hasAttribute('data-virgo-rail-bound') || sib.hasAttribute('data-virgo-rail-companion')) {
+            continue;
+        }
+        let cs;
+        let sibRect;
+        try {
+            cs = window.getComputedStyle(sib);
+            sibRect = sib.getBoundingClientRect();
+        } catch {
+            return true;
+        }
+        if (cs.display === 'none') continue;
+        if (isOutOfFlowPopupLike(cs, sibRect)) continue;
+        if (cs.visibility === 'hidden' || cs.pointerEvents === 'none' || parseFloat(cs.opacity) <= 0.02) {
+            continue;
+        }
+        if (getRectOverlapRatio(refRect, sibRect) >= 0.25) continue;
+        return true;
+    }
+    return false;
+}
+
+function inspectCompactFloatingPod(el) {
+    if (!(el instanceof Element) || !el.isConnected) return null;
+    let elRect;
+    try {
+        elRect = el.getBoundingClientRect();
+    } catch {
+        return null;
+    }
+
+    // 定位紧邻的紧凑单悬浮舱包装容器（直接 fixed/absolute 父级，或经由一层 <=84px 单按钮 relative 壳到达 fixed 舱）
+    const directParent = getParentEl(el);
+    let wrap = directParent;
+    if (!wrap || wrap === document.body || wrap === document.documentElement || isExcludedElement(wrap)) {
+        return null;
+    }
+    let wrapCs;
+    let wrapRect;
+    try {
+        wrapCs = window.getComputedStyle(wrap);
+        wrapRect = wrap.getBoundingClientRect();
+    } catch {
+        return null;
+    }
+
+    if (wrapCs.position !== 'fixed' && wrapCs.position !== 'absolute') {
+        // 严禁把包含独立并排/纵排兄弟按钮的中间行容器（如 .fixed-pod > .inner-row > [btnA, btnB]）误认成单按钮壳
+        if (hasBlockingNonOverlappingSibling(wrap, el, elRect)) return null;
+        const gp = getParentEl(wrap);
+        if (
+            gp &&
+            gp !== document.body &&
+            gp !== document.documentElement &&
+            !isExcludedElement(gp) &&
+            wrapRect.width > 0 &&
+            wrapRect.height > 0 &&
+            wrapRect.width <= 84 &&
+            wrapRect.height <= 84
+        ) {
+            try {
+                const gpCs = window.getComputedStyle(gp);
+                const gpRect = gp.getBoundingClientRect();
+                const gpZeroAnchor = gpCs.position === 'fixed' && gpRect.width === 0 && gpRect.height === 0;
+                if (
+                    gpCs.position === 'fixed' &&
+                    (gpZeroAnchor || (gpRect.width > 0 && gpRect.height > 0 && gpRect.width <= 120 && gpRect.height <= 120))
+                ) {
+                    wrap = gp;
+                    wrapCs = gpCs;
+                    wrapRect = gpRect;
+                } else {
+                    return null;
+                }
+            } catch {
+                return null;
+            }
+        } else {
+            return null;
+        }
+    }
+
+    if (wrap.hasAttribute('data-virgo-rail-bound')) return null;
+    const isZeroFixedAnchor = wrapCs.position === 'fixed' && wrapRect.width === 0 && wrapRect.height === 0;
+    if (!isZeroFixedAnchor && (wrapRect.width <= 0 || wrapRect.height <= 0 || wrapRect.width > 120 || wrapRect.height > 120)) {
+        return null;
+    }
+
+    // 严格核查容器全部兄弟节点：严禁误伤多按钮悬浮工具栏（如并排/纵排独立按钮组）
+    let effectiveRect = elRect;
+    if (directParent && directParent !== wrap && wrap.contains(directParent)) {
+        try {
+            effectiveRect = directParent.getBoundingClientRect();
+        } catch {}
+    }
+
+    const companions = [];
+    const compactPodForOverlap = wrapRect.width <= 84 && wrapRect.height <= 84;
+    for (const sib of wrap.children) {
+        if (sib === el || sib.contains(el) || isVirgoOwnedNode(sib)) continue;
+        if (sib.hasAttribute('data-virgo-rail-bound') || sib.hasAttribute('data-virgo-rail-companion')) {
+            continue;
+        }
+        let cs;
+        let sibRect;
+        try {
+            cs = window.getComputedStyle(sib);
+            sibRect = sib.getBoundingClientRect();
+        } catch {
+            return null;
+        }
+        if (cs.display === 'none') continue;
+
+        // 1. 紧凑单舱内与已收纳按钮物理重叠的孪生触发器（如展开态悬浮球 + 贴边态书签耳）
+        if (
+            compactPodForOverlap &&
+            sibRect.width >= 12 &&
+            sibRect.height >= 12 &&
+            sibRect.width <= 100 &&
+            sibRect.height <= 100 &&
+            !isOutOfFlowPopupLike(cs, sibRect) &&
+            getRectOverlapRatio(effectiveRect, sibRect) >= 0.25
+        ) {
+            companions.push(sib);
+            continue;
+        }
+
+        // 2. 脱离文档流的独立弹窗/迷你战术窗（打开时自带 pointer-events: auto 或经 :where 零权重恢复，绝不隐身它）
+        if (isOutOfFlowPopupLike(cs, sibRect)) {
+            continue;
+        }
+
+        // 3. 原本即非交互/隐藏的辅助节点
+        if (cs.visibility === 'hidden' || cs.pointerEvents === 'none' || parseFloat(cs.opacity) <= 0.02) {
+            continue;
+        }
+
+        // 发现非重叠的独立可见交互兄弟节点 -> 属于多按钮工具栏，绝不干预容器与兄弟按钮
+        return null;
+    }
+
+    if (
+        directParent &&
+        directParent !== wrap &&
+        wrap.contains(directParent) &&
+        !directParent.hasAttribute('data-virgo-rail-bound') &&
+        !directParent.hasAttribute('data-virgo-rail-companion')
+    ) {
+        companions.push(directParent);
+    }
+
+    // 仅对原本具备命中面积且非 pointer-events: none 的外壳施加透传，绝不改写原生即 pointer-events: none 的包装层
+    const needWrapperPassthrough = !isZeroFixedAnchor &&
+        (wrap.getAttribute('data-virgo-rail-pod') === '1' || wrapCs.pointerEvents !== 'none');
+
+    return {
+        wrap: needWrapperPassthrough ? wrap : null,
+        observeRoot: wrap,
+        companions
+    };
 }
 
 function resolvePickTarget(rawTarget) {
@@ -229,7 +429,7 @@ function resolvePickTarget(rawTarget) {
 
     while (cur && cur !== document.body && cur !== document.documentElement && depth < 6) {
         if (isExcludedElement(cur)) return null;
-        if (cur.hasAttribute('data-virgo-rail-bound')) return null;
+        if (cur.hasAttribute('data-virgo-rail-bound') || cur.hasAttribute('data-virgo-rail-companion')) return null;
 
         const rect = cur.getBoundingClientRect();
         if (!isReasonableButtonBox(rect)) {
@@ -252,13 +452,18 @@ function resolvePickTarget(rawTarget) {
         const floating = cs.position === 'fixed' || cs.position === 'absolute' || isFloatingLike(cur);
         if (floating) {
             if (isClickableSemantic(cur) || cur.id || cs.position === 'fixed' || cs.position === 'absolute') {
+                // 若外层 fixed 舱内含脱离文档流的独立弹出窗/迷你 HUD（如 .ta-mini-hud），且已命中内层主触发球/书签，
+                // 则停在内层触发节点（配合外层容器 pointer-events 穿透与重叠孪生触发器同步隐身），防止隐身整舱误杀弹窗或丢 onclick
+                if (best && best !== cur && cs.position === 'fixed' && hasOutOfFlowPopupChild(cur, best)) {
+                    break;
+                }
                 best = cur;
                 if (cs.position === 'fixed' || cs.position === 'absolute') break;
                 const parent = getParentEl(cur);
                 if (parent && parent.querySelectorAll('button, a, [role="button"]').length > 1) {
                     break;
                 }
-            } else if (!best) {
+            } else if (!best || (!isClickableSemantic(best) && (best.tagName === 'IMG' || best.tagName === 'SVG'))) {
                 best = cur;
             }
         }
@@ -1059,7 +1264,13 @@ export function createEdgeRailManager() {
     };
 
     // key -> bound HTMLElement; el -> original attrs & inline styles snapshot; el -> heal rate window
+    // 同步追踪紧凑悬浮舱外层透传包装器（仅 pointer-events: none !important，不伤舱内弹窗 HUD）与重叠孪生触发器
     const boundElements = new Map();
+    const boundWrappers = new Map();
+    const wrapperRefCount = new Map();
+    const savedWrapperPE = new WeakMap();
+    const boundCompanions = new Map();
+    const companionOwner = new WeakMap();
     const savedAttrs = new WeakMap();
     const attrHealState = new WeakMap();
     const restoreTimers = new Map();
@@ -1074,11 +1285,14 @@ export function createEdgeRailManager() {
     let layoutRaf = 0;
     let renderDockRaf = 0;
     let renameFocusRaf = 0;
+    let snapSettleTimer = 0;
     let pendingRenderAfterRename = false;
     let dragCtx = null;
+    let dragWinListenersBound = false;
     let lastPickedPointerAt = 0;
     let suppressHandleClickUntil = 0;
     let openedByPointerAt = 0;
+    let dockInteractedAfterOpen = true;
 
     // 1. 极简贴边磨砂微耳（收起态）与吸附提示线（常态 z-index 2800..2850 严格低于顶栏/抽屉/弹窗）
     const snapGuide = document.createElement('div');
@@ -1215,39 +1429,82 @@ export function createEdgeRailManager() {
         return { minTop: topSafe, maxTop };
     }
 
+    function clearSnapSettleTimer() {
+        if (snapSettleTimer) {
+            window.clearTimeout(snapSettleTimer);
+            snapSettleTimer = 0;
+        }
+    }
+
     function clampHandleTop(px) {
-        const hH = handle.offsetHeight || (mobileMq.matches ? 58 : 64);
+        const hH = handle.offsetHeight || (mobileMq.matches ? 72 : 64);
         const { minTop, maxTop } = getVerticalBounds(hH);
         return Math.max(minTop, Math.min(maxTop, px));
     }
 
+    function pinHandleToEdge() {
+        handle.style.transition = 'none';
+        if (state.edge === 'right') {
+            handle.classList.add('is-right');
+            handle.classList.remove('is-left');
+            handle.style.left = '';
+            handle.style.right = '0px';
+        } else {
+            handle.classList.add('is-left');
+            handle.classList.remove('is-right');
+            handle.style.right = '';
+            handle.style.left = '0px';
+        }
+        void handle.offsetWidth;
+        handle.style.transition = '';
+    }
+
     function positionHandle(instant = false) {
         if (destroyed) return;
+        clearSnapSettleTimer();
         const { vw, vh } = getViewportSize();
-        const hW = handle.offsetWidth || (mobileMq.matches ? 34 : 24);
-        const hH = handle.offsetHeight || (mobileMq.matches ? 58 : 64);
+        const hW = handle.offsetWidth || (mobileMq.matches ? 44 : 24);
+        const hH = handle.offsetHeight || (mobileMq.matches ? 72 : 64);
         const clampedTop = clampHandleTop(state.topRatio * vh - hH / 2);
-        const edgeInset = 0;
 
         if (instant) {
             handle.style.transition = 'none';
             handleTab.style.transition = 'none';
+            handle.style.top = `${Math.round(clampedTop)}px`;
+            if (state.edge === 'right') {
+                handle.classList.add('is-right');
+                handle.classList.remove('is-left');
+                handle.style.left = '';
+                handle.style.right = '0px';
+            } else {
+                handle.classList.add('is-left');
+                handle.classList.remove('is-right');
+                handle.style.right = '';
+                handle.style.left = '0px';
+            }
+            void handle.offsetWidth;
+            handle.style.transition = '';
+            handleTab.style.transition = '';
+            return;
         }
+
+        // 拖拽松手：先通过 left 执行 300ms 弹性吸边过渡，落稳后再改锁 right: 0px 杜绝手机端 vw 偏移漂出屏外
         handle.style.top = `${Math.round(clampedTop)}px`;
         handle.style.right = '';
         if (state.edge === 'right') {
             handle.classList.add('is-right');
             handle.classList.remove('is-left');
-            handle.style.left = `${Math.max(0, Math.round(vw - hW - edgeInset))}px`;
+            handle.style.left = `${Math.max(0, Math.round(vw - hW))}px`;
+            snapSettleTimer = window.setTimeout(() => {
+                snapSettleTimer = 0;
+                if (!destroyed && !dragCtx && state.edge === 'right') {
+                    pinHandleToEdge();
+                }
+            }, 340);
         } else {
             handle.classList.add('is-left');
             handle.classList.remove('is-right');
-            handle.style.left = `${edgeInset}px`;
-        }
-        if (instant) {
-            void handle.offsetWidth;
-            handle.style.transition = '';
-            handleTab.style.transition = '';
+            handle.style.left = '0px';
         }
     }
 
@@ -1264,7 +1521,7 @@ export function createEdgeRailManager() {
         if (destroyed || !state.open) return;
         const { vh } = getViewportSize();
         const hTop = parseFloat(handle.style.top) || vh * state.topRatio;
-        const hH = handle.offsetHeight || (mobileMq.matches ? 58 : 64);
+        const hH = handle.offsetHeight || (mobileMq.matches ? 72 : 64);
         const hCenter = hTop + hH / 2;
 
         dock.classList.toggle('from-right', state.edge === 'right');
@@ -1294,10 +1551,10 @@ export function createEdgeRailManager() {
         syncScrollFade();
     }
 
-    function isHiddenStateIntact(el, key) {
+    function isHiddenStateIntact(el, key, attrName = 'data-virgo-rail-bound') {
         if (!el || !el.isConnected) return false;
         if (!el.classList.contains('virgo-rail-src-hidden')) return false;
-        if (el.getAttribute('data-virgo-rail-bound') !== key) return false;
+        if (el.getAttribute(attrName) !== key) return false;
         if (el.style) {
             if (el.style.getPropertyValue('opacity') !== '0' || el.style.getPropertyPriority('opacity') !== 'important') return false;
             if (el.style.getPropertyValue('visibility') !== 'hidden' || el.style.getPropertyPriority('visibility') !== 'important') return false;
@@ -1306,10 +1563,10 @@ export function createEdgeRailManager() {
         return true;
     }
 
-    function applyHiddenStyles(el, key) {
+    function applyHiddenStyles(el, key, attrName = 'data-virgo-rail-bound') {
         isApplyingHiddenStyle = true;
         try {
-            el.setAttribute('data-virgo-rail-bound', key);
+            el.setAttribute(attrName, key);
             el.classList.add('virgo-rail-src-hidden');
             el.setAttribute('aria-hidden', 'true');
             el.setAttribute('tabindex', '-1');
@@ -1324,44 +1581,22 @@ export function createEdgeRailManager() {
         }
     }
 
-    function restoreInlineProp(el, prop, tuple) {
-        if (!el.style) return;
-        const [val, prio] = tuple || ['', ''];
-        if (val) el.style.setProperty(prop, val, prio || '');
-        else el.style.removeProperty(prop);
+    function snapshotOriginalHiddenAttrs(el) {
+        if (savedAttrs.has(el)) return;
+        savedAttrs.set(el, {
+            ariaHidden: el.getAttribute('aria-hidden'),
+            tabIndex: el.getAttribute('tabindex'),
+            hadStyleAttr: el.hasAttribute('style'),
+            opacity: el.style ? [el.style.getPropertyValue('opacity'), el.style.getPropertyPriority('opacity')] : ['', ''],
+            visibility: el.style ? [el.style.getPropertyValue('visibility'), el.style.getPropertyPriority('visibility')] : ['', ''],
+            pointerEvents: el.style ? [el.style.getPropertyValue('pointer-events'), el.style.getPropertyPriority('pointer-events')] : ['', '']
+        });
     }
 
-    // 非破坏性隐藏 & 100% 精确还原（兼容行内 !important 覆写与 Shadow DOM，绝不强行显出原已隐藏节点）
-    function attachSourceElement(key, el) {
-        if (!(el instanceof Element) || !el.isConnected) return;
-        const prev = boundElements.get(key);
-        if (prev === el && isHiddenStateIntact(el, key)) return;
-        if (prev && prev !== el) detachSourceElement(key, false);
-
-        if (!savedAttrs.has(el)) {
-            savedAttrs.set(el, {
-                ariaHidden: el.getAttribute('aria-hidden'),
-                tabIndex: el.getAttribute('tabindex'),
-                hadStyleAttr: el.hasAttribute('style'),
-                opacity: el.style ? [el.style.getPropertyValue('opacity'), el.style.getPropertyPriority('opacity')] : ['', ''],
-                visibility: el.style ? [el.style.getPropertyValue('visibility'), el.style.getPropertyPriority('visibility')] : ['', ''],
-                pointerEvents: el.style ? [el.style.getPropertyValue('pointer-events'), el.style.getPropertyPriority('pointer-events')] : ['', '']
-            });
-        }
-        applyHiddenStyles(el, key);
-        boundElements.set(key, el);
-        observeBoundElementAttrs(el);
-        ensurePersistentObservers();
-    }
-
-    function detachSourceElement(key, pulseRestore = false) {
-        const el = boundElements.get(key);
-        boundElements.delete(key);
-        if (!(el instanceof Element)) return;
-
+    function restoreHiddenElementAttrs(el, attrName = 'data-virgo-rail-bound') {
         isApplyingHiddenStyle = true;
         try {
-            el.removeAttribute('data-virgo-rail-bound');
+            el.removeAttribute(attrName);
             el.classList.remove('virgo-rail-src-hidden');
             const orig = savedAttrs.get(el);
             if (orig) {
@@ -1388,12 +1623,244 @@ export function createEdgeRailManager() {
             isApplyingHiddenStyle = false;
         }
         attrHealState.delete(el);
-        if (boundAttrObserver && boundElements.size > 0) {
-            boundAttrObserver.disconnect();
-            for (const boundEl of boundElements.values()) {
-                observeBoundElementAttrs(boundEl);
+    }
+
+    function isWrapperPassthroughIntact(wrap) {
+        if (!wrap || !wrap.isConnected) return false;
+        if (wrap.getAttribute('data-virgo-rail-pod') !== '1') return false;
+        return Boolean(
+            wrap.style &&
+            wrap.style.getPropertyValue('pointer-events') === 'none' &&
+            wrap.style.getPropertyPriority('pointer-events') === 'important'
+        );
+    }
+
+    function applyWrapperPassthrough(wrap) {
+        if (!savedWrapperPE.has(wrap)) {
+            savedWrapperPE.set(wrap, {
+                hadStyleAttr: wrap.hasAttribute('style'),
+                pointerEvents: wrap.style ? [wrap.style.getPropertyValue('pointer-events'), wrap.style.getPropertyPriority('pointer-events')] : ['', '']
+            });
+        }
+        isApplyingHiddenStyle = true;
+        try {
+            wrap.setAttribute('data-virgo-rail-pod', '1');
+            wrap.style?.setProperty('pointer-events', 'none', 'important');
+        } finally {
+            boundAttrObserver?.takeRecords();
+            isApplyingHiddenStyle = false;
+        }
+    }
+
+    function restoreWrapperPassthrough(wrap) {
+        isApplyingHiddenStyle = true;
+        try {
+            wrap.removeAttribute('data-virgo-rail-pod');
+            const orig = savedWrapperPE.get(wrap);
+            if (orig) {
+                restoreInlineProp(wrap, 'pointer-events', orig.pointerEvents);
+                if (!orig.hadStyleAttr && wrap.getAttribute('style') === '') {
+                    wrap.removeAttribute('style');
+                }
+                savedWrapperPE.delete(wrap);
+            } else {
+                wrap.style?.removeProperty('pointer-events');
+            }
+        } finally {
+            boundAttrObserver?.takeRecords();
+            isApplyingHiddenStyle = false;
+        }
+        attrHealState.delete(wrap);
+    }
+
+    function detachPodAssist(key) {
+        const comps = boundCompanions.get(key);
+        if (comps) {
+            boundCompanions.delete(key);
+            for (const comp of comps) {
+                companionOwner.delete(comp);
+                if (comp instanceof Element && !comp.hasAttribute('data-virgo-rail-bound')) {
+                    restoreHiddenElementAttrs(comp, 'data-virgo-rail-companion');
+                }
             }
         }
+        const wrap = boundWrappers.get(key);
+        if (wrap) {
+            boundWrappers.delete(key);
+            const refs = wrapperRefCount.get(wrap);
+            if (refs) {
+                refs.delete(key);
+                if (refs.size === 0) {
+                    wrapperRefCount.delete(wrap);
+                    if (wrap instanceof Element) restoreWrapperPassthrough(wrap);
+                }
+            }
+        }
+    }
+
+    function syncBoundPodAssist(key, el) {
+        if (!(el instanceof Element) || !el.isConnected) return;
+
+        // 1. 校验历史外层归属有效性，若已脱离原容器则先解绑
+        const prevWrap = boundWrappers.get(key);
+        if (prevWrap && (!prevWrap.isConnected || !prevWrap.contains(el))) {
+            detachPodAssist(key);
+        }
+
+        // 2. 识别紧凑单悬浮舱（如 .ta-fab-pod）：仅对外壳施加 pointer-events: none !important 杜绝高 z-index 隐形挡板，
+        //    并对物理重叠的孪生触发器（如展开球/贴边书签）同步隐身；若舱内出现独立可见兄弟钮（如移出其中之一），立即释放外壳透传
+        const pod = inspectCompactFloatingPod(el);
+        if (!pod) {
+            if (boundWrappers.has(key) || boundCompanions.has(key)) {
+                detachPodAssist(key);
+                resyncBoundAttrObservers();
+            }
+            return;
+        }
+
+        const { wrap, observeRoot, companions } = pod;
+        if (wrap) {
+            if (boundWrappers.get(key) !== wrap) {
+                if (boundWrappers.has(key)) detachPodAssist(key);
+                boundWrappers.set(key, wrap);
+                let refs = wrapperRefCount.get(wrap);
+                if (!refs) {
+                    refs = new Set();
+                    wrapperRefCount.set(wrap, refs);
+                }
+                refs.add(key);
+                observeWrapperAttrs(wrap);
+            }
+            if (!isWrapperPassthroughIntact(wrap)) {
+                applyWrapperPassthrough(wrap);
+            }
+        } else if (boundWrappers.has(key)) {
+            const oldWrap = boundWrappers.get(key);
+            boundWrappers.delete(key);
+            const refs = wrapperRefCount.get(oldWrap);
+            if (refs) {
+                refs.delete(key);
+                if (refs.size === 0) {
+                    wrapperRefCount.delete(oldWrap);
+                    if (oldWrap instanceof Element) restoreWrapperPassthrough(oldWrap);
+                }
+            }
+            resyncBoundAttrObservers();
+        }
+
+        if (observeRoot) {
+            observeShallowRoot(observeRoot);
+        }
+
+        const prevComps = boundCompanions.get(key);
+        if (prevComps) {
+            for (const comp of [...prevComps]) {
+                if (!comp.isConnected || comp.hasAttribute('data-virgo-rail-bound')) {
+                    prevComps.delete(comp);
+                    companionOwner.delete(comp);
+                } else if (!isHiddenStateIntact(comp, key, 'data-virgo-rail-companion')) {
+                    applyHiddenStyles(comp, key, 'data-virgo-rail-companion');
+                }
+            }
+            if (prevComps.size === 0) boundCompanions.delete(key);
+        }
+
+        if (companions.length > 0) {
+            let set = boundCompanions.get(key);
+            if (!set) {
+                set = new Set();
+                boundCompanions.set(key, set);
+            }
+            for (const comp of companions) {
+                if (set.has(comp) || comp.hasAttribute('data-virgo-rail-bound')) continue;
+                snapshotOriginalHiddenAttrs(comp);
+                applyHiddenStyles(comp, key, 'data-virgo-rail-companion');
+                set.add(comp);
+                companionOwner.set(comp, key);
+                observeBoundElementAttrs(comp);
+            }
+        }
+    }
+
+    function promoteCompanionToBound(el) {
+        const ownerKey = companionOwner.get(el);
+        if (ownerKey) {
+            companionOwner.delete(el);
+            const ownerSet = boundCompanions.get(ownerKey);
+            if (ownerSet) {
+                ownerSet.delete(el);
+                if (ownerSet.size === 0) boundCompanions.delete(ownerKey);
+            }
+        }
+        if (el.hasAttribute('data-virgo-rail-companion')) {
+            isApplyingHiddenStyle = true;
+            try {
+                el.removeAttribute('data-virgo-rail-companion');
+            } finally {
+                boundAttrObserver?.takeRecords();
+                isApplyingHiddenStyle = false;
+            }
+        }
+    }
+
+    function revalidateAncestorWrappers(el) {
+        if (!(el instanceof Element) || !el.isConnected) return;
+        let cur = getParentEl(el);
+        let depth = 0;
+        while (cur && cur !== document.body && depth < 3) {
+            const refs = wrapperRefCount.get(cur);
+            if (refs && refs.size > 0) {
+                for (const otherKey of [...refs]) {
+                    const otherEl = boundElements.get(otherKey);
+                    if (otherEl && otherEl.isConnected) {
+                        syncBoundPodAssist(otherKey, otherEl);
+                    } else {
+                        detachPodAssist(otherKey);
+                    }
+                }
+            }
+            cur = getParentEl(cur);
+            depth++;
+        }
+    }
+
+    function restoreInlineProp(el, prop, tuple) {
+        if (!el.style) return;
+        const [val, prio] = tuple || ['', ''];
+        if (val) el.style.setProperty(prop, val, prio || '');
+        else el.style.removeProperty(prop);
+    }
+
+    // 非破坏性隐藏 & 100% 精确还原（兼容行内 !important 覆写、紧凑悬浮舱透传与 Shadow DOM，绝不强行显出原已隐藏节点）
+    function attachSourceElement(key, el) {
+        if (!(el instanceof Element) || !el.isConnected) return;
+        const prev = boundElements.get(key);
+        if (prev === el && isHiddenStateIntact(el, key)) {
+            syncBoundPodAssist(key, el);
+            return;
+        }
+        if (prev && prev !== el) detachSourceElement(key, false);
+
+        if (companionOwner.has(el) || el.hasAttribute('data-virgo-rail-companion')) {
+            promoteCompanionToBound(el);
+        }
+        snapshotOriginalHiddenAttrs(el);
+        applyHiddenStyles(el, key);
+        boundElements.set(key, el);
+        observeBoundElementAttrs(el);
+        syncBoundPodAssist(key, el);
+        ensurePersistentObservers();
+    }
+
+    function detachSourceElement(key, pulseRestore = false) {
+        const el = boundElements.get(key);
+        boundElements.delete(key);
+        detachPodAssist(key);
+        if (!(el instanceof Element)) return;
+
+        restoreHiddenElementAttrs(el, 'data-virgo-rail-bound');
+        revalidateAncestorWrappers(el);
+        resyncBoundAttrObservers();
 
         if (pulseRestore && el.isConnected) {
             el.classList.remove('virgo-rail-just-restored');
@@ -1463,6 +1930,27 @@ export function createEdgeRailManager() {
         } catch {}
     }
 
+    function observeWrapperAttrs(wrap) {
+        if (!boundAttrObserver || !(wrap instanceof Element) || !wrap.isConnected) return;
+        try {
+            boundAttrObserver.observe(wrap, { attributes: true, attributeFilter: ['style'] });
+        } catch {}
+    }
+
+    function resyncBoundAttrObservers() {
+        if (!boundAttrObserver) return;
+        boundAttrObserver.disconnect();
+        for (const boundEl of boundElements.values()) {
+            observeBoundElementAttrs(boundEl);
+        }
+        for (const comps of boundCompanions.values()) {
+            for (const comp of comps) observeBoundElementAttrs(comp);
+        }
+        for (const wrap of wrapperRefCount.keys()) {
+            observeWrapperAttrs(wrap);
+        }
+    }
+
     function refreshShallowObservedRoots() {
         if (!rebindObserver || destroyed || state.items.length === 0) return;
         // 清理已从 DOM 脱离的旧父容器引用
@@ -1487,6 +1975,11 @@ export function createEdgeRailManager() {
             if (p && p !== document.body) observeShallowRoot(p);
             const root = el.getRootNode?.();
             if (root instanceof ShadowRoot) observeShallowRoot(root);
+        }
+        for (const wrap of wrapperRefCount.keys()) {
+            if (wrap instanceof Element && wrap.isConnected && wrap !== document.body) {
+                observeShallowRoot(wrap);
+            }
         }
     }
 
@@ -1518,9 +2011,18 @@ export function createEdgeRailManager() {
                 for (const m of mutations) {
                     const el = m.target;
                     if (!(el instanceof Element)) continue;
-                    const key = el.getAttribute('data-virgo-rail-bound') || [...boundElements.entries()].find(([, v]) => v === el)?.[0];
-                    if (!key || boundElements.get(key) !== el) continue;
-                    if (isHiddenStateIntact(el, key)) continue;
+                    let intact = true;
+                    const boundKey = el.getAttribute('data-virgo-rail-bound') || [...boundElements.entries()].find(([, v]) => v === el)?.[0];
+                    if (boundKey && boundElements.get(boundKey) === el) {
+                        intact = isHiddenStateIntact(el, boundKey);
+                    } else if (companionOwner.has(el)) {
+                        intact = isHiddenStateIntact(el, companionOwner.get(el), 'data-virgo-rail-companion');
+                    } else if (wrapperRefCount.has(el)) {
+                        intact = isWrapperPassthroughIntact(el);
+                    } else {
+                        continue;
+                    }
+                    if (intact) continue;
                     // 单节点频率熔断，防恶意高频动画死循环耗电
                     let rec = attrHealState.get(el);
                     if (!rec || now - rec.since > ATTR_HEAL_WINDOW_MS) {
@@ -1534,9 +2036,7 @@ export function createEdgeRailManager() {
                 }
                 if (needHeal) scheduleRebind();
             });
-            for (const el of boundElements.values()) {
-                observeBoundElementAttrs(el);
-            }
+            resyncBoundAttrObservers();
         }
         refreshShallowObservedRoots();
     }
@@ -1561,7 +2061,10 @@ export function createEdgeRailManager() {
         }
 
         for (const [key, el] of [...boundElements.entries()]) {
-            if (!el || !el.isConnected) boundElements.delete(key);
+            if (!el || !el.isConnected) {
+                boundElements.delete(key);
+                detachPodAssist(key);
+            }
         }
 
         const used = new Set(boundElements.values());
@@ -1575,6 +2078,7 @@ export function createEdgeRailManager() {
                     applyHiddenStyles(existing, item.key);
                     newlyBound = true;
                 }
+                syncBoundPodAssist(item.key, existing);
                 continue;
             }
             const found = findElementByFingerprint(item.fp, used);
@@ -1847,7 +2351,6 @@ export function createEdgeRailManager() {
 
                 row.addEventListener('click', (e) => {
                     e.stopPropagation();
-                    if (e.isTrusted && Date.now() - openedByPointerAt < 220) return;
                     if (state.editing) startRename(item.key);
                     else triggerMirrorClick(item);
                 });
@@ -2152,14 +2655,60 @@ export function createEdgeRailManager() {
         if (openAfter && !destroyed) setOpen(true);
     }
 
-    // 微耳拖拽与左右吸边（单击在 click 阶段展开，彻底杜绝 pointerup 提前显条导致同手势 click 穿透误点条目）
+    // 微耳触控/拖拽与左右吸边：
+    // - 按下即在 window 挂 move/up/cancel 与 blur/visibilitychange 兜底，防止手机 WebView 丢 capture 断链
+    // - 触控拖拽阈值放宽至 12px（鼠标保持 6px），杜绝手机指肚轻点微抖误判吞点击
+    // - pointerup 未拖拽直接展开/收起（不依赖不稳定的移动端合成 click），并用 dock 捕获盾挡住 260ms 内同手势穿透 click
+    function attachDragWindowListeners() {
+        if (dragWinListenersBound) return;
+        dragWinListenersBound = true;
+        window.addEventListener('pointermove', onHandlePointerMove, { passive: false });
+        window.addEventListener('pointerup', finishDrag, true);
+        window.addEventListener('pointercancel', finishDrag, true);
+        window.addEventListener('blur', cancelActiveDrag);
+        document.addEventListener('visibilitychange', onVisibilityCancelDrag);
+    }
+
+    function detachDragWindowListeners() {
+        if (!dragWinListenersBound) return;
+        dragWinListenersBound = false;
+        window.removeEventListener('pointermove', onHandlePointerMove);
+        window.removeEventListener('pointerup', finishDrag, true);
+        window.removeEventListener('pointercancel', finishDrag, true);
+        window.removeEventListener('blur', cancelActiveDrag);
+        document.removeEventListener('visibilitychange', onVisibilityCancelDrag);
+    }
+
+    function cancelActiveDrag() {
+        if (!dragCtx) return;
+        const pid = dragCtx.pointerId;
+        dragCtx = null;
+        detachDragWindowListeners();
+        try {
+            if (handle.hasPointerCapture?.(pid)) handle.releasePointerCapture(pid);
+        } catch {}
+        handle.classList.remove('is-pressing', 'is-dragging');
+        snapGuide.classList.remove('is-visible');
+        positionHandle(true);
+    }
+
+    function onVisibilityCancelDrag() {
+        if (document.hidden) cancelActiveDrag();
+    }
+
     const onHandlePointerDown = (e) => {
         if (destroyed || state.picking) return;
-        if (e.button !== 0 && e.pointerType === 'mouse') return;
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        if (e.isPrimary === false) return;
+        if (dragCtx) cancelActiveDrag();
         e.stopPropagation();
+        clearSnapSettleTimer();
         const hRect = handle.getBoundingClientRect();
+        const isTouch = e.pointerType === 'touch' || (e.pointerType !== 'mouse' && (mobileMq.matches || coarseMq.matches));
         dragCtx = {
             pointerId: e.pointerId,
+            isTouch,
+            dragThreshold: isTouch ? 12 : 6,
             startX: e.clientX,
             startY: e.clientY,
             originLeft: hRect.left,
@@ -2168,6 +2717,8 @@ export function createEdgeRailManager() {
             wasOpen: state.open,
             previewEdge: state.edge
         };
+        handle.classList.add('is-pressing');
+        attachDragWindowListeners();
         try {
             handle.setPointerCapture(e.pointerId);
         } catch {}
@@ -2177,17 +2728,22 @@ export function createEdgeRailManager() {
         if (!dragCtx || e.pointerId !== dragCtx.pointerId) return;
         const dx = e.clientX - dragCtx.startX;
         const dy = e.clientY - dragCtx.startY;
-        if (!dragCtx.moved && Math.hypot(dx, dy) >= 6) {
+        if (!dragCtx.moved && Math.hypot(dx, dy) >= dragCtx.dragThreshold) {
             dragCtx.moved = true;
             if (state.open) setOpen(false);
+            handle.style.right = '';
+            handle.style.left = `${Math.round(dragCtx.originLeft)}px`;
+            handle.classList.remove('is-pressing');
             handle.classList.add('is-dragging');
         }
         if (!dragCtx.moved) return;
+        if (e.cancelable) e.preventDefault();
 
         const { vw } = getViewportSize();
-        const hW = handle.offsetWidth || (mobileMq.matches ? 34 : 24);
+        const hW = handle.offsetWidth || (mobileMq.matches ? 44 : 24);
         const nextTop = clampHandleTop(dragCtx.originTop + dy);
         const nextLeft = Math.max(0, Math.min(vw - hW, dragCtx.originLeft + dx));
+        handle.style.right = '';
         handle.style.left = `${Math.round(nextLeft)}px`;
         handle.style.top = `${Math.round(nextTop)}px`;
 
@@ -2207,25 +2763,36 @@ export function createEdgeRailManager() {
 
     const finishDrag = (e) => {
         if (!dragCtx || e.pointerId !== dragCtx.pointerId) return;
-        e.stopPropagation();
         const ctx = dragCtx;
         dragCtx = null;
+        detachDragWindowListeners();
         try {
-            handle.releasePointerCapture(e.pointerId);
+            if (handle.hasPointerCapture?.(e.pointerId)) handle.releasePointerCapture(e.pointerId);
         } catch {}
-        handle.classList.remove('is-dragging');
+        handle.classList.remove('is-pressing', 'is-dragging');
         snapGuide.classList.remove('is-visible');
 
         if (e.type === 'pointercancel') {
             positionHandle(true);
             return;
         }
+        e.stopPropagation();
         if (!ctx.moved) {
+            if (e.cancelable) e.preventDefault();
+            if (state.edge === 'right' && handle.style.right !== '0px') {
+                pinHandleToEdge();
+            }
+            suppressHandleClickUntil = Date.now() + 450;
+            if (!state.open) {
+                openedByPointerAt = Date.now();
+                dockInteractedAfterOpen = false;
+            }
+            setOpen(!state.open);
             return;
         }
-        suppressHandleClickUntil = Date.now() + 400;
+        suppressHandleClickUntil = Date.now() + 450;
         const { vh } = getViewportSize();
-        const hH = handle.offsetHeight || (mobileMq.matches ? 58 : 64);
+        const hH = handle.offsetHeight || (mobileMq.matches ? 72 : 64);
         const finalTop = parseFloat(handle.style.top) || ctx.originTop;
         state.edge = ctx.previewEdge;
         state.topRatio = Math.max(0.12, Math.min(0.82, (finalTop + hH / 2) / Math.max(1, vh)));
@@ -2238,8 +2805,27 @@ export function createEdgeRailManager() {
         e.preventDefault();
         e.stopPropagation();
         if (Date.now() < suppressHandleClickUntil) return;
-        if (!state.open) openedByPointerAt = Date.now();
+        if (!state.open) {
+            openedByPointerAt = Date.now();
+            dockInteractedAfterOpen = false;
+        }
         setOpen(!state.open);
+    };
+
+    // 统一在 dock 捕获阶段吞掉展开瞬间 360ms 内「无新按下手势」的同手势穿透 click，同时对主动二次快点 0 延迟放行
+    const onDockCapturePointerDown = () => {
+        dockInteractedAfterOpen = true;
+    };
+
+    const onDockCaptureKeyDown = (e) => {
+        if (e.key === 'Enter' || e.key === ' ') dockInteractedAfterOpen = true;
+    };
+
+    const onDockCaptureClick = (e) => {
+        if (e.isTrusted && !dockInteractedAfterOpen && Date.now() - openedByPointerAt < 360) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+        }
     };
 
     const onHandleKeyDown = (e) => {
@@ -2247,6 +2833,10 @@ export function createEdgeRailManager() {
             e.preventDefault();
             setOpen(!state.open);
         }
+    };
+
+    const onHandleContextMenu = (e) => {
+        e.preventDefault();
     };
 
     // 使用 capture: true 捕获文档按下事件，确保点击带 stopPropagation() 的弹窗或第三方面板也能正常收起侧边条
@@ -2284,7 +2874,7 @@ export function createEdgeRailManager() {
         layoutRaf = window.requestAnimationFrame(() => {
             layoutRaf = 0;
             if (destroyed) return;
-            positionHandle(true);
+            if (!dragCtx) positionHandle(true);
             if (state.open) positionDock();
             if (state.picking) clearPickHover();
         });
@@ -2311,11 +2901,12 @@ export function createEdgeRailManager() {
 
     // 绑定全部事件监听（与 destroy 严格 1:1 对称释放）
     handle.addEventListener('pointerdown', onHandlePointerDown);
-    handle.addEventListener('pointermove', onHandlePointerMove);
-    handle.addEventListener('pointerup', finishDrag);
-    handle.addEventListener('pointercancel', finishDrag);
     handle.addEventListener('click', onHandleClick);
     handle.addEventListener('keydown', onHandleKeyDown);
+    handle.addEventListener('contextmenu', onHandleContextMenu);
+    dock.addEventListener('pointerdown', onDockCapturePointerDown, true);
+    dock.addEventListener('keydown', onDockCaptureKeyDown, true);
+    dock.addEventListener('click', onDockCaptureClick, true);
 
     scrollEl.addEventListener('scroll', onScrollList, { passive: true });
     headDoneBtn.addEventListener('click', onHeadDone);
@@ -2360,6 +2951,9 @@ export function createEdgeRailManager() {
         destroy() {
             if (destroyed) return;
             destroyed = true;
+            dragCtx = null;
+            detachDragWindowListeners();
+            clearSnapSettleTimer();
             stopRebindObservers();
             if (layoutRaf) {
                 window.cancelAnimationFrame(layoutRaf);
@@ -2383,17 +2977,21 @@ export function createEdgeRailManager() {
             unbindPickingListeners();
             document.documentElement.removeAttribute('data-virgo-rail-picking');
 
-            // 100% 精确还原全部已收纳第三方按钮（含原始行内样式与属性）
+            // 100% 精确还原全部已收纳第三方按钮、伴生孪生触发器与外层透传包装器（含原始行内样式与属性）
             for (const key of [...boundElements.keys()]) {
                 detachSourceElement(key, false);
             }
+            for (const key of [...boundWrappers.keys(), ...boundCompanions.keys()]) {
+                detachPodAssist(key);
+            }
 
             handle.removeEventListener('pointerdown', onHandlePointerDown);
-            handle.removeEventListener('pointermove', onHandlePointerMove);
-            handle.removeEventListener('pointerup', finishDrag);
-            handle.removeEventListener('pointercancel', finishDrag);
             handle.removeEventListener('click', onHandleClick);
             handle.removeEventListener('keydown', onHandleKeyDown);
+            handle.removeEventListener('contextmenu', onHandleContextMenu);
+            dock.removeEventListener('pointerdown', onDockCapturePointerDown, true);
+            dock.removeEventListener('keydown', onDockCaptureKeyDown, true);
+            dock.removeEventListener('click', onDockCaptureClick, true);
 
             scrollEl.removeEventListener('scroll', onScrollList);
             headDoneBtn.removeEventListener('click', onHeadDone);
