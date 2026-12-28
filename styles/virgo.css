@@ -2544,7 +2544,7 @@ html[data-virgo-active="1"] #chat > :is(.mes, #show_more_messages) {
   box-sizing: border-box !important;
 }
 
-/* 方案 1：全端统一「顶置抬头（头像 + 名字/操作） + 下方正文 100% 满宽居中对称」· 精确 0.00px 轴对称 */
+/* 方案 1B：全端统一「顶置纯净抬头（头像 + 满宽名字/时间） + 中间 100% 满宽正文 + 底部左右对称微注脚（左楼层/计时/词符 · 右细线操作/保存栏）」 */
 html[data-virgo-active="1"] #chat .mes:not(.smallSysMes, [ch_name="SillyTavern System"]),
 html[data-virgo-active="1"] body.bubblechat #chat .mes:not(.smallSysMes, [ch_name="SillyTavern System"]),
 html[data-virgo-active="1"] body.documentstyle #chat .mes:not(.smallSysMes, [ch_name="SillyTavern System"]) {
@@ -2553,11 +2553,12 @@ html[data-virgo-active="1"] body.documentstyle #chat .mes:not(.smallSysMes, [ch_
   max-width: min(100%, calc(100vw - 28px)) !important;
   margin-inline: auto !important;
   box-sizing: border-box !important;
-  display: grid !important;
-  grid-template-columns: auto minmax(0, 1fr) !important;
+  display: flex !important;
+  flex-wrap: wrap !important;
   column-gap: 0 !important;
-  row-gap: 10px !important;
+  row-gap: 9px !important;
   align-items: center !important;
+  align-content: flex-start !important;
   color: var(--v-text);
   text-shadow: none !important;
   transition: background-color 180ms ease !important;
@@ -2648,7 +2649,7 @@ html[data-virgo-active="1"] #chat .mes > input[type="checkbox"].del_checkbox:che
   }
 }
 
-/* 用户发言：Apple 温润微浮石板卡片（非对称格式塔回合间距：上方 22px 留白收尾，下方 8px 引出 AI 正文） */
+/* 用户发言：Apple 温润微浮石板卡片（非对称格式塔回合间距：上方 22px 留白收尾，下方 8px 引出 AI 正文；底部收薄贴合底栏） */
 html[data-virgo-active="1"] #chat .mes[is_user="true"]:not(.smallSysMes, [ch_name="SillyTavern System"]),
 html[data-virgo-active="1"] body.bubblechat #chat .mes[is_user="true"]:not(.smallSysMes, [ch_name="SillyTavern System"]),
 html[data-virgo-active="1"] body.documentstyle #chat .mes[is_user="true"]:not(.smallSysMes, [ch_name="SillyTavern System"]) {
@@ -2657,8 +2658,8 @@ html[data-virgo-active="1"] body.documentstyle #chat .mes[is_user="true"]:not(.s
   border: 1px solid var(--v-user-card-border) !important;
   border-radius: var(--v-radius-lg) !important;
   box-shadow: var(--v-user-card-shadow) !important;
-  row-gap: 7px !important;
-  padding: 12px 22px 13px 22px !important;
+  row-gap: 6px !important;
+  padding: 12px 22px 8px 22px !important;
   margin: 22px auto 8px auto !important;
 }
 
@@ -2676,15 +2677,15 @@ html[data-virgo-active="1"] body.documentstyle #chat .mes[is_user="false"]:not(.
   border: 1px solid transparent !important;
   border-radius: 0 !important;
   box-shadow: none !important;
-  padding: 12px 22px 18px 22px !important;
+  padding: 12px 22px 10px 22px !important;
   margin: 2px auto 4px auto !important;
 }
 
-/* 末楼底部为翻页箭头与 1/N 计数预留独立呼吸槽，既不占正文横向宽度也不遮挡末行文字（匹配三档选择器优先级以稳压 [is_user] 与 hideChatAvatars） */
+/* 末楼底部为翻页箭头与 1/N 计数预留独立分层呼吸槽（落在底栏下方，零重叠），匹配三档选择器优先级 */
 html[data-virgo-active="1"] #chat .mes.last_mes[is_user]:not(.smallSysMes, [ch_name="SillyTavern System"]),
 html[data-virgo-active="1"] body.bubblechat #chat .mes.last_mes[is_user]:not(.smallSysMes, [ch_name="SillyTavern System"]),
 html[data-virgo-active="1"] body.documentstyle #chat .mes.last_mes[is_user]:not(.smallSysMes, [ch_name="SillyTavern System"]) {
-  padding-bottom: 34px !important;
+  padding-bottom: 32px !important;
 }
 
 html[data-virgo-active="1"] #chat .mes[is_user="false"]:not(.smallSysMes, [ch_name="SillyTavern System"])
@@ -2710,19 +2711,21 @@ html[data-virgo-active="1"] #chat .mes.selected {
   border-radius: var(--v-radius-lg) !important;
 }
 
-/* 顶置抬头左格：精致头像 + 可选楼层号（align-self: start 与右侧抬头齐平，解除原生 .last_mes 底部空垫） */
-html[data-virgo-active="1"] #chat .mes .mesAvatarWrapper,
-html[data-virgo-active="1"] #chat .mes.last_mes .mesAvatarWrapper {
-  grid-column: 1 !important;
-  grid-row: 1 !important;
-  align-self: start !important;
-  flex: 0 0 auto;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
+/* .mesAvatarWrapper 透明脱壳（仅常规消息，绝不干扰 .smallSysMes 隐藏）：头像锁顶排 order:1，楼层号/计时/词符及插件附加项统一下沉至底栏左脚 */
+html[data-virgo-active="1"] #chat .mes:not(.smallSysMes, [ch_name="SillyTavern System"]) > .mesAvatarWrapper,
+html[data-virgo-active="1"] #chat .mes.last_mes:not(.smallSysMes, [ch_name="SillyTavern System"]) > .mesAvatarWrapper {
+  display: contents !important;
   padding: 0 !important;
   margin: 0 !important;
+}
+
+html[data-virgo-active="1"] #chat .mes:not(.smallSysMes, [ch_name="SillyTavern System"]) > .mesAvatarWrapper > .avatar {
+  order: 1 !important;
+}
+
+html[data-virgo-active="1"] #chat .mes:not(.smallSysMes, [ch_name="SillyTavern System"]) > .mesAvatarWrapper > :not(.avatar) {
+  order: 24;
+  flex: 0 0 auto;
 }
 
 /* 尊重酒馆原生头像形状（圆形 / 圆角方形 / 方形 / 矩形立绘），去硬实线外框改用苹果相册式光学内环（::after） */
@@ -2813,15 +2816,37 @@ html[data-virgo-active="1"] body.big-avatars #chat .mes .avatar[data-virgo-monog
   font-size: 16px;
 }
 
-html[data-virgo-active="1"] #chat .mes .mesAvatarWrapper > :is(.mesIDDisplay, .tokenCounterDisplay, .mes_timer) {
-  margin-inline-end: 10px;
-  line-height: 1.15;
+/* 底部左脚微注脚：楼层号 / 回复计时 / 词符数横向单排与右侧操作钮 0px 中轴齐平，空节点 0 占位 */
+html[data-virgo-active="1"] #chat .mes:not(.smallSysMes, [ch_name="SillyTavern System"]) :is(.mes_file_wrapper, .mesIDDisplay, .mes_timer, .tokenCounterDisplay):empty {
+  display: none !important;
+}
+
+html[data-virgo-active="1"] #chat .mes:not(.smallSysMes, [ch_name="SillyTavern System"]) > .mesAvatarWrapper > :is(.mesIDDisplay, .mes_timer, .tokenCounterDisplay) {
+  flex: 0 0 auto;
+  margin: 0 !important;
+  margin-inline-end: 10px !important;
+  line-height: 26px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+html[data-virgo-active="1"] #chat .mes:not(.smallSysMes, [ch_name="SillyTavern System"]) > .mesAvatarWrapper > .mesIDDisplay {
+  order: 20 !important;
+}
+
+html[data-virgo-active="1"] #chat .mes:not(.smallSysMes, [ch_name="SillyTavern System"]) > .mesAvatarWrapper > .mes_timer {
+  order: 21 !important;
+}
+
+html[data-virgo-active="1"] #chat .mes:not(.smallSysMes, [ch_name="SillyTavern System"]) > .mesAvatarWrapper > .tokenCounterDisplay {
+  order: 22 !important;
 }
 
 html[data-virgo-active="1"] #chat .mes :is(.mesIDDisplay, .tokenCounterDisplay, .mes_timer) {
   color: var(--v-text-muted) !important;
-  font-size: calc(var(--mainFontSize) * 0.72);
-  opacity: 0.56;
+  font-size: clamp(11px, calc(var(--mainFontSize) * 0.72), 13px);
+  font-weight: 400 !important;
+  opacity: 0.48;
   font-variant-numeric: tabular-nums;
 }
 
@@ -2845,7 +2870,7 @@ html[data-virgo-active="1"] #chat .mes .timestamp {
   }
 }
 
-/* .mes_block 透明脱壳：.ch_name 锁定与头像本体垂直居中齐平（不受下方楼层号/计时器增高拖拽错位） */
+/* .mes_block 与 .ch_name 透明脱壳：抬头独享顶部全宽与头像垂直齐平，正文 100% 满宽，操作钮与编辑保存栏落至底部右脚 */
 html[data-virgo-active="1"] #chat .mes:not(.smallSysMes, [ch_name="SillyTavern System"]) > .mes_block,
 html[data-virgo-active="1"] body.documentstyle #chat .mes:not(.smallSysMes, [ch_name="SillyTavern System"]) > .mes_block {
   display: contents !important;
@@ -2854,36 +2879,40 @@ html[data-virgo-active="1"] body.documentstyle #chat .mes:not(.smallSysMes, [ch_
 }
 
 html[data-virgo-active="1"] #chat .mes:not(.smallSysMes, [ch_name="SillyTavern System"]) > .mes_block > .ch_name {
-  grid-column: 2 !important;
-  grid-row: 1 !important;
-  align-self: start !important;
-  min-height: 34px;
-  width: 100% !important;
+  display: contents !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+html[data-virgo-active="1"] #chat .mes:not(.smallSysMes, [ch_name="SillyTavern System"]) > .mes_block > .ch_name > :is(.mes_header_info, .flex-container:first-child) {
+  order: 2 !important;
+  flex: 1 1 0% !important;
   min-width: 0 !important;
+  min-height: 34px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  column-gap: 8px;
   margin: 0 !important;
 }
 
-html[data-virgo-active="1"] body.big-avatars #chat .mes:not(.smallSysMes, [ch_name="SillyTavern System"]) > .mes_block > .ch_name {
+html[data-virgo-active="1"] body.big-avatars #chat .mes:not(.smallSysMes, [ch_name="SillyTavern System"]) > .mes_block > .ch_name > :is(.mes_header_info, .flex-container:first-child) {
   min-height: 48px;
 }
 
-html[data-virgo-active="1"] body.hideChatAvatars #chat .mes:not(.smallSysMes, [ch_name="SillyTavern System"]) > .mes_block > .ch_name {
+html[data-virgo-active="1"] body.hideChatAvatars #chat .mes:not(.smallSysMes, [ch_name="SillyTavern System"]) > .mes_block > .ch_name > :is(.mes_header_info, .flex-container:first-child) {
   min-height: 0;
 }
 
-html[data-virgo-active="1"] #chat .mes:not(.smallSysMes, [ch_name="SillyTavern System"]) > .mes_block > :not(.ch_name) {
-  grid-column: 1 / -1 !important;
-  width: 100% !important;
-  min-width: 0 !important;
-  justify-self: stretch !important;
+html[data-virgo-active="1"] #chat .mes:not(.smallSysMes, [ch_name="SillyTavern System"]) > .mes_block > .ch_name > :not(.mes_header_info, .flex-container:first-child, .mes_buttons, .mes_edit_buttons) {
+  order: 26;
+  flex: 0 0 auto;
 }
 
-html[data-virgo-active="1"] #chat .mes :is(.mes_header_info, .ch_name > .flex-container:first-child) {
-  min-width: 0;
+html[data-virgo-active="1"] #chat .mes:not(.smallSysMes, [ch_name="SillyTavern System"]) > .mes_block > :not(.ch_name) {
+  order: 10;
+  flex: 1 0 100% !important;
+  width: 100% !important;
+  min-width: 0 !important;
 }
 
 html[data-virgo-active="1"] #chat .mes :is(.mes_header_info, .ch_name > .flex-container:first-child) > .flex-container {
@@ -2910,7 +2939,7 @@ html[data-virgo-active="1"] #chat .mes[is_user="true"] .name_text {
   font-weight: 600;
 }
 
-/* 翻页控制浮在楼层底角独立呼吸槽内，绝不挤压正文列宽 */
+/* 翻页控制浮在楼层底角独立分层呼吸槽内，绝不挤压正文列宽或撞击底栏操作钮 */
 html[data-virgo-active="1"] #chat .mes > .swipe_left {
   position: absolute !important;
   left: 18px !important;
@@ -2939,45 +2968,140 @@ html[data-virgo-active="1"] #chat .mes .swipe_right {
   font-size: 14px !important;
 }
 
-/* 消息操作按钮：平时隐身，鼠标移至该楼层 / 聚焦 / 展开更多时柔和浮现（零 :has()） */
+/* 消息操作按钮（方案甲）：双端统一落至楼层底右脚；桌面端极淡若隐若现、悬停/聚焦/展开即刻提亮（零 :has()，严禁声明 display 保住宿主显隐） */
 html[data-virgo-active="1"] #chat .mes .mes_buttons {
-  opacity: 0;
-  transform: translateY(-2px);
-  pointer-events: none;
-  gap: 3px;
+  order: 30 !important;
+  margin-inline-start: auto !important;
+  margin-inline-end: -5px !important;
+  flex: 0 1 auto;
+  max-width: calc(100% + 5px);
+  opacity: 0.30;
+  transform: none;
+  pointer-events: auto;
+  align-items: center;
+  gap: 2px;
   padding: 0;
-  transition: opacity 180ms ease, transform 180ms var(--v-spring) !important;
+  overflow: hidden;
+  font-size: 13px !important;
+  transition: opacity 180ms ease !important;
+}
+
+html[data-virgo-active="1"] #chat .mes[is_user="true"]:not(.smallSysMes, [ch_name="SillyTavern System"]) :is(.mes_buttons, .mesIDDisplay, .mes_timer, .tokenCounterDisplay) {
+  margin-top: -2px !important;
+}
+
+html[data-virgo-active="1"] #chat .mes .extraMesButtons {
+  align-items: center;
+  gap: 2px;
+  padding: 0;
+  overflow: hidden;
 }
 
 html[data-virgo-active="1"] #chat .mes:focus-within .mes_buttons,
 html[data-virgo-active="1"] #chat .mes.virgo-mes-actions-open .mes_buttons {
   opacity: 1;
-  transform: translateY(0);
-  pointer-events: auto;
 }
 
 @media (hover: hover) {
   html[data-virgo-active="1"] #chat .mes:hover .mes_buttons {
     opacity: 1;
-    transform: translateY(0);
-    pointer-events: auto;
   }
 }
 
-html[data-virgo-active="1"] #chat .mes .mes_button,
-html[data-virgo-active="1"] #chat .mes .extraMesButtons > div {
+/* 原生编辑保存栏（✓/❐/🗑/↑/↓/×）：默认落至编辑框右下方，顺手保存且与柏宝箱底栏零冲突（严禁覆写 display） */
+html[data-virgo-active="1"] #chat .mes:not(.smallSysMes, [ch_name="SillyTavern System"]) .mes_edit_buttons {
+  order: 31 !important;
+  float: none !important;
+  margin-inline-start: auto !important;
+  padding: 0 !important;
+  filter: none !important;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+html[data-virgo-active="1"] #chat .mes .mes_edit_buttons .menu_button {
+  box-sizing: border-box !important;
+  width: 28px !important;
+  height: 28px !important;
+  min-width: 28px !important;
+  min-height: 28px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  font-size: 13px !important;
+  border-radius: 8px !important;
+  opacity: 0.88 !important;
+}
+
+html[data-virgo-active="1"] #chat .mes .mes_edit_buttons :is(.mes_edit_done, .mes_edit_cancel).menu_button {
+  opacity: 1 !important;
+}
+
+@media (hover: hover) {
+  html[data-virgo-active="1"] #chat .mes .mes_edit_buttons .menu_button:hover {
+    opacity: 1 !important;
+  }
+}
+
+html[data-virgo-active="1"] #chat .mes .mes_buttons > :not(.extraMesButtons),
+html[data-virgo-active="1"] #chat .mes .mes_buttons .extraMesButtons > div {
+  box-sizing: border-box;
+  min-width: 26px;
+  height: 26px;
+  line-height: 26px;
+  text-align: center;
+  font-size: 13px !important;
   color: var(--v-text-muted);
   opacity: 0.85 !important;
   filter: none !important;
   text-shadow: none !important;
-  padding: 4px 6px !important;
+  padding: 0 4px !important;
   border-radius: 7px;
-  transition: color 140ms ease, background-color 140ms ease, opacity 140ms ease !important;
+  transition: color 140ms ease, background-color 140ms ease, opacity 140ms ease, transform 140ms var(--v-spring) !important;
+}
+
+/* 楼层常显原生图标（更多 / 编辑 / 裁剪）升级为 Apple 1.7px 细线稿（纯 CSS mask-image，零 DOM 改动，兼容 <div class="fa-*"> 与 <i> 子图标） */
+html[data-virgo-active="1"] #chat .mes .mes_buttons :is(
+  .extraMesButtonsHint:is(.fa-ellipsis, .fa-ellipsis-h),
+  .extraMesButtonsHint > :is(.fa-ellipsis, .fa-ellipsis-h),
+  .mes_edit:is(.fa-pencil, .fa-pen, .fa-pen-to-square),
+  .mes_edit > :is(.fa-pencil, .fa-pen, .fa-pen-to-square),
+  :is(.fa-scissors, .fa-cut)
+):empty::before {
+  content: "" !important;
+  display: inline-block !important;
+  width: 15px !important;
+  height: 15px !important;
+  vertical-align: middle !important;
+  transform: translateY(-0.5px);
+  background-color: currentColor !important;
+  -webkit-mask-repeat: no-repeat !important;
+  mask-repeat: no-repeat !important;
+  -webkit-mask-position: center !important;
+  mask-position: center !important;
+  -webkit-mask-size: contain !important;
+  mask-size: contain !important;
+}
+
+html[data-virgo-active="1"] #chat .mes .mes_buttons :is(.extraMesButtonsHint:is(.fa-ellipsis, .fa-ellipsis-h), .extraMesButtonsHint > :is(.fa-ellipsis, .fa-ellipsis-h)):empty::before {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23000'%3E%3Ccircle cx='5.5' cy='12' r='1.55'/%3E%3Ccircle cx='12' cy='12' r='1.55'/%3E%3Ccircle cx='18.5' cy='12' r='1.55'/%3E%3C/svg%3E") !important;
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23000'%3E%3Ccircle cx='5.5' cy='12' r='1.55'/%3E%3Ccircle cx='12' cy='12' r='1.55'/%3E%3Ccircle cx='18.5' cy='12' r='1.55'/%3E%3C/svg%3E") !important;
+}
+
+html[data-virgo-active="1"] #chat .mes .mes_buttons :is(.mes_edit:is(.fa-pencil, .fa-pen, .fa-pen-to-square), .mes_edit > :is(.fa-pencil, .fa-pen, .fa-pen-to-square)):empty::before {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M11 4.5H6a2.5 2.5 0 0 0-2.5 2.5v11A2.5 2.5 0 0 0 6 20.5h11a2.5 2.5 0 0 0 2.5-2.5v-5'/%3E%3Cpath d='M18.6 3.6a2 2 0 0 1 2.8 2.8L12.1 15.7l-3.6.9.9-3.6Z'/%3E%3C/svg%3E") !important;
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M11 4.5H6a2.5 2.5 0 0 0-2.5 2.5v11A2.5 2.5 0 0 0 6 20.5h11a2.5 2.5 0 0 0 2.5-2.5v-5'/%3E%3Cpath d='M18.6 3.6a2 2 0 0 1 2.8 2.8L12.1 15.7l-3.6.9.9-3.6Z'/%3E%3C/svg%3E") !important;
+}
+
+html[data-virgo-active="1"] #chat .mes .mes_buttons :is(.fa-scissors, .fa-cut):empty::before {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='6.5' cy='6.5' r='2.6'/%3E%3Ccircle cx='6.5' cy='17.5' r='2.6'/%3E%3Cpath d='M20 4.5 8.5 15.8'/%3E%3Cpath d='M8.5 8.2 12.2 11.9'/%3E%3Cpath d='M14.8 14.5 20 19.5'/%3E%3C/svg%3E") !important;
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='6.5' cy='6.5' r='2.6'/%3E%3Ccircle cx='6.5' cy='17.5' r='2.6'/%3E%3Cpath d='M20 4.5 8.5 15.8'/%3E%3Cpath d='M8.5 8.2 12.2 11.9'/%3E%3Cpath d='M14.8 14.5 20 19.5'/%3E%3C/svg%3E") !important;
 }
 
 @media (hover: hover) {
-  html[data-virgo-active="1"] #chat .mes .mes_button:hover,
-  html[data-virgo-active="1"] #chat .mes .extraMesButtons > div:hover {
+  html[data-virgo-active="1"] #chat .mes .mes_buttons > :not(.extraMesButtons):hover,
+  html[data-virgo-active="1"] #chat .mes .mes_buttons .extraMesButtons > div:hover {
     color: var(--v-text-ui);
     background-color: var(--v-surface-hover);
     opacity: 1 !important;
@@ -12634,12 +12758,14 @@ html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-act-btn.
     height: 26px !important;
   }
 
-  /* 对话楼层操作钮与翻页指示：触屏克制常显、柔暗不抢戏，点击/聚焦/展开时提亮 */
+  /* 对话楼层操作钮与翻页指示：触屏克制常显、精致小巧不抢戏，点击/聚焦/展开时提亮 */
   html[data-virgo-active="1"] #chat .mes .mes_buttons {
-    opacity: 0.44;
+    opacity: 0.48;
     transform: none;
     pointer-events: auto;
-    flex-shrink: 0;
+    margin-inline-end: -4px !important;
+    max-width: calc(100% + 4px);
+    gap: 1px;
   }
 
   html[data-virgo-active="1"] #chat .mes:active .mes_buttons,
@@ -12648,14 +12774,36 @@ html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-act-btn.
     opacity: 0.96;
   }
 
-  html[data-virgo-active="1"] #chat .mes .mes_button,
-  html[data-virgo-active="1"] #chat .mes .extraMesButtons > div {
+  html[data-virgo-active="1"] #chat .mes .mes_buttons > :not(.extraMesButtons),
+  html[data-virgo-active="1"] #chat .mes .mes_buttons .extraMesButtons > div {
     box-sizing: border-box;
-    min-width: 28px;
+    min-width: 26px;
     min-height: 28px;
-    line-height: 20px;
+    height: 28px;
+    line-height: 28px;
+    font-size: 12.5px !important;
     text-align: center;
-    padding: 4px 5px !important;
+    padding: 0 3px !important;
+  }
+
+  html[data-virgo-active="1"] #chat .mes .mes_buttons > :not(.extraMesButtons):active,
+  html[data-virgo-active="1"] #chat .mes .mes_buttons .extraMesButtons > div:active {
+    color: var(--v-text-ui);
+    background-color: var(--v-tint-active);
+    opacity: 1 !important;
+    transform: scale(0.92);
+  }
+
+  html[data-virgo-active="1"] #chat .mes .mes_edit_buttons .menu_button {
+    width: 32px !important;
+    height: 32px !important;
+    min-width: 32px !important;
+    min-height: 32px !important;
+    font-size: 14px !important;
+  }
+
+  html[data-virgo-active="1"] #chat .mes .mes_edit_buttons .menu_button:active {
+    transform: scale(0.94);
   }
 
   /* 触屏思维链右上操作图标 + 停止键/附件移除钮防粘滞 :hover 与舒适触控目标 */
@@ -13353,8 +13501,8 @@ html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-act-btn.
   html[data-virgo-active="1"] body.bubblechat #chat .mes[is_user="true"]:not(.smallSysMes, [ch_name="SillyTavern System"]),
   html[data-virgo-active="1"] body.documentstyle #chat .mes[is_user="true"]:not(.smallSysMes, [ch_name="SillyTavern System"]) {
     row-gap: 6px !important;
-    padding: 11px 16px 12px 16px !important;
-    margin: 18px auto 6px auto !important;
+    padding: 11px 16px 7px 16px !important;
+    margin: 16px auto 6px auto !important;
     border-radius: 16px !important;
   }
 
@@ -13367,7 +13515,7 @@ html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-act-btn.
   html[data-virgo-active="1"] #chat .mes[is_user="false"]:not(.smallSysMes, [ch_name="SillyTavern System"]),
   html[data-virgo-active="1"] body.bubblechat #chat .mes[is_user="false"]:not(.smallSysMes, [ch_name="SillyTavern System"]),
   html[data-virgo-active="1"] body.documentstyle #chat .mes[is_user="false"]:not(.smallSysMes, [ch_name="SillyTavern System"]) {
-    padding: 10px 16px 15px 16px !important;
+    padding: 10px 16px 10px 16px !important;
     margin: 2px auto !important;
   }
 
@@ -13380,7 +13528,7 @@ html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-act-btn.
   html[data-virgo-active="1"] #chat .mes.last_mes[is_user]:not(.smallSysMes, [ch_name="SillyTavern System"]),
   html[data-virgo-active="1"] body.bubblechat #chat .mes.last_mes[is_user]:not(.smallSysMes, [ch_name="SillyTavern System"]),
   html[data-virgo-active="1"] body.documentstyle #chat .mes.last_mes[is_user]:not(.smallSysMes, [ch_name="SillyTavern System"]) {
-    padding-bottom: 32px !important;
+    padding-bottom: 30px !important;
   }
 
   html[data-virgo-active="1"] #chat .mes .avatar {
@@ -13393,8 +13541,9 @@ html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-act-btn.
     font-size: 12.5px;
   }
 
-  html[data-virgo-active="1"] #chat .mes .mesAvatarWrapper > :is(.mesIDDisplay, .tokenCounterDisplay, .mes_timer) {
-    margin-inline-end: 8px;
+  html[data-virgo-active="1"] #chat .mes:not(.smallSysMes, [ch_name="SillyTavern System"]) > .mesAvatarWrapper > :is(.mesIDDisplay, .mes_timer, .tokenCounterDisplay) {
+    margin-inline-end: 8px !important;
+    line-height: 28px;
   }
 
   html[data-virgo-active="1"] body.rounded-avatars:not(.big-avatars) #chat .mes .avatar {
@@ -13407,17 +13556,16 @@ html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-act-btn.
     border-radius: 7px !important;
   }
 
-  html[data-virgo-active="1"] #chat .mes:not(.smallSysMes, [ch_name="SillyTavern System"]) > .mes_block > .ch_name {
+  html[data-virgo-active="1"] #chat .mes:not(.smallSysMes, [ch_name="SillyTavern System"]) > .mes_block > .ch_name > :is(.mes_header_info, .flex-container:first-child) {
     min-height: 28px;
-    gap: 6px;
-    flex-wrap: nowrap;
+    column-gap: 6px;
   }
 
-  html[data-virgo-active="1"] body.big-avatars #chat .mes:not(.smallSysMes, [ch_name="SillyTavern System"]) > .mes_block > .ch_name {
+  html[data-virgo-active="1"] body.big-avatars #chat .mes:not(.smallSysMes, [ch_name="SillyTavern System"]) > .mes_block > .ch_name > :is(.mes_header_info, .flex-container:first-child) {
     min-height: 40px;
   }
 
-  html[data-virgo-active="1"] body.hideChatAvatars #chat .mes:not(.smallSysMes, [ch_name="SillyTavern System"]) > .mes_block > .ch_name {
+  html[data-virgo-active="1"] body.hideChatAvatars #chat .mes:not(.smallSysMes, [ch_name="SillyTavern System"]) > .mes_block > .ch_name > :is(.mes_header_info, .flex-container:first-child) {
     min-height: 0;
   }
 
@@ -16106,6 +16254,9 @@ html[data-virgo-active="1"]:is([data-virgo-ext-dock="open"], [data-virgo-welcome
     .welcomeRecent .recentChatList .recentChat .virgo-card-more-btn,
     .welcomeRecent .recentChatList .recentChat .virgo-archive-badge,
     #chat .mes .mes_buttons,
+    #chat .mes .mes_buttons > :not(.extraMesButtons),
+    #chat .mes .mes_buttons .extraMesButtons > div,
+    #chat .mes .mes_edit_buttons .menu_button,
     #chat .mes > input[type="checkbox"].del_checkbox,
     #chat .mes :is(.swipe_left, .swipe_right, .swipes-counter, .timestamp),
     #chat :is(.mes_text, .mes_reasoning) pre:not([style]) .code-copy:not([style]),
