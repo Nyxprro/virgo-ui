@@ -2272,36 +2272,18 @@ html[data-virgo-active="1"] #chat {
   scrollbar-gutter: stable both-edges;
 }
 
-/* 固定顶栏态（data-virgo-pinned="1" · 方案 B2）：仅聊天页且非 TT 原生顶栏时将 #sheld 整体下移至顶栏下方，
-   联动 --doc-height（兼容 iOS/Android 软键盘收展与横竖屏），使首楼 #0、滚动中段与插件跳转均严格停在顶栏下方绝不钻底遮字；
-   叠加 12px 纯 CSS 顶部柔雾渐隐消除硬切感（桌面右留 16px 兼顾 10px/16px 滚动条，透显壁纸态自动隐身，默认隐藏态零变化） */
+/* 固定顶栏态（data-virgo-pinned="1" · 方案 B2）：仅聊天页且非 TT 原生顶栏时将 #sheld 空气墙严丝合缝对齐顶栏胶囊底边，
+   联动 --doc-height（兼容 iOS/Android 软键盘收展与横竖屏），保持横贯左右的完整空气墙且底边以下 0px 多余突出遮挡，默认隐藏态零变化 */
 html[data-virgo-active="1"][data-virgo-pinned="1"]:not([data-virgo-welcome="1"]):not([data-tt-drawer-bar]) #sheld {
-  top: calc(var(--v-dock-top) + var(--v-dock-height) + 6px) !important;
+  top: calc(var(--v-dock-top) + var(--v-dock-height)) !important;
   bottom: auto !important;
-  height: calc(100vh - var(--v-dock-top) - var(--v-dock-height) - 6px) !important;
-  height: calc(var(--doc-height, 100dvh) - var(--v-dock-top) - var(--v-dock-height) - 6px) !important;
-  max-height: calc(var(--doc-height, 100dvh) - var(--v-dock-top) - var(--v-dock-height) - 6px) !important;
-}
-
-html[data-virgo-active="1"][data-virgo-pinned="1"]:not([data-virgo-welcome="1"]):not([data-tt-drawer-bar]):not([data-virgo-bg-translucent="1"]) #sheld::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 16px;
-  height: 12px;
-  background: linear-gradient(
-    to bottom,
-    var(--v-canvas) 0%,
-    color-mix(in srgb, var(--v-canvas) 62%, transparent) 44%,
-    transparent 100%
-  );
-  pointer-events: none;
-  z-index: 5;
+  height: calc(100vh - var(--v-dock-top) - var(--v-dock-height)) !important;
+  height: calc(var(--doc-height, 100dvh) - var(--v-dock-top) - var(--v-dock-height)) !important;
+  max-height: calc(var(--doc-height, 100dvh) - var(--v-dock-top) - var(--v-dock-height)) !important;
 }
 
 html[data-virgo-active="1"][data-virgo-pinned="1"]:not([data-virgo-welcome="1"]):not([data-tt-drawer-bar]) #chat {
-  padding-top: 12px !important;
+  padding-top: 16px !important;
 }
 
 /* 可选「透显聊天背景壁纸」模式：将 html 置透明让 body 的 --v-canvas 提升至根画布（位于 z-index: -2/-1 壁纸层之下），既露出壁纸又保留 body 实色供 TauriTavern 原生底色采样不回退纯白；并用全视口 body::before 护眼柔雾蒙层覆盖全屏（零全屏模糊开销） */
@@ -10993,22 +10975,224 @@ html[data-virgo-active="1"] #WorldInfo .world_entry_edit [name="WIEntryBottomCon
   }
 }
 
-/* 8.18 通知条（Toast） */
-html[data-virgo-active="1"] body #toast-container > :is(.toast-success, .toast-error, .toast-info, .toast-warning) {
-  border-radius: 14px !important;
+/* 8.18 通知条（Toast · 方案 A：iOS / macOS 通知中心磨砂轻卡片，零 JS / 零 :has() / 完整保留用户通知位置与原生淡出动画） */
+html[data-virgo-active="1"] body #toast-container > :is(.toast, .toast-success, .toast-error, .toast-info, .toast-warning) {
+  position: relative;
+  box-sizing: border-box !important;
+  margin-top: 0 !important;
+  margin-bottom: 8px !important;
+  padding: 11px 14px !important;
+  border-radius: 16px !important;
   background-color: var(--v-glass-bg-panel) !important;
-  backdrop-filter: blur(20px) saturate(150%) !important;
-  -webkit-backdrop-filter: blur(20px) saturate(150%) !important;
-  border: 1px solid var(--v-glass-border) !important;
-  box-shadow: var(--v-glass-shadow) !important;
+  background-image: var(--v-liquid-sheen) !important;
+  backdrop-filter: blur(22px) saturate(155%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(155%) !important;
+  border: 1px solid var(--v-liquid-border) !important;
+  box-shadow: var(--v-glass-shadow), var(--v-liquid-rim) !important;
+  color: var(--v-text-ui) !important;
+  font-size: 13px !important;
+  line-height: 1.46 !important;
+  text-shadow: none !important;
+  overflow: hidden !important;
+  opacity: 1;
+  transition: border-color 160ms ease, box-shadow 160ms ease !important;
+}
+
+html[data-virgo-active="1"] body #toast-container:not(.toast-top-full-width):not(.toast-bottom-full-width) > :is(.toast, .toast-success, .toast-error, .toast-info, .toast-warning) {
+  width: min(328px, calc(100vw - 24px)) !important;
+}
+
+html[data-virgo-active="1"] body #toast-container > :is(.toast-info, .toast-success, .toast-warning, .toast-error) {
+  padding-left: 46px !important;
+}
+
+@media (hover: hover) {
+  html[data-virgo-active="1"] body #toast-container > :is(.toast, .toast-success, .toast-error, .toast-info, .toast-warning):hover {
+    border-color: var(--v-border-strong) !important;
+    box-shadow: var(--v-glass-shadow), var(--v-liquid-rim) !important;
+  }
+}
+
+@media (hover: none) {
+  html[data-virgo-active="1"] body #toast-container > :is(.toast, .toast-success, .toast-error, .toast-info, .toast-warning):hover {
+    border-color: var(--v-liquid-border) !important;
+    box-shadow: var(--v-glass-shadow), var(--v-liquid-rim) !important;
+  }
+}
+
+/* 柔雾语义圆标（::before） + Apple 细线 SVG 图标（::after），自动适配全部 9 套深浅配色 */
+html[data-virgo-active="1"] body #toast-container > :is(.toast-info, .toast-success, .toast-warning, .toast-error)::before {
+  content: "";
+  position: absolute;
+  top: 9px;
+  left: 12px;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  pointer-events: none;
+}
+
+html[data-virgo-active="1"] body #toast-container > :is(.toast-info, .toast-success, .toast-warning, .toast-error)::after {
+  content: "";
+  position: absolute;
+  top: 14px;
+  left: 17px;
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+}
+
+html[data-virgo-active="1"] body #toast-container > .toast-info::before {
+  background-color: var(--v-accent-soft);
+}
+html[data-virgo-active="1"] body #toast-container > .toast-info::after {
+  background-color: var(--v-accent);
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Ccircle cx='8' cy='4.3' r='1.15' fill='%23000'/%3E%3Cpath d='M8 7.2v4.6' stroke='%23000' stroke-width='1.9' stroke-linecap='round'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Ccircle cx='8' cy='4.3' r='1.15' fill='%23000'/%3E%3Cpath d='M8 7.2v4.6' stroke='%23000' stroke-width='1.9' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+
+html[data-virgo-active="1"] body #toast-container > .toast-success::before {
+  background-color: var(--v-success-bg);
+}
+html[data-virgo-active="1"] body #toast-container > .toast-success::after {
+  background-color: var(--v-success);
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M3.4 8.3L6.6 11.4L12.7 4.9' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M3.4 8.3L6.6 11.4L12.7 4.9' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+html[data-virgo-active="1"] body #toast-container > .toast-warning::before {
+  background-color: var(--v-warning-bg);
+}
+html[data-virgo-active="1"] body #toast-container > .toast-warning::after {
+  background-color: var(--v-warning);
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M8 3.8v4.8' stroke='%23000' stroke-width='2' stroke-linecap='round'/%3E%3Ccircle cx='8' cy='11.7' r='1.15' fill='%23000'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M8 3.8v4.8' stroke='%23000' stroke-width='2' stroke-linecap='round'/%3E%3Ccircle cx='8' cy='11.7' r='1.15' fill='%23000'/%3E%3C/svg%3E");
+}
+
+html[data-virgo-active="1"] body #toast-container > .toast-error::before {
+  background-color: var(--v-danger-bg);
+}
+html[data-virgo-active="1"] body #toast-container > .toast-error::after {
+  background-color: var(--v-danger);
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M4.8 4.8l6.4 6.4M11.2 4.8l-6.4 6.4' stroke='%23000' stroke-width='1.9' stroke-linecap='round'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M4.8 4.8l6.4 6.4M11.2 4.8l-6.4 6.4' stroke='%23000' stroke-width='1.9' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+
+html[data-virgo-active="1"] body #toast-container .toast-title {
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  line-height: 1.38 !important;
+  letter-spacing: -0.01em;
+  color: var(--v-text-ui) !important;
+  margin: 0 !important;
+}
+
+html[data-virgo-active="1"] body #toast-container .toast-message {
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  line-height: 1.46 !important;
+  color: var(--v-text-ui) !important;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+html[data-virgo-active="1"] body #toast-container .toast-title + .toast-message {
+  margin-top: 2px !important;
+  font-size: 12px !important;
+  font-weight: 400 !important;
+  line-height: 1.46 !important;
+  color: color-mix(in srgb, var(--v-text-ui) 62%, var(--v-text-muted)) !important;
+}
+
+html[data-virgo-active="1"] body #toast-container .toast-close-button ~ .toast-title,
+html[data-virgo-active="1"] body #toast-container .toast-close-button ~ .toast-message {
+  padding-right: 22px !important;
+}
+
+html[data-virgo-active="1"] body #toast-container .toast-title ~ .toast-message {
+  padding-right: 0 !important;
+}
+
+html[data-virgo-active="1"] body #toast-container .toast-message a {
+  color: var(--v-accent) !important;
+  text-decoration: none;
+}
+
+@media (hover: hover) {
+  html[data-virgo-active="1"] body #toast-container .toast-message a:hover {
+    text-decoration: underline;
+  }
+}
+
+html[data-virgo-active="1"] body #toast-container button.toast-close-button {
+  position: absolute !important;
+  top: 8px !important;
+  right: 8px !important;
+  float: none !important;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  width: 20px !important;
+  height: 20px !important;
+  min-width: 20px !important;
+  min-height: 20px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: none !important;
+  border-radius: 999px !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  color: var(--v-text-muted) !important;
+  font-size: 14px !important;
+  font-weight: 400 !important;
+  line-height: 1 !important;
+  opacity: 0.58 !important;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, opacity 140ms ease !important;
+}
+
+@media (hover: hover) {
+  html[data-virgo-active="1"] body #toast-container button.toast-close-button:hover {
+    background-color: var(--v-tint-hover) !important;
+    color: var(--v-text-ui) !important;
+    opacity: 1 !important;
+  }
+}
+
+@media (hover: none) {
+  html[data-virgo-active="1"] body #toast-container button.toast-close-button:hover:not(:active) {
+    background-color: transparent !important;
+    color: var(--v-text-muted) !important;
+    opacity: 0.58 !important;
+  }
+}
+
+html[data-virgo-active="1"] body #toast-container button.toast-close-button:active {
+  background-color: var(--v-tint-active) !important;
   color: var(--v-text-ui) !important;
   opacity: 1 !important;
 }
 
-html[data-virgo-active="1"] body #toast-container > .toast-info { border-inline-start: 3px solid var(--v-accent) !important; }
-html[data-virgo-active="1"] body #toast-container > .toast-success { border-inline-start: 3px solid var(--v-success) !important; }
-html[data-virgo-active="1"] body #toast-container > .toast-warning { border-inline-start: 3px solid var(--v-warning) !important; }
-html[data-virgo-active="1"] body #toast-container > .toast-error { border-inline-start: 3px solid var(--v-danger) !important; }
+html[data-virgo-active="1"] body #toast-container .toast-progress {
+  position: absolute !important;
+  left: 0 !important;
+  bottom: 0 !important;
+  height: 2px !important;
+  opacity: 0.45 !important;
+  pointer-events: none;
+}
+
+html[data-virgo-active="1"] body #toast-container > .toast-info .toast-progress { background-color: var(--v-accent) !important; }
+html[data-virgo-active="1"] body #toast-container > .toast-success .toast-progress { background-color: var(--v-success) !important; }
+html[data-virgo-active="1"] body #toast-container > .toast-warning .toast-progress { background-color: var(--v-warning) !important; }
+html[data-virgo-active="1"] body #toast-container > .toast-error .toast-progress { background-color: var(--v-danger) !important; }
 
 /* 8.19 “其他开场”弹窗（Alternate Greetings）：单滚动容器 + 专属拖拽手柄 + 卡片秩序化 */
 html[data-virgo-active="1"] .popup.virgo-alt-greetings-popup .popup-body {
@@ -13954,19 +14138,15 @@ html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-act-btn.
   }
 
   html[data-virgo-active="1"][data-virgo-pinned="1"]:not([data-virgo-welcome="1"]):not([data-tt-drawer-bar]) #sheld {
-    top: calc(var(--v-dock-top) + var(--virgo-mob-dock-h, var(--v-dock-height)) + 6px) !important;
+    top: calc(var(--v-dock-top) + var(--virgo-mob-dock-h, var(--v-dock-height))) !important;
     bottom: auto !important;
-    height: calc(100vh - var(--v-dock-top) - var(--virgo-mob-dock-h, var(--v-dock-height)) - 6px) !important;
-    height: calc(var(--doc-height, 100dvh) - var(--v-dock-top) - var(--virgo-mob-dock-h, var(--v-dock-height)) - 6px) !important;
-    max-height: calc(var(--doc-height, 100dvh) - var(--v-dock-top) - var(--virgo-mob-dock-h, var(--v-dock-height)) - 6px) !important;
-  }
-
-  html[data-virgo-active="1"][data-virgo-pinned="1"]:not([data-virgo-welcome="1"]):not([data-tt-drawer-bar]):not([data-virgo-bg-translucent="1"]) #sheld::before {
-    right: 0;
+    height: calc(100vh - var(--v-dock-top) - var(--virgo-mob-dock-h, var(--v-dock-height))) !important;
+    height: calc(var(--doc-height, 100dvh) - var(--v-dock-top) - var(--virgo-mob-dock-h, var(--v-dock-height))) !important;
+    max-height: calc(var(--doc-height, 100dvh) - var(--v-dock-top) - var(--virgo-mob-dock-h, var(--v-dock-height))) !important;
   }
 
   html[data-virgo-active="1"][data-virgo-pinned="1"]:not([data-virgo-welcome="1"]):not([data-tt-drawer-bar]) #chat {
-    padding-top: 12px !important;
+    padding-top: 16px !important;
   }
 
   html[data-virgo-active="1"]:not([data-virgo-welcome="1"]) #chat::-webkit-scrollbar {
@@ -15630,6 +15810,44 @@ html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-act-btn.
     padding: 4px 10px !important;
   }
 
+  /* 通知条（Toast · 手机端紧凑宽度与顶部安全区避让，完整尊重原生定位类） */
+  html[data-virgo-active="1"] body > #toast-container:is(.toast-top-center, .toast-top-left, .toast-top-right, .toast-top-full-width) {
+    margin-top: max(var(--topBarBlockSize, 0px), calc(env(safe-area-inset-top, 0px) + 18px)) !important;
+  }
+
+  html[data-virgo-active="1"] body #toast-container:not(.toast-top-full-width):not(.toast-bottom-full-width) > :is(.toast, .toast-success, .toast-error, .toast-info, .toast-warning) {
+    width: min(336px, calc(100vw - 24px)) !important;
+  }
+
+  html[data-virgo-active="1"] body #toast-container > :is(.toast, .toast-success, .toast-error, .toast-info, .toast-warning) {
+    margin-bottom: 7px !important;
+    padding: 10px 13px !important;
+  }
+
+  html[data-virgo-active="1"] body #toast-container > :is(.toast-info, .toast-success, .toast-warning, .toast-error) {
+    padding-left: 44px !important;
+  }
+
+  html[data-virgo-active="1"] body #toast-container > :is(.toast-info, .toast-success, .toast-warning, .toast-error)::before {
+    top: 8px;
+    left: 11px;
+  }
+
+  html[data-virgo-active="1"] body #toast-container > :is(.toast-info, .toast-success, .toast-warning, .toast-error)::after {
+    top: 13px;
+    left: 16px;
+  }
+
+  html[data-virgo-active="1"] body #toast-container button.toast-close-button {
+    top: 6px !important;
+    right: 6px !important;
+    width: 24px !important;
+    height: 24px !important;
+    min-width: 24px !important;
+    min-height: 24px !important;
+    font-size: 15px !important;
+  }
+
   html[data-virgo-active="1"] :is(#DataBank, .dataBankAttachments) .attachmentListItem {
     flex-wrap: wrap !important;
     align-items: center !important;
@@ -16776,6 +16994,8 @@ html[data-virgo-active="1"]:is([data-virgo-ext-dock="open"], [data-virgo-welcome
     #virgo-rail-picker-banner,
     #virgo-rail-dock :is(.virgo-rail-well, .virgo-rail-row, .virgo-rail-row-act, .virgo-rail-strip-btn),
     #virgo-ext-card :is(.virgo-text-colors-toggle, .virgo-text-colors-chevron, .virgo-text-colors-reset, .virgo-color-dot, .virgo-color-clear, .virgo-cp-hex-box),
+    #toast-container > :is(.toast, .toast-success, .toast-error, .toast-info, .toast-warning),
+    #toast-container button.toast-close-button,
     #Backgrounds .bg_example,
     #Backgrounds .bg_folder_tile,
     #Backgrounds #bg-scroll-top
