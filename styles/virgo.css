@@ -7373,8 +7373,10 @@ html[data-virgo-active="1"] #PersonaManagement #user_avatar_block:not(.gridView)
 html[data-virgo-active="1"] #PersonaManagement #user_avatar_block.gridView {
   display: grid !important;
   grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  grid-auto-rows: max-content !important;
   gap: 8px !important;
   align-items: stretch !important;
+  align-content: start !important;
 }
 
 html[data-virgo-active="1"] #PersonaManagement #user_avatar_block.gridView .avatar-container {
@@ -8283,6 +8285,7 @@ html[data-virgo-active="1"] #rm_print_characters_block {
 html[data-virgo-active="1"] #rm_print_characters_block :is(.character_select, .group_select, .bogus_folder_select) {
   align-items: center !important;
   gap: 11px !important;
+  flex-shrink: 0;
 }
 
 html[data-virgo-active="1"] #rm_print_characters_block :is(.character_select, .group_select, .bogus_folder_select) .avatar {
@@ -8389,10 +8392,11 @@ html[data-virgo-active="1"] #rm_print_characters_block .tags_inline .tag {
   color: var(--v-text-muted);
 }
 
-/* 角色网格模式（body.charListGrid）：3 列等宽卡片 + 头像绝对居中 + 名字清晰两行居中展示 */
+/* 角色网格模式（body.charListGrid）：3 列等宽卡片 + 头像绝对居中 + 名字清晰两行居中展示（显式 max-content 行高防高分页 25/50 页时网格行被 height:100% + overflow:hidden 压扁） */
 html[data-virgo-active="1"] body.charListGrid #rm_print_characters_block {
   display: grid !important;
   grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  grid-auto-rows: max-content !important;
   gap: 8px !important;
   align-items: stretch !important;
   align-content: start !important;
