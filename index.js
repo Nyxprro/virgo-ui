@@ -13,7 +13,7 @@ import { createFontManager, FONT_PRESETS, normalizeFontPreset, normalizeFontScop
 import { createEdgeRailManager } from './core/storage-box.js';
 import { createInlineColorPicker } from './core/color-picker.js';
 
-const VERSION = '1.2.4';
+const VERSION = '1.2.5';
 const REPO_SLUG = 'Nyxprro/virgo-ui';
 const SETTINGS_KEY = 'virgoUI';
 const ENABLED_STORAGE_KEY = 'virgo-ui-enabled';

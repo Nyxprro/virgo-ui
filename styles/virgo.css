@@ -5464,12 +5464,12 @@ html[data-virgo-active="1"] :where(.menu_button):not(.fa-solid, .fa-regular, .fa
   font-weight: 500;
 }
 
-html[data-virgo-active="1"] .drawer-content :where(.menu_button):not(.red_button, .redWarningBG, .popup-button-ok, .mes_edit_cancel, .mes_edit_done, .api_button, .virgo-ghost-icon-btn, .active, .toggled) {
+html[data-virgo-active="1"] .drawer-content :where(.menu_button):not(.red_button, .redWarningBG, .popup-button-ok, .mes_edit_cancel, .mes_edit_done, .api_button, .virgo-ghost-icon-btn, .active, .toggled, .world_set, .toggleEnabled, .fav_on) {
   color: var(--v-text-ui);
 }
 
 @media (hover: hover) {
-  html[data-virgo-active="1"] .menu_button:not(.red_button, .redWarningBG, .popup-button-ok, .mes_edit_cancel, .mes_edit_done, .toggleable.toggled, .active, .virgo-ghost-icon-btn, .disabled, [disabled]):hover {
+  html[data-virgo-active="1"] .menu_button:not(.red_button, .redWarningBG, .popup-button-ok, .mes_edit_cancel, .mes_edit_done, .toggleable.toggled, .active, .world_set, .toggleEnabled, .fav_on, .virgo-ghost-icon-btn, .disabled, [disabled]):hover {
     background-color: var(--v-ctrl-hover-bg);
     border-color: var(--v-ctrl-hover-border);
     box-shadow: var(--v-ctrl-hover-shadow);
@@ -5479,7 +5479,7 @@ html[data-virgo-active="1"] .drawer-content :where(.menu_button):not(.red_button
 
 /* 触屏设备屏蔽宿主 style.css 的粘滞 :hover（如 --white30a / --active 残留浮白，且不带 !important 防误伤专属按钮） */
 @media (hover: none) {
-  html[data-virgo-active="1"] .menu_button:not(.red_button, .redWarningBG, .popup-button-ok, .mes_edit_cancel, .mes_edit_done, .toggleable.toggled, .active, .virgo-ghost-icon-btn, .disabled, [disabled]):hover {
+  html[data-virgo-active="1"] .menu_button:not(.red_button, .redWarningBG, .popup-button-ok, .mes_edit_cancel, .mes_edit_done, .toggleable.toggled, .active, .world_set, .toggleEnabled, .fav_on, .virgo-ghost-icon-btn, .disabled, [disabled]):hover {
     background-color: var(--v-ctrl-bg);
     border-color: var(--v-ctrl-border);
     box-shadow: var(--v-ctrl-shadow);
@@ -5507,10 +5507,16 @@ html[data-virgo-active="1"] :where(.menu_button) > :is(i, .fa-solid, .fa-regular
   }
 }
 
-html[data-virgo-active="1"] :where(.menu_button.toggleable.toggled, .menu_button.active) {
+html[data-virgo-active="1"] :where(.menu_button.toggleable.toggled, .menu_button.active, .menu_button.world_set, .menu_button.toggleEnabled) {
   background-color: var(--v-accent-soft) !important;
   border-color: transparent !important;
   color: var(--v-accent) !important;
+}
+
+html[data-virgo-active="1"] :where(.menu_button.fav_on) {
+  background-color: var(--v-warning-bg) !important;
+  border-color: transparent !important;
+  color: var(--v-warning) !important;
 }
 
 /* 全抽屉工具栏纯图标按钮：统一去灰底方框改为轻盈幽灵图标（悬停浮柔雾，带文字按钮保持胶囊） */
@@ -5532,7 +5538,7 @@ html[data-virgo-active="1"] .drawer-content :where(.menu_button.virgo-ghost-icon
 }
 
 @media (hover: hover) {
-  html[data-virgo-active="1"] .drawer-content :where(.menu_button.virgo-ghost-icon-btn, .menu_button:is(.fa-solid, .fa-regular, .fa-brands):empty):not(.disabled, [disabled]):hover {
+  html[data-virgo-active="1"] .drawer-content :where(.menu_button.virgo-ghost-icon-btn, .menu_button:is(.fa-solid, .fa-regular, .fa-brands):empty):not(.disabled, [disabled], .toggleable.toggled, .active, .world_set, .toggleEnabled, .fav_on):hover {
     background-color: var(--v-tint-hover) !important;
     border-color: transparent !important;
     color: var(--v-text-ui) !important;
@@ -5544,9 +5550,35 @@ html[data-virgo-active="1"] .drawer-content :where(.menu_button.virgo-ghost-icon
   transform: scale(0.94);
 }
 
-html[data-virgo-active="1"] .drawer-content :where(.menu_button.virgo-ghost-icon-btn.toggleable.toggled, .menu_button.virgo-ghost-icon-btn.active) {
+/* 抽屉工具栏激活状态（已绑定世界书 .world_set / 启用开关 .toggleEnabled / .active / .toggled 走主题强调色；已收藏 .fav_on 保留琥珀金） */
+html[data-virgo-active="1"] .drawer-content .menu_button:is(.toggleable.toggled, .active, .world_set, .toggleEnabled) {
   background-color: var(--v-accent-soft) !important;
+  border-color: transparent !important;
   color: var(--v-accent) !important;
+}
+
+html[data-virgo-active="1"] .drawer-content .menu_button.fav_on {
+  background-color: var(--v-warning-bg) !important;
+  border-color: transparent !important;
+  color: var(--v-warning) !important;
+}
+
+html[data-virgo-active="1"] .drawer-content .menu_button:is(.toggleable.toggled, .active, .world_set, .toggleEnabled, .fav_on) > :is(i, .fa-solid, .fa-regular) {
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  html[data-virgo-active="1"] .drawer-content .menu_button:is(.toggleable.toggled, .active, .world_set, .toggleEnabled):not(.disabled, [disabled]):hover {
+    background-color: color-mix(in srgb, var(--v-accent) 22%, transparent) !important;
+    border-color: transparent !important;
+    color: var(--v-accent) !important;
+  }
+
+  html[data-virgo-active="1"] .drawer-content .menu_button.fav_on:not(.disabled, [disabled]):hover {
+    background-color: color-mix(in srgb, var(--v-warning) 22%, transparent) !important;
+    border-color: transparent !important;
+    color: var(--v-warning) !important;
+  }
 }
 
 /* 危险类纯图标删除钮（垃圾桶等）：常态克制幽灵化，悬停柔和浮现危险红雾 */
@@ -10985,6 +11017,8 @@ html[data-virgo-active="1"] body #toast-container > :is(.toast, .toast-success, 
   border-radius: 16px !important;
   background-color: var(--v-glass-bg-panel) !important;
   background-image: var(--v-liquid-sheen) !important;
+  background-position: 0 0 !important;
+  background-size: 100% 100% !important;
   backdrop-filter: blur(22px) saturate(155%) !important;
   -webkit-backdrop-filter: blur(22px) saturate(155%) !important;
   border: 1px solid var(--v-liquid-border) !important;
