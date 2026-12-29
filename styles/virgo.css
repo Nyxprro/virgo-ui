@@ -5953,17 +5953,17 @@ html[data-virgo-active="1"] .drawer-content .range-block-counter input {
   text-align: center !important;
 }
 
-/* 8.7 Apple 精致圆角勾选框（限定抽屉与原生弹窗作用域，严禁侵入 #chat 角色卡自绘 HTML 与第三方悬浮窗） */
-html[data-virgo-active="1"] :where(.drawer-content, .popup, #dialogue_popup, #character_popup, #select_chat_popup, #bulk_tag_popup) input[type="checkbox"]:not(.del_checkbox, .swipe_picker_expand_toggle, .displayNone, [hidden], #rm_button_panel_pin, #lm_button_panel_pin, #WI_panel_pin) {
+/* 8.7 Apple 精致圆角勾选框（限定抽屉与原生弹窗作用域，严禁覆写 display 以尊重宿主/插件如正则的隐藏状态框，亦不侵入 #chat 角色卡自绘 HTML 与第三方悬浮窗） */
+html[data-virgo-active="1"] :where(.drawer-content, .popup, #dialogue_popup, #character_popup, #select_chat_popup, #bulk_tag_popup) input[type="checkbox"]:where(:not(.del_checkbox, .swipe_picker_expand_toggle, .displayNone, .sr-only, [hidden], #rm_button_panel_pin, #lm_button_panel_pin, #WI_panel_pin)) {
   -webkit-appearance: none !important;
   appearance: none !important;
-  display: inline-grid;
   width: 16px !important;
   height: 16px !important;
   min-width: 16px !important;
   min-height: 16px !important;
   margin: 0 2px 0 0 !important;
   padding: 0 !important;
+  box-sizing: border-box !important;
   border-radius: 5px !important;
   background-color: var(--v-checkbox-bg) !important;
   border: 1.25px solid var(--v-checkbox-border) !important;
@@ -5978,28 +5978,28 @@ html[data-virgo-active="1"] :where(.drawer-content, .popup, #dialogue_popup, #ch
 }
 
 @media (hover: hover) {
-  html[data-virgo-active="1"] :where(.drawer-content, .popup, #dialogue_popup, #character_popup, #select_chat_popup, #bulk_tag_popup) input[type="checkbox"]:not(.del_checkbox, .swipe_picker_expand_toggle, .displayNone, [hidden], #rm_button_panel_pin, #lm_button_panel_pin, #WI_panel_pin):hover {
+  html[data-virgo-active="1"] :where(.drawer-content, .popup, #dialogue_popup, #character_popup, #select_chat_popup, #bulk_tag_popup) input[type="checkbox"]:where(:not(.del_checkbox, .swipe_picker_expand_toggle, .displayNone, .sr-only, [hidden], #rm_button_panel_pin, #lm_button_panel_pin, #WI_panel_pin)):hover {
     border-color: color-mix(in srgb, var(--v-accent) 62%, var(--v-border-strong)) !important;
     background-color: var(--v-ctrl-hover-bg) !important;
   }
 }
 
-html[data-virgo-active="1"] :where(.drawer-content, .popup, #dialogue_popup, #character_popup, #select_chat_popup, #bulk_tag_popup) input[type="checkbox"]:not(.del_checkbox, .swipe_picker_expand_toggle, .displayNone, [hidden], #rm_button_panel_pin, #lm_button_panel_pin, #WI_panel_pin):focus-visible {
+html[data-virgo-active="1"] :where(.drawer-content, .popup, #dialogue_popup, #character_popup, #select_chat_popup, #bulk_tag_popup) input[type="checkbox"]:where(:not(.del_checkbox, .swipe_picker_expand_toggle, .displayNone, .sr-only, [hidden], #rm_button_panel_pin, #lm_button_panel_pin, #WI_panel_pin)):focus-visible {
   box-shadow: 0 0 0 2.5px var(--v-accent-soft) !important;
 }
 
-html[data-virgo-active="1"] :where(.drawer-content, .popup, #dialogue_popup, #character_popup, #select_chat_popup, #bulk_tag_popup) input[type="checkbox"]:not(.del_checkbox, .swipe_picker_expand_toggle, .displayNone, [hidden], #rm_button_panel_pin, #lm_button_panel_pin, #WI_panel_pin):checked {
+html[data-virgo-active="1"] :where(.drawer-content, .popup, #dialogue_popup, #character_popup, #select_chat_popup, #bulk_tag_popup) input[type="checkbox"]:where(:not(.del_checkbox, .swipe_picker_expand_toggle, .displayNone, .sr-only, [hidden], #rm_button_panel_pin, #lm_button_panel_pin, #WI_panel_pin)):checked {
   background-color: var(--v-accent) !important;
   border-color: var(--v-accent) !important;
   box-shadow: 0 1px 3px var(--v-accent-soft) !important;
 }
 
-html[data-virgo-active="1"] :where(.drawer-content, .popup, #dialogue_popup, #character_popup, #select_chat_popup, #bulk_tag_popup) input[type="checkbox"]:not(.del_checkbox, .swipe_picker_expand_toggle, .displayNone, [hidden], #rm_button_panel_pin, #lm_button_panel_pin, #WI_panel_pin):disabled {
+html[data-virgo-active="1"] :where(.drawer-content, .popup, #dialogue_popup, #character_popup, #select_chat_popup, #bulk_tag_popup) input[type="checkbox"]:where(:not(.del_checkbox, .swipe_picker_expand_toggle, .displayNone, .sr-only, [hidden], #rm_button_panel_pin, #lm_button_panel_pin, #WI_panel_pin)):disabled {
   opacity: 0.42 !important;
   cursor: not-allowed !important;
 }
 
-html[data-virgo-active="1"] :where(.drawer-content, .popup, #dialogue_popup, #character_popup, #select_chat_popup, #bulk_tag_popup) input[type="checkbox"]:not(.del_checkbox, .swipe_picker_expand_toggle, .displayNone, [hidden], #rm_button_panel_pin, #lm_button_panel_pin, #WI_panel_pin)::before {
+html[data-virgo-active="1"] :where(.drawer-content, .popup, #dialogue_popup, #character_popup, #select_chat_popup, #bulk_tag_popup) input[type="checkbox"]:where(:not(.del_checkbox, .swipe_picker_expand_toggle, .displayNone, .sr-only, [hidden], #rm_button_panel_pin, #lm_button_panel_pin, #WI_panel_pin))::before {
   content: "" !important;
   display: block !important;
   width: 14px !important;
@@ -6022,7 +6022,7 @@ html[data-virgo-active="1"] :where(.drawer-content, .popup, #dialogue_popup, #ch
   transition: transform 170ms var(--v-spring), opacity 130ms ease !important;
 }
 
-html[data-virgo-active="1"] :where(.drawer-content, .popup, #dialogue_popup, #character_popup, #select_chat_popup, #bulk_tag_popup) input[type="checkbox"]:not(.del_checkbox, .swipe_picker_expand_toggle, .displayNone, [hidden], #rm_button_panel_pin, #lm_button_panel_pin, #WI_panel_pin):checked::before {
+html[data-virgo-active="1"] :where(.drawer-content, .popup, #dialogue_popup, #character_popup, #select_chat_popup, #bulk_tag_popup) input[type="checkbox"]:where(:not(.del_checkbox, .swipe_picker_expand_toggle, .displayNone, .sr-only, [hidden], #rm_button_panel_pin, #lm_button_panel_pin, #WI_panel_pin)):checked::before {
   transform: scale(1) !important;
   opacity: 1 !important;
 }
@@ -9912,6 +9912,83 @@ html[data-virgo-active="1"] #virgo-ext-card .virgo-font-status[data-tone="danger
   html[data-virgo-active="1"] #rm_extensions_block #extensions_settings,
   html[data-virgo-active="1"] #rm_extensions_block #extensions_settings2 {
     flex: 1 0 100% !important;
+  }
+
+  /* 手机端适度收紧顶层扩展卡左右内边距，释放正则及各类插件内容横向空间 */
+  html[data-virgo-active="1"] #rm_extensions_block .inline-drawer:where(:not(.inline-drawer *)) > .inline-drawer-content {
+    padding: 10px 9px 12px 9px !important;
+  }
+
+  /* 手机端正则单排：名称锚定 13px UI 字阶 + 适度收紧行隙与图标宽（保留 28px 纵高），不撑高一屏行数 */
+  html[data-virgo-active="1"] #rm_extensions_block .regex-script-label {
+    align-items: center !important;
+    gap: 4px !important;
+    padding: 2px 4px !important;
+  }
+
+  html[data-virgo-active="1"] #rm_extensions_block .regex-script-label .regex_script_name {
+    font-size: 13px !important;
+    line-height: 1.35;
+    min-width: 0;
+  }
+
+  html[data-virgo-active="1"] #rm_extensions_block .regex-script-label .flex-container {
+    gap: 2px !important;
+    align-items: center;
+  }
+
+  html[data-virgo-active="1"] #rm_extensions_block .regex-script-label .margin-r5 {
+    margin-right: 2px !important;
+  }
+
+  html[data-virgo-active="1"] #rm_extensions_block .regex-script-label .menu_button {
+    min-width: 24px !important;
+    min-height: 28px !important;
+    padding: 4px 5px !important;
+  }
+
+  /* 手机端酒馆助手（JS-Slash-Runner）单排脚本/文件夹兼容：清理 --spacing=mainFontSize 放大的冗余留白（p-1 / mr-0.5），绝不覆写 display 保护 Vue v-show */
+  html[data-virgo-active="1"] #rm_extensions_block .TH-custom-tailwind .p-1 {
+    padding: 8px !important;
+  }
+
+  html[data-virgo-active="1"] #rm_extensions_block .TH-custom-tailwind [data-type="script"] {
+    padding: 4px 5px !important;
+  }
+
+  html[data-virgo-active="1"] #rm_extensions_block .TH-custom-tailwind [data-type="script"] > .overflow-hidden,
+  html[data-virgo-active="1"] #rm_extensions_block .TH-custom-tailwind [data-type="folder"] > div:first-child > .overflow-hidden {
+    margin-left: 5px !important;
+    font-size: 13px !important;
+    line-height: 1.35;
+  }
+
+  html[data-virgo-active="1"] #rm_extensions_block .TH-custom-tailwind [data-type="script"] > .flex-nowrap {
+    gap: 3px !important;
+    margin-left: 4px;
+  }
+
+  html[data-virgo-active="1"] #rm_extensions_block .TH-custom-tailwind [data-type="script"] .menu_button {
+    margin-right: 0 !important;
+    min-width: 24px !important;
+    min-height: 28px !important;
+    padding: 4px 5px !important;
+  }
+
+  html[data-virgo-active="1"] #rm_extensions_block .TH-custom-tailwind [data-type="folder"] > div:first-child {
+    padding: 4px 5px !important;
+  }
+
+  html[data-virgo-active="1"] #rm_extensions_block .TH-custom-tailwind [data-type="folder"] > div:first-child > i.fa-solid {
+    margin-left: 4px !important;
+  }
+
+  html[data-virgo-active="1"] #rm_extensions_block .TH-custom-tailwind [data-type="folder"] > div:first-child > .shrink-0 > div:first-child {
+    margin-right: 2px !important;
+  }
+
+  html[data-virgo-active="1"] #rm_extensions_block .TH-custom-tailwind [data-type="folder"] > .p-0\.5 {
+    padding: 4px !important;
   }
 
   html[data-virgo-active="1"] #virgo-ext-card #virgo_ui_theme_palette,
