@@ -625,15 +625,33 @@ export function createDrawersManager({ narrowScreenMedia } = {}) {
 
         // 5. 手机/纯触屏原生提示词移除键（🔗/）防误触二次点击确认（零 DOM 注入，严格跳过柏宝箱 Vue 列表与桌面鼠标）
         let armedDetachEl = null;
+        let armedDetachRow = null;
         let armedDetachTimer = 0;
         let armedDetachOrigTitle = null;
         let armedDetachToast = null;
 
         const dismissDetachToast = () => {
-            try {
-                armedDetachToast?.remove?.();
-            } catch {}
+            const toast = armedDetachToast;
             armedDetachToast = null;
+            if (!toast) return;
+            try {
+                if (
+                    typeof toast.stop === 'function' &&
+                    typeof toast.hide === 'function' &&
+                    typeof window.toastr?.remove === 'function'
+                ) {
+                    // 规避 toastr v2.1.3 两个已知坑：必须先 hide() 才删节点，且若内含聚焦元素 remove() 会误端整个容器
+                    if (doc.activeElement && toast[0]?.contains?.(doc.activeElement)) {
+                        try {
+                            doc.activeElement.blur?.();
+                        } catch {}
+                    }
+                    toast.stop(true, true).hide();
+                    window.toastr.remove(toast);
+                } else {
+                    toast.remove?.();
+                }
+            } catch {}
         };
 
         const clearArmedDetach = () => {
@@ -649,12 +667,17 @@ export function createDrawersManager({ narrowScreenMedia } = {}) {
                 armedDetachEl = null;
                 armedDetachOrigTitle = null;
             }
+            if (armedDetachRow) {
+                armedDetachRow.classList.remove('virgo-detach-row-armed');
+                armedDetachRow = null;
+            }
             dismissDetachToast();
         };
 
         const isNativeDetachBtn = (target) => {
-            if (!(target instanceof Element)) return null;
-            const btn = target.closest('.prompt-manager-detach-action');
+            const targetEl = target instanceof Element ? target : target?.parentElement;
+            if (!(targetEl instanceof Element)) return null;
+            const btn = targetEl.closest('.prompt-manager-detach-action');
             if (!btn || btn.classList.contains('bai-bai-preset-prompt-action-button')) return null;
             const list = btn.closest('#completion_prompt_manager_list');
             if (!list || list.parentElement?.classList.contains('bai-bai-preset-vue-list-host')) return null;
@@ -663,7 +686,8 @@ export function createDrawersManager({ narrowScreenMedia } = {}) {
 
         const onDetachOutsidePointerDown = (e) => {
             if (!active || !armedDetachEl) return;
-            if (e.target instanceof Element && armedDetachEl.contains(e.target)) return;
+            const targetEl = e.target instanceof Element ? e.target : e.target?.parentElement;
+            if (targetEl instanceof Element && armedDetachEl.contains(targetEl)) return;
             clearArmedDetach();
         };
 
@@ -689,14 +713,18 @@ export function createDrawersManager({ narrowScreenMedia } = {}) {
             e.stopPropagation();
             clearArmedDetach();
             armedDetachEl = btn;
+            armedDetachRow = btn.closest('li.completion_prompt_manager_prompt');
             armedDetachOrigTitle = btn.getAttribute('title');
             btn.classList.add('virgo-detach-armed');
             btn.setAttribute('data-virgo-detach-armed', '1');
             btn.setAttribute('title', '再点一次移出列表');
+            armedDetachRow?.classList.add('virgo-detach-row-armed');
             armedDetachToast = window.toastr?.info('防误触：再点一次移出该预设条目', 'Virgo UI', {
                 timeOut: 2200,
                 extendedTimeOut: 200,
-                progressBar: false
+                progressBar: false,
+                preventDuplicates: false,
+                closeButton: false
             });
             armedDetachTimer = window.setTimeout(clearArmedDetach, DETACH_ARM_TIMEOUT_MS);
         };

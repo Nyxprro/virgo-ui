@@ -1945,9 +1945,9 @@ html[data-virgo-active="1"]:not([data-virgo-font="system"]) body {
   font-family: var(--mainFontFamily) !important;
 }
 
-/* 默认纯色护眼模式与主页画廊态隐藏底层壁纸层（含 visibility: hidden 以同步清除 TauriTavern 手机端原生状态栏/底栏壁纸条带，根治主页与 iOS/Android 安全区露壁纸）；开启「透显聊天背景壁纸」或停用扩展即刻恢复 */
-html[data-virgo-active="1"]:not([data-virgo-bg-translucent="1"]) :is(#bg1, #bg_custom, #bg_video),
-html[data-virgo-active="1"][data-virgo-welcome="1"] :is(#bg1, #bg_custom, #bg_video) {
+/* 默认纯色护眼模式与主页画廊态隐藏底层壁纸层（含 visibility: hidden 以同步清除 TauriTavern 手机端原生状态栏/底栏壁纸条带，根治主页与 iOS/Android 安全区露壁纸；同步覆盖星仪引擎静态预模糊壁纸层防切页闪屏）；开启「透显聊天背景壁纸」或停用扩展即刻恢复 */
+html[data-virgo-active="1"]:not([data-virgo-bg-translucent="1"]) :is(#bg1, #bg_custom, #bg_video, #omnic-static-blur-layer),
+html[data-virgo-active="1"][data-virgo-welcome="1"] :is(#bg1, #bg_custom, #bg_video, #omnic-static-blur-layer) {
   opacity: 0 !important;
   visibility: hidden !important;
 }
@@ -2299,6 +2299,11 @@ html[data-virgo-active="1"][data-virgo-bg-translucent="1"]:not([data-virgo-welco
   z-index: 0;
   pointer-events: none;
   background-color: color-mix(in srgb, var(--v-canvas) var(--virgo-bg-mask-pct, 65%), transparent);
+}
+
+/* 兼容星仪引擎（omnic-core-engine）静态预模糊壁纸层：在透显壁纸态将其沉至 z-index: -1（仍盖于 #bg1 之上但位于 body::before 护眼压暗层之下），确保背景透明度滑块正常生效 */
+html[data-virgo-active="1"][data-virgo-bg-translucent="1"]:not([data-virgo-welcome="1"]).st-oce-tt-on.st-oce-static-blur #omnic-static-blur-layer {
+  z-index: -1 !important;
 }
 
 html[data-virgo-active="1"][data-virgo-bg-translucent="1"]:not([data-virgo-welcome="1"]) #chat {
@@ -6624,6 +6629,7 @@ html[data-virgo-active="1"] #completion_prompt_manager :not(.bai-bai-preset-vue-
 }
 
 html[data-virgo-active="1"] #completion_prompt_manager :not(.bai-bai-preset-vue-list-host) > #completion_prompt_manager_list li.completion_prompt_manager_prompt > .drag-handle.ui-sortable-handle {
+  inset-inline-start: 2px;
   flex: 0 0 18px;
   width: 18px;
   padding: 0;
@@ -6662,6 +6668,8 @@ html[data-virgo-active="1"] #completion_prompt_manager :not(.bai-bai-preset-vue-
   margin-left: 0 !important;
   line-height: 1;
   vertical-align: middle;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
   -webkit-text-fill-color: currentColor !important;
   transition: color 140ms ease, opacity 140ms ease, background-color 140ms ease, transform 140ms ease !important;
 }
@@ -6671,7 +6679,11 @@ html[data-virgo-active="1"] #completion_prompt_manager :not(.bai-bai-preset-vue-
   opacity: 0.48;
 }
 
-/* 手机/纯触屏移除键二次确认激活态（零布局抖动内描边柔红胶囊） */
+/* 手机/纯触屏移除键二次确认激活态（零布局抖动内描边柔红胶囊；禁用行武装时短暂恢复整行 opacity 1 防红胶囊偏暗） */
+html[data-virgo-active="1"] #completion_prompt_manager :not(.bai-bai-preset-vue-list-host) > #completion_prompt_manager_list li.completion_prompt_manager_prompt.completion_prompt_manager_prompt_disabled.virgo-detach-row-armed {
+  opacity: 1 !important;
+}
+
 html[data-virgo-active="1"] #completion_prompt_manager :not(.bai-bai-preset-vue-list-host) > #completion_prompt_manager_list li.completion_prompt_manager_prompt .prompt_manager_prompt_controls > .prompt-manager-detach-action.virgo-detach-armed {
   color: var(--v-danger) !important;
   background-color: var(--v-danger-bg) !important;
@@ -15769,8 +15781,8 @@ html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-act-btn.
     font-size: 15px;
   }
 
-  /* 手机端热区区分：缩小移除键并在其右侧留 5px 安全隔离沟，放大高频编辑键（28×30）与开关（26×30）防误触 */
-  html[data-virgo-active="1"] #completion_prompt_manager :not(.bai-bai-preset-vue-list-host) > #completion_prompt_manager_list li.completion_prompt_manager_prompt .prompt_manager_prompt_controls > span:first-child:not(.bai-bai-preset-prompt-icon-button):not(.bai-bai-preset-prompt-action-button):not(.bai-bai-preset-prompt-actions) {
+  /* 手机端热区区分：缩小移除键并在其右侧留 5px 安全隔离沟，放大高频编辑键（28×30）与开关（26×30）防误触（动作类名优先 + 位置兜底严格互斥） */
+  html[data-virgo-active="1"] #completion_prompt_manager :not(.bai-bai-preset-vue-list-host) > #completion_prompt_manager_list li.completion_prompt_manager_prompt .prompt_manager_prompt_controls > :is(.prompt-manager-detach-action, span:first-child:not(.prompt-manager-edit-action):not(.prompt-manager-toggle-action)):not(.bai-bai-preset-prompt-icon-button):not(.bai-bai-preset-prompt-action-button):not(.bai-bai-preset-prompt-actions) {
     width: 20px;
     height: 28px;
     flex: 0 1 20px;
@@ -15778,7 +15790,7 @@ html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-act-btn.
     margin-right: 4px !important;
   }
 
-  html[data-virgo-active="1"] #completion_prompt_manager :not(.bai-bai-preset-vue-list-host) > #completion_prompt_manager_list li.completion_prompt_manager_prompt .prompt_manager_prompt_controls > :is(.prompt-manager-edit-action, span:nth-child(2)):not(.bai-bai-preset-prompt-icon-button):not(.bai-bai-preset-prompt-action-button):not(.bai-bai-preset-prompt-actions) {
+  html[data-virgo-active="1"] #completion_prompt_manager :not(.bai-bai-preset-vue-list-host) > #completion_prompt_manager_list li.completion_prompt_manager_prompt .prompt_manager_prompt_controls > :is(.prompt-manager-edit-action, span:nth-child(2):not(.prompt-manager-detach-action):not(.prompt-manager-toggle-action)):not(.bai-bai-preset-prompt-icon-button):not(.bai-bai-preset-prompt-action-button):not(.bai-bai-preset-prompt-actions) {
     width: 28px;
     height: 30px;
     flex: 0 1 28px;
@@ -15786,7 +15798,7 @@ html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-act-btn.
     font-size: 13.5px;
   }
 
-  html[data-virgo-active="1"] #completion_prompt_manager :not(.bai-bai-preset-vue-list-host) > #completion_prompt_manager_list li.completion_prompt_manager_prompt .prompt_manager_prompt_controls > :is(.prompt-manager-toggle-action, span:nth-child(3)):not(.bai-bai-preset-prompt-icon-button):not(.bai-bai-preset-prompt-action-button):not(.bai-bai-preset-prompt-actions) {
+  html[data-virgo-active="1"] #completion_prompt_manager :not(.bai-bai-preset-vue-list-host) > #completion_prompt_manager_list li.completion_prompt_manager_prompt .prompt_manager_prompt_controls > :is(.prompt-manager-toggle-action, span:nth-child(3):not(.prompt-manager-detach-action):not(.prompt-manager-edit-action)):not(.bai-bai-preset-prompt-icon-button):not(.bai-bai-preset-prompt-action-button):not(.bai-bai-preset-prompt-actions) {
     width: 26px;
     height: 30px;
     flex: 0 1 26px;
@@ -17175,6 +17187,21 @@ html[data-virgo-active="1"] body.no-blur :is(
   #toast-container > :is(.toast, .toast-success, .toast-error, .toast-info, .toast-warning)
 ) {
   --ac-color-background: var(--v-panel-noblur-bg);
+  background-color: var(--v-panel-noblur-bg) !important;
+  background-image: var(--v-panel-sheen) !important;
+}
+
+/* 兼容星仪引擎（omnic-core-engine）默认「毛玻璃剥离」：不抢回 backdrop-filter 保留其 GPU 省电，仅对被剥离模糊的 L2 抽屉/浮层菜单衔接无模糊高不透明度保底（全 9 套配色同步，未装星仪 0 命中） */
+html[data-virgo-active="1"].st-oce-tt-on.st-oce-tt-strip-blur :is(
+  .drawer-content,
+  #character_popup,
+  #floatingPrompt,
+  #cfgConfig,
+  #logprobsViewer,
+  .list-group,
+  #options,
+  #extensionsMenu
+) {
   background-color: var(--v-panel-noblur-bg) !important;
   background-image: var(--v-panel-sheen) !important;
 }
