@@ -6555,7 +6555,10 @@ html[data-virgo-active="1"] #completion_prompt_manager #completion_prompt_manage
   border: 1px solid var(--v-chip-border) !important;
   box-shadow: var(--v-chip-shadow);
   border-radius: 9px !important;
-  padding: 6px 9px !important;
+  padding-top: 6px !important;
+  padding-bottom: 6px !important;
+  padding-right: 9px !important;
+  padding-left: 9px;
   margin-bottom: 0 !important;
   color: var(--v-text-ui) !important;
   font-size: 12.5px;
@@ -6606,6 +6609,108 @@ html[data-virgo-active="1"] #completion_prompt_manager #completion_prompt_manage
 /* 原生 4fr 网格列（ST 3 列 / TT 4 列）无柏宝箱时同样防长条目名横向顶穿，不触碰 grid-template-columns */
 html[data-virgo-active="1"] #completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt .completion_prompt_manager_prompt_name {
   min-width: 0;
+}
+
+/* 原生提示词列表专享精修（严格避开柏宝箱 Vue 列表容器 .bai-bai-preset-vue-list-host，零影响已装柏宝箱用户）：
+   通过安全无 !important 的 Flex 单行布局统一兼容 ST 3 列 / TT 4 列并收回右侧 45px 死空间，消除满屏血红断链与 TT -webkit-text-fill-color 双重变淡 */
+html[data-virgo-active="1"] #completion_prompt_manager :not(.bai-bai-preset-vue-list-host) > #completion_prompt_manager_list {
+  gap: 4px;
+}
+
+html[data-virgo-active="1"] #completion_prompt_manager :not(.bai-bai-preset-vue-list-host) > #completion_prompt_manager_list li.completion_prompt_manager_prompt:not(.completion_prompt_manager_prompt_invisible):not(.displayNone):not([hidden]):not(.hidden) {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+html[data-virgo-active="1"] #completion_prompt_manager :not(.bai-bai-preset-vue-list-host) > #completion_prompt_manager_list li.completion_prompt_manager_prompt > .drag-handle.ui-sortable-handle {
+  flex: 0 0 18px;
+  width: 18px;
+  padding: 0;
+  justify-content: center;
+}
+
+html[data-virgo-active="1"] #completion_prompt_manager :not(.bai-bai-preset-vue-list-host) > #completion_prompt_manager_list li.completion_prompt_manager_prompt .completion_prompt_manager_prompt_name {
+  flex: 1 1 0%;
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+
+html[data-virgo-active="1"] #completion_prompt_manager :not(.bai-bai-preset-vue-list-host) > #completion_prompt_manager_list li.completion_prompt_manager_prompt > span:not(.drag-handle):not(.completion_prompt_manager_prompt_name):not(.prompt_manager_prompt_tokens) {
+  flex: 0 0 auto;
+  min-width: 76px;
+}
+
+html[data-virgo-active="1"] #completion_prompt_manager :not(.bai-bai-preset-vue-list-host) > #completion_prompt_manager_list li.completion_prompt_manager_prompt .prompt_manager_prompt_controls {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  width: 100%;
+  font-size: 16px;
+}
+
+html[data-virgo-active="1"] #completion_prompt_manager :not(.bai-bai-preset-vue-list-host) > #completion_prompt_manager_list li.completion_prompt_manager_prompt .prompt_manager_prompt_controls > span:not(.bai-bai-preset-prompt-icon-button):not(.bai-bai-preset-prompt-action-button):not(.bai-bai-preset-prompt-actions) {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 26px;
+  flex: 0 1 24px;
+  min-width: 18px;
+  margin-left: 0 !important;
+  line-height: 1;
+  vertical-align: middle;
+  -webkit-text-fill-color: currentColor !important;
+  transition: color 140ms ease, opacity 140ms ease !important;
+}
+
+html[data-virgo-active="1"] #completion_prompt_manager :not(.bai-bai-preset-vue-list-host) > #completion_prompt_manager_list li.completion_prompt_manager_prompt .prompt_manager_prompt_controls > :is(.prompt-manager-detach-action, .prompt-manager-edit-action) {
+  color: var(--v-text-muted) !important;
+  opacity: 0.48;
+}
+
+html[data-virgo-active="1"] #completion_prompt_manager :not(.bai-bai-preset-vue-list-host) > #completion_prompt_manager_list li.completion_prompt_manager_prompt:not(.completion_prompt_manager_prompt_disabled) .prompt_manager_prompt_controls > .prompt-manager-toggle-action {
+  color: var(--v-accent) !important;
+  opacity: 0.9 !important;
+}
+
+html[data-virgo-active="1"] #completion_prompt_manager :not(.bai-bai-preset-vue-list-host) > #completion_prompt_manager_list li.completion_prompt_manager_prompt.completion_prompt_manager_prompt_disabled .prompt_manager_prompt_controls > .prompt-manager-toggle-action {
+  color: var(--v-text-muted) !important;
+  opacity: 0.62;
+}
+
+html[data-virgo-active="1"] #completion_prompt_manager :not(.bai-bai-preset-vue-list-host) > #completion_prompt_manager_list li.completion_prompt_manager_prompt .prompt_manager_prompt_tokens {
+  flex: 0 0 auto;
+  min-width: 32px;
+  text-align: right;
+  white-space: nowrap;
+  color: var(--v-text-muted);
+  opacity: 0.72;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (hover: hover) {
+  html[data-virgo-active="1"] #completion_prompt_manager :not(.bai-bai-preset-vue-list-host) > #completion_prompt_manager_list li.completion_prompt_manager_prompt .prompt_manager_prompt_controls > .prompt-manager-detach-action:hover {
+    color: var(--v-danger) !important;
+    opacity: 1;
+  }
+
+  html[data-virgo-active="1"] #completion_prompt_manager :not(.bai-bai-preset-vue-list-host) > #completion_prompt_manager_list li.completion_prompt_manager_prompt .prompt_manager_prompt_controls > .prompt-manager-edit-action:hover {
+    color: var(--v-text-ui) !important;
+    opacity: 1;
+  }
+
+  html[data-virgo-active="1"] #completion_prompt_manager :not(.bai-bai-preset-vue-list-host) > #completion_prompt_manager_list li.completion_prompt_manager_prompt:not(.completion_prompt_manager_prompt_disabled) .prompt_manager_prompt_controls > .prompt-manager-toggle-action:hover {
+    opacity: 1 !important;
+  }
+
+  html[data-virgo-active="1"] #completion_prompt_manager :not(.bai-bai-preset-vue-list-host) > #completion_prompt_manager_list li.completion_prompt_manager_prompt.completion_prompt_manager_prompt_disabled .prompt_manager_prompt_controls > .prompt-manager-toggle-action:hover {
+    color: var(--v-text-ui) !important;
+    opacity: 0.92;
+  }
 }
 
 /* 提示词列表底栏：锁定下拉框可弹性收缩（flex: 1 1 110px; min-width: 0），375px+ 与桌面保持清爽单行，超窄屏或多插件按钮自动优雅折行，杜绝 iOS WebKit 顶出裁切 */
@@ -13456,16 +13561,42 @@ html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-act-btn.
     background-color: var(--v-tint-active) !important;
   }
 
-  /* 顶部微光把手：加粗加长并加高隐形触控热区至 30px 方便手指轻点唤出 */
+  /* 顶部微光把手：微下移避开系统状态栏，扩大触控热区并根治 border-box 下沉浸 safe-area 吃掉下方热区的 Bug */
   html[data-virgo-active="1"] #virgo-top-sensor {
-    height: 30px !important;
-    width: min(200px, 52vw) !important;
-    padding-top: max(7px, env(safe-area-inset-top, 0px)) !important;
+    box-sizing: border-box !important;
+    height: max(38px, calc(env(safe-area-inset-top, 0px) + 32px)) !important;
+    width: min(220px, 56vw) !important;
+    padding-top: max(10px, calc(env(safe-area-inset-top, 0px) + 6px)) !important;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
   }
 
   html[data-virgo-active="1"] #virgo-top-sensor::after {
-    width: 76px !important;
+    width: 80px !important;
     height: 5px !important;
+  }
+
+  html[data-virgo-active="1"]:not([data-virgo-bar="open"]) #virgo-top-sensor:active::after {
+    width: 92px !important;
+    background-color: var(--v-indicator-hover) !important;
+  }
+
+  /* 原生提示词列表纯触屏按压反馈（零粘滞 :hover，仅作用于非柏宝箱 Vue 列表） */
+  html[data-virgo-active="1"] #completion_prompt_manager :not(.bai-bai-preset-vue-list-host) > #completion_prompt_manager_list li.completion_prompt_manager_prompt .prompt_manager_prompt_controls > .prompt-manager-detach-action:active {
+    color: var(--v-danger) !important;
+    opacity: 1;
+  }
+
+  html[data-virgo-active="1"] #completion_prompt_manager :not(.bai-bai-preset-vue-list-host) > #completion_prompt_manager_list li.completion_prompt_manager_prompt .prompt_manager_prompt_controls > .prompt-manager-edit-action:active {
+    color: var(--v-text-ui) !important;
+    opacity: 1;
+  }
+
+  /* 全面屏纯触屏平板/手机未固定顶栏态：确保首楼与「显示更多消息」位于顶部把手下方 */
+  html[data-virgo-active="1"]:not([data-virgo-welcome="1"]):not([data-virgo-pinned="1"]) #chat {
+    padding-top: max(30px, calc(env(safe-area-inset-top, 0px) + 26px)) !important;
   }
 
   /* 主页海报卡右上角操作（方案 A）：触屏默认收折为单枚极轻 28px 雾玻璃 ⋯ 圆钮（不抢立绘、防滑卡误点删除），轻点后原地平滑展开操作胶囊 */
@@ -13801,15 +13932,20 @@ html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-act-btn.
     );
   }
 
-  /* --- 1) 手机端顶栏：加粗顶部把手 + 窄屏紧凑图标 + 胶囊内顺滑横向滚动 --- */
+  /* --- 1) 手机端顶栏：加粗加宽顶部把手与均衡热区 + 窄屏紧凑图标 --- */
   html[data-virgo-active="1"] #virgo-top-sensor {
-    height: 30px !important;
-    width: min(200px, 52vw) !important;
-    padding-top: max(7px, env(safe-area-inset-top, 0px)) !important;
+    box-sizing: border-box !important;
+    height: max(38px, calc(env(safe-area-inset-top, 0px) + 32px)) !important;
+    width: min(220px, 56vw) !important;
+    padding-top: max(10px, calc(env(safe-area-inset-top, 0px) + 6px)) !important;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
   }
 
   html[data-virgo-active="1"] #virgo-top-sensor::after {
-    width: 76px !important;
+    width: 80px !important;
     height: 5px !important;
   }
 
@@ -14086,7 +14222,7 @@ html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-act-btn.
   html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="list"] .welcomePanel,
   html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="list"] body.bubblechat .welcomePanel {
     margin: 0 auto !important;
-    padding: max(28px, calc(env(safe-area-inset-top, 0px) + 22px)) 14px calc(104px + env(safe-area-inset-bottom, 0px)) 14px !important;
+    padding: max(40px, calc(env(safe-area-inset-top, 0px) + 36px)) 14px calc(104px + env(safe-area-inset-bottom, 0px)) 14px !important;
     gap: 14px !important;
     box-sizing: border-box !important;
   }
@@ -14249,7 +14385,7 @@ html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-act-btn.
   html[data-virgo-active="1"]:not([data-virgo-welcome="1"]) #chat {
     scrollbar-gutter: auto !important;
     scrollbar-width: none !important;
-    padding: max(22px, calc(env(safe-area-inset-top, 0px) + 18px)) 8px var(--virgo-composer-pad, 120px) 8px !important;
+    padding: max(30px, calc(env(safe-area-inset-top, 0px) + 26px)) 8px var(--virgo-composer-pad, 120px) 8px !important;
   }
 
   html[data-virgo-active="1"][data-virgo-pinned="1"]:not([data-virgo-welcome="1"]):not([data-tt-drawer-bar]) #sheld {
@@ -15593,6 +15729,45 @@ html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-act-btn.
     flex-direction: column !important;
     flex-wrap: wrap !important;
     align-items: stretch !important;
+  }
+
+  /* 手机端原生提示词列表单行扩容（严格避开柏宝箱 Vue 列表，收回右侧词符与手柄死空间 +46px 给标题，兼顾 5 位数词符不截断与 ST 原生手柄 20px） */
+  html[data-virgo-active="1"] #completion_prompt_manager :not(.bai-bai-preset-vue-list-host) > #completion_prompt_manager_list {
+    padding: 5px !important;
+  }
+
+  html[data-virgo-active="1"] #completion_prompt_manager :where(:not(.bai-bai-preset-vue-list-host)) > #completion_prompt_manager_list li.completion_prompt_manager_prompt {
+    padding-right: 7px !important;
+    padding-left: 7px;
+  }
+
+  html[data-virgo-active="1"] #completion_prompt_manager :not(.bai-bai-preset-vue-list-host) > #completion_prompt_manager_list li.completion_prompt_manager_prompt:not(.completion_prompt_manager_prompt_invisible):not(.displayNone):not([hidden]):not(.hidden) {
+    gap: 3px;
+  }
+
+  html[data-virgo-active="1"] #completion_prompt_manager :not(.bai-bai-preset-vue-list-host) > #completion_prompt_manager_list li.completion_prompt_manager_prompt .completion_prompt_manager_prompt_name .fa-fw {
+    width: 13px;
+    font-size: 11px;
+  }
+
+  html[data-virgo-active="1"] #completion_prompt_manager :not(.bai-bai-preset-vue-list-host) > #completion_prompt_manager_list li.completion_prompt_manager_prompt > span:not(.drag-handle):not(.completion_prompt_manager_prompt_name):not(.prompt_manager_prompt_tokens) {
+    min-width: 68px;
+  }
+
+  html[data-virgo-active="1"] #completion_prompt_manager :not(.bai-bai-preset-vue-list-host) > #completion_prompt_manager_list li.completion_prompt_manager_prompt .prompt_manager_prompt_controls {
+    gap: 1px;
+    font-size: 15px;
+  }
+
+  html[data-virgo-active="1"] #completion_prompt_manager :not(.bai-bai-preset-vue-list-host) > #completion_prompt_manager_list li.completion_prompt_manager_prompt .prompt_manager_prompt_controls > span:not(.bai-bai-preset-prompt-icon-button):not(.bai-bai-preset-prompt-action-button):not(.bai-bai-preset-prompt-actions) {
+    width: 22px;
+    flex: 0 1 22px;
+    min-width: 18px;
+  }
+
+  html[data-virgo-active="1"] #completion_prompt_manager :not(.bai-bai-preset-vue-list-host) > #completion_prompt_manager_list li.completion_prompt_manager_prompt .prompt_manager_prompt_tokens {
+    min-width: 28px;
+    font-size: 11px;
   }
 
   /* 提示词编辑浮窗与管理扩展弹窗窄屏紧凑化 */
@@ -17113,7 +17288,8 @@ html[data-virgo-active="1"]:is([data-virgo-ext-dock="open"], [data-virgo-welcome
     #toast-container button.toast-close-button,
     #Backgrounds .bg_example,
     #Backgrounds .bg_folder_tile,
-    #Backgrounds #bg-scroll-top
+    #Backgrounds #bg-scroll-top,
+    #completion_prompt_manager :not(.bai-bai-preset-vue-list-host) > #completion_prompt_manager_list li.completion_prompt_manager_prompt .prompt_manager_prompt_controls > span
   ),
   html[data-virgo-active="1"] #chat .mes > input[type="checkbox"].del_checkbox::before,
   html[data-virgo-active="1"] #send_form .mes_stop::after,
