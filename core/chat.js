@@ -53,8 +53,9 @@ const USER_DEFAULT_FP = new Uint8Array([
     71,58,47,38,32,25,24,23,23,23,25,31,38,47,58,71,
     101,101,101,101,101,100,99,99,99,99,100,101,101,101,101,101
 ]);
-const DEFAULT_USER_URL_RE = /(?:^|[/?&=])user-default\.png(?:$|[?#&])/i;
-const DEFAULT_AI_URL_RE = /(?:^|[/?&=])ai4\.png(?:$|[?#&])/i;
+const DEFAULT_USER_STATIC_RE = /(?:^|\/)img\/user-default\.png(?:$|[?#])/i;
+const DEFAULT_AI_STATIC_RE = /(?:^|\/)img\/ai4\.png(?:$|[?#])/i;
+const BLANK_DATA_GIF_RE = /^data:image\/gif;base64,/i;
 const MONOGRAM_TRIM_RE = /^[\s"'`~·•\-_—【】\[\]（）()《》「」『』@#]+/;
 
 function pad2(n) {
@@ -416,8 +417,13 @@ export function createChatManager() {
         });
 
         // 3. 默认问号头像 -> Apple 通讯录首字徽章（聊天区 + 用户设定管理抽屉）
-        const defaultAvatarCache = new Map();
-        const pendingAvatarImgs = new WeakSet();
+        // - 文件名快路径仅限只读内置静态图（img/user-default.png / img/ai4.png），用户目录/缩略图即使名为 user-default.png 也一律走真实像素指纹，防原地覆写换图被误杀；
+        // - #user_avatar_block 按 <img> 实例（WeakMap）独立实测缓存并单向权威同步至 #chat，杜绝 #chat 旧解码帧污染人设列表；
+        // - 捕获阶段 load/error + 跳过 1×1 懒加载占位图 + #user_avatar_block src 属性观察，根治首开抽屉与换图失联且零流式开销。
+        const chatAvatarCache = new Map();
+        const personaImgFpCache = new WeakMap();
+        const loadedChatImgs = new WeakSet();
+        let fpEpoch = 0;
         let fpCanvas = null;
         let fpCtx = null;
         let avatarSyncRaf = 0;
@@ -428,7 +434,7 @@ export function createChatManager() {
         let observedPersonaBlock = null;
 
         const matchesUserDefaultFingerprint = (img) => {
-            if (!img.complete || img.naturalWidth <= 0 || img.naturalHeight <= 0) return null;
+            if (!img.complete || img.naturalWidth <= 1 || img.naturalHeight <= 1) return null;
             try {
                 if (!fpCanvas) {
                     fpCanvas = doc.createElement('canvas');
@@ -456,6 +462,29 @@ export function createChatManager() {
             }
         };
 
+        const resolveAvatarImgSrc = (img) => {
+            const rawSrc = (img.getAttribute('src') || '').trim();
+            const src = rawSrc ? (img.complete && img.currentSrc ? img.currentSrc : (img.src || rawSrc)) : '';
+            return { rawSrc, src };
+        };
+
+        const getPendingLazySrc = (img) => {
+            const lazy = (img.dataset?.baiBaiToolkitLazyAvatarSrc || img.dataset?.src || '').trim();
+            if (!lazy) return '';
+            try {
+                return new URL(lazy, doc.baseURI).href;
+            } catch {
+                return lazy;
+            }
+        };
+
+        const isPlaceholderAvatarImg = (img, rawSrc, src) => (
+            !src ||
+            BLANK_DATA_GIF_RE.test(rawSrc) ||
+            BLANK_DATA_GIF_RE.test(src) ||
+            (img.complete && img.naturalWidth <= 1 && img.naturalHeight <= 1)
+        );
+
         const clearAvatarMonogram = (avatarEl) => {
             if (avatarEl.hasAttribute('data-virgo-monogram')) {
                 avatarEl.removeAttribute('data-virgo-monogram');
@@ -479,74 +508,107 @@ export function createChatManager() {
             }
         };
 
-        const inspectAvatarEl = (avatarEl, nameText, role, pendingReloadSrcs = null) => {
+        const inspectAvatarEl = (avatarEl, nameText, role, pendingReloadSrcs = null, source = 'chat') => {
             if (!(avatarEl instanceof HTMLElement)) return;
             const img = avatarEl.querySelector(':scope > img');
             if (!(img instanceof HTMLImageElement)) {
                 clearAvatarMonogram(avatarEl);
                 return;
             }
-            const rawSrc = img.getAttribute('src') || '';
-            const src = rawSrc ? (img.complete && img.currentSrc ? img.currentSrc : (img.src || rawSrc)) : '';
-            if (!src) {
-                clearAvatarMonogram(avatarEl);
-                return;
-            }
+            const { rawSrc, src } = resolveAvatarImgSrc(img);
 
-            // 快路径 1：直接匹配内置默认图文件名
-            if (DEFAULT_USER_URL_RE.test(src)) {
+            // 快路径 1：仅匹配只读静态内置默认图（img/user-default.png 与 img/ai4.png）
+            if (src && DEFAULT_USER_STATIC_RE.test(src)) {
                 applyAvatarMonogram(avatarEl, nameText, role === 'ai' ? 'ai' : 'user');
                 return;
             }
             if (role === 'ai') {
-                if (DEFAULT_AI_URL_RE.test(src)) {
+                if (src && DEFAULT_AI_STATIC_RE.test(src)) {
                     applyAvatarMonogram(avatarEl, nameText, 'ai');
-                } else {
-                    clearAvatarMonogram(avatarEl);
+                    return;
                 }
+                if (isPlaceholderAvatarImg(img, rawSrc, src)) {
+                    const lazySrc = getPendingLazySrc(img);
+                    if (lazySrc && DEFAULT_AI_STATIC_RE.test(lazySrc)) {
+                        applyAvatarMonogram(avatarEl, nameText, 'ai');
+                        return;
+                    }
+                }
+                clearAvatarMonogram(avatarEl);
                 return;
             }
 
-            // 若人设列表里同名 src 正在重载，先跳过指纹采样并清掉旧徽章，防 #chat 旧解码帧反过来投毒缓存
+            // 跳过空 src / 1×1 懒加载占位图（不跑指纹、不污染缓存，等待真实头像 load 接管）
+            if (isPlaceholderAvatarImg(img, rawSrc, src)) {
+                const lazySrc = getPendingLazySrc(img);
+                if (lazySrc) {
+                    if (DEFAULT_USER_STATIC_RE.test(lazySrc)) {
+                        applyAvatarMonogram(avatarEl, nameText, 'user');
+                        return;
+                    }
+                    pendingReloadSrcs?.add(lazySrc);
+                }
+                clearAvatarMonogram(avatarEl);
+                return;
+            }
+
+            // 人设管理抽屉：按 <img> 实例独立实测，绝不盲信 #chat 的共享缓存；实测结果单向权威同步给 #chat
+            if (source === 'persona') {
+                const cached = personaImgFpCache.get(img);
+                if (
+                    cached &&
+                    cached.epoch === fpEpoch &&
+                    cached.src === src &&
+                    cached.w === img.naturalWidth &&
+                    cached.h === img.naturalHeight &&
+                    cached.w > 1 &&
+                    cached.h > 1
+                ) {
+                    chatAvatarCache.set(src, cached.matched);
+                    if (cached.matched) applyAvatarMonogram(avatarEl, nameText, 'user');
+                    else clearAvatarMonogram(avatarEl);
+                    return;
+                }
+                const matched = matchesUserDefaultFingerprint(img);
+                if (matched === null) {
+                    clearAvatarMonogram(avatarEl);
+                    pendingReloadSrcs?.add(src);
+                    return;
+                }
+                personaImgFpCache.set(img, {
+                    epoch: fpEpoch,
+                    src,
+                    w: img.naturalWidth,
+                    h: img.naturalHeight,
+                    matched
+                });
+                chatAvatarCache.set(src, matched);
+                if (matched) applyAvatarMonogram(avatarEl, nameText, 'user');
+                else clearAvatarMonogram(avatarEl);
+                return;
+            }
+
+            // 聊天区：若人设列表里同名 src 正在重载/懒加载，先跳过指纹采样，防旧解码帧投毒缓存
             if (pendingReloadSrcs?.has(src)) {
                 clearAvatarMonogram(avatarEl);
                 return;
             }
 
-            // 快路径 2：命中缓存结果（整场对话同人设仅算一次指纹）
-            if (defaultAvatarCache.has(src)) {
-                if (defaultAvatarCache.get(src)) applyAvatarMonogram(avatarEl, nameText, 'user');
+            // 快路径 2：命中聊天区缓存结果（整场对话同人设仅算一次指纹）
+            if (chatAvatarCache.has(src)) {
+                if (chatAvatarCache.get(src)) applyAvatarMonogram(avatarEl, nameText, 'user');
                 else clearAvatarMonogram(avatarEl);
                 return;
             }
 
-            // 仅对已解码完成的同源用户/人设图做 16×16 灰度指纹判定
+            // 仅对已解码完成的同源用户图做 16×16 灰度指纹判定
             const matched = matchesUserDefaultFingerprint(img);
             if (matched === null) {
                 clearAvatarMonogram(avatarEl);
                 pendingReloadSrcs?.add(src);
-                if (!pendingAvatarImgs.has(img)) {
-                    pendingAvatarImgs.add(img);
-                    const onSettled = (isError) => {
-                        pendingAvatarImgs.delete(img);
-                        img.removeEventListener('load', onLoad);
-                        img.removeEventListener('error', onError);
-                        if (!active) return;
-                        defaultAvatarCache.delete(src);
-                        if (isError) {
-                            clearAvatarMonogram(avatarEl);
-                        } else {
-                            scheduleDefaultAvatarsSync(false);
-                        }
-                    };
-                    const onLoad = () => onSettled(false);
-                    const onError = () => onSettled(true);
-                    img.addEventListener('load', onLoad, { once: true });
-                    img.addEventListener('error', onError, { once: true });
-                }
                 return;
             }
-            defaultAvatarCache.set(src, matched);
+            chatAvatarCache.set(src, matched);
             if (matched) applyAvatarMonogram(avatarEl, nameText, 'user');
             else clearAvatarMonogram(avatarEl);
         };
@@ -555,26 +617,47 @@ export function createChatManager() {
             avatarSyncRaf = 0;
             if (!active) return;
             if (avatarSyncInvalidate) {
-                defaultAvatarCache.clear();
+                fpEpoch++;
+                chatAvatarCache.clear();
                 avatarSyncInvalidate = false;
             }
 
             const pendingReloadSrcs = new Set();
 
-            // 先扫 #user_avatar_block 再扫 #chat：原地覆写同名头像时优先以人设抽屉新图为准，防止 #chat 旧解码帧污染缓存
+            // 先扫 #user_avatar_block 再扫 #chat：人设抽屉实测结果单向权威同步给 #chat，防 #chat 旧解码帧反杀
             const personaBlock = doc.getElementById('user_avatar_block');
             if (personaBlock) {
                 if (personaBlock !== observedPersonaBlock) {
                     personaAvatarObserver?.disconnect();
-                    personaAvatarObserver = new MutationObserver(() => scheduleDefaultAvatarsSync(true));
-                    personaAvatarObserver.observe(personaBlock, { childList: true });
+                    personaAvatarObserver = new MutationObserver((mutations) => {
+                        let hasStructuralChange = false;
+                        let hasSrcChange = false;
+                        for (const m of mutations) {
+                            if (m.type === 'childList') {
+                                hasStructuralChange = true;
+                                break;
+                            }
+                            if (m.type === 'attributes' && m.target instanceof HTMLImageElement) {
+                                personaImgFpCache.delete(m.target);
+                                hasSrcChange = true;
+                            }
+                        }
+                        if (hasStructuralChange) scheduleDefaultAvatarsSync(true);
+                        else if (hasSrcChange) scheduleDefaultAvatarsSync(false);
+                    });
+                    personaAvatarObserver.observe(personaBlock, {
+                        childList: true,
+                        subtree: true,
+                        attributes: true,
+                        attributeFilter: ['src']
+                    });
                     observedPersonaBlock = personaBlock;
                 }
                 personaBlock.querySelectorAll('.avatar-container').forEach((card) => {
                     const avatarEl = card.querySelector('.avatar');
                     if (!avatarEl) return;
                     const nameText = card.querySelector('.ch_name')?.textContent || '';
-                    inspectAvatarEl(avatarEl, nameText, 'user', pendingReloadSrcs);
+                    inspectAvatarEl(avatarEl, nameText, 'user', pendingReloadSrcs, 'persona');
                 });
             }
 
@@ -591,7 +674,7 @@ export function createChatManager() {
                     if (!avatarEl) return;
                     const isUser = mes.getAttribute('is_user') === 'true';
                     const nameText = mes.querySelector('.name_text')?.textContent || mes.getAttribute('ch_name') || '';
-                    inspectAvatarEl(avatarEl, nameText, isUser ? 'user' : 'ai', pendingReloadSrcs);
+                    inspectAvatarEl(avatarEl, nameText, isUser ? 'user' : 'ai', pendingReloadSrcs, 'chat');
                 });
             }
         };
@@ -603,8 +686,64 @@ export function createChatManager() {
             avatarSyncRaf = window.requestAnimationFrame(syncDefaultAvatars);
         };
 
+        // 捕获阶段实时接管人设列表与聊天区的 <img> load / error（零流式开销、支持所有懒加载插件与原地换图）
+        const handleAvatarImgEvent = (e, isError) => {
+            if (!active) return;
+            const img = e.target;
+            if (!(img instanceof HTMLImageElement)) return;
+            const avatarEl = img.parentElement;
+            if (!(avatarEl instanceof HTMLElement) || !avatarEl.classList.contains('avatar')) return;
+
+            const personaCard = avatarEl.closest('#user_avatar_block .avatar-container');
+            if (personaCard) {
+                const { rawSrc, src } = resolveAvatarImgSrc(img);
+                personaImgFpCache.delete(img);
+                if (isError) {
+                    if (src) chatAvatarCache.delete(src);
+                    clearAvatarMonogram(avatarEl);
+                    return;
+                }
+                if (isPlaceholderAvatarImg(img, rawSrc, src)) return;
+                if (src) chatAvatarCache.delete(src);
+                const nameText = personaCard.querySelector('.ch_name')?.textContent || '';
+                inspectAvatarEl(avatarEl, nameText, 'user', null, 'persona');
+                if (doc.getElementById('chat')) scheduleDefaultAvatarsSync(false);
+                return;
+            }
+
+            const wrapper = avatarEl.parentElement;
+            if (!(wrapper instanceof HTMLElement) || !wrapper.classList.contains('mesAvatarWrapper')) return;
+            const mes = wrapper.closest('#chat .mes:not(.smallSysMes)');
+            if (!mes) return;
+
+            const { rawSrc, src } = resolveAvatarImgSrc(img);
+            if (isError) {
+                if (src) chatAvatarCache.delete(src);
+                clearAvatarMonogram(avatarEl);
+                return;
+            }
+            if (isPlaceholderAvatarImg(img, rawSrc, src)) return;
+            const isUser = mes.getAttribute('is_user') === 'true';
+            if (isUser) {
+                if (loadedChatImgs.has(img)) {
+                    if (src) chatAvatarCache.delete(src);
+                } else {
+                    loadedChatImgs.add(img);
+                }
+            }
+            const nameText = mes.querySelector('.name_text')?.textContent || mes.getAttribute('ch_name') || '';
+            inspectAvatarEl(avatarEl, nameText, isUser ? 'user' : 'ai', null, 'chat');
+        };
+
+        const onAvatarImgLoad = (e) => handleAvatarImgEvent(e, false);
+        const onAvatarImgError = (e) => handleAvatarImgEvent(e, true);
+        doc.addEventListener('load', onAvatarImgLoad, true);
+        doc.addEventListener('error', onAvatarImgError, true);
+
         syncDefaultAvatars();
         onCleanup(() => {
+            doc.removeEventListener('load', onAvatarImgLoad, true);
+            doc.removeEventListener('error', onAvatarImgError, true);
             if (avatarSyncRaf) {
                 window.cancelAnimationFrame(avatarSyncRaf);
                 avatarSyncRaf = 0;
@@ -615,7 +754,8 @@ export function createChatManager() {
             personaAvatarObserver?.disconnect();
             personaAvatarObserver = null;
             observedPersonaBlock = null;
-            defaultAvatarCache.clear();
+            fpEpoch++;
+            chatAvatarCache.clear();
             fpCanvas = null;
             fpCtx = null;
             doc.querySelectorAll('.avatar[data-virgo-monogram]').forEach((el) => clearAvatarMonogram(el));
