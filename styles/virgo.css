@@ -1,5 +1,5 @@
 /*
- * Virgo UI v1.0 — Apple 极简温润风纯原生双端美化扩展
+ * Virgo UI — Apple 极简温润风纯原生双端美化扩展
  * 全样式表作用域限定在 `html[data-virgo-active="1"]`，停用扩展即刻无痕还原；
  * 全样式表零 `:has()` 选择器，杜绝 AI 流式输出时的全局样式失效与掉帧。
  */
@@ -9,6 +9,7 @@
    ========================================================================== */
 
 html[data-virgo-active="1"] {
+  --v-css-version: "1.2.11";
   color-scheme: dark;
 
   /* Apple / HarmonyOS Sans SC 温润现代字体栈（macOS 原生走 SF Pro + 苹方；Windows 优先命中鸿蒙黑体分片 WebFont，离线时 Segoe UI 先于微软雅黑兜底西文与数字） */
@@ -468,210 +469,6 @@ html[data-virgo-active="1"][data-virgo-scheme="light"] {
   --white70a: rgba(15, 23, 42, 0.68) !important;
   --grey30a: rgba(15, 23, 42, 0.048) !important;
   --greyCAIbg: #eef1f6 !important;
-}
-
-@media (prefers-color-scheme: light) {
-  html[data-virgo-active="1"][data-virgo-scheme="system"] {
-    color-scheme: light;
-
-    --v-canvas: #eceff4;
-    --v-surface: #ffffff;
-    --v-surface-2: #e5eaf2;
-    --v-surface-hover: #dde4ef;
-
-    --v-user-card-bg: #ffffff;
-    --v-user-card-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.45) 0%, rgba(255, 255, 255, 0) 44%);
-    --v-user-card-border: rgba(15, 23, 42, 0.056);
-    --v-user-card-shadow: 0 6px 20px rgba(15, 23, 42, 0.042), 0 1px 3px rgba(15, 23, 42, 0.028), inset 0 1px 0 rgba(255, 255, 255, 0.96);
-    --v-avatar-ring: inset 0 0 0 1px rgba(15, 23, 42, 0.09);
-    --v-avatar-shadow: 0 2px 8px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.045);
-    --v-monogram-bg: linear-gradient(145deg, #e2ecfd 0%, #d1e0fa 100%);
-    --v-monogram-text: #2563d8;
-    --v-monogram-ai-bg: linear-gradient(145deg, #e4e8f0 0%, #d7dde8 100%);
-    --v-monogram-ai-text: #475569;
-    --v-sensor-shadow: 0 1px 3px rgba(15, 23, 42, 0.10);
-    --v-poster-shadow: 0 2px 6px rgba(15, 23, 42, 0.10), 0 14px 30px rgba(15, 23, 42, 0.14);
-    --v-poster-hover-shadow: 0 4px 10px rgba(15, 23, 42, 0.12), 0 24px 48px rgba(15, 23, 42, 0.21),
-      0 0 0 1px rgba(44, 123, 246, 0.36), 0 0 22px rgba(44, 123, 246, 0.14);
-    --v-poster-rim: inset 0 1px 0.5px rgba(255, 255, 255, 0.42),
-      inset 0 0 0 1px rgba(255, 255, 255, 0.22),
-      inset 0 -1px 0.5px rgba(15, 23, 42, 0.14);
-    --v-poster-hover-rim: inset 0 1px 0.5px rgba(255, 255, 255, 0.50),
-      inset 0 0 0 1px rgba(44, 123, 246, 0.58),
-      inset 0 -1px 0.5px rgba(15, 23, 42, 0.10);
-    --v-welcome-ambient: radial-gradient(
-      ellipse 78% 54% at 50% -4%,
-      rgba(255, 255, 255, 0.78) 0%,
-      rgba(248, 251, 255, 0.40) 42%,
-      rgba(236, 239, 244, 0) 76%
-    );
-    --v-welcome-gear-opacity: 0.58;
-
-    --v-glass-bg: rgba(255, 255, 255, 0.84);
-    --v-glass-bg-panel: rgba(251, 252, 255, 0.94);
-    --v-panel-noblur-bg: rgba(251, 252, 255, 0.98);
-    --v-glass-noblur-bg: rgba(255, 255, 255, 0.96);
-    --v-panel-solid: #fbfcff;
-    --v-panel-sheen: linear-gradient(
-      180deg,
-      rgba(255, 255, 255, 0.84) 0%,
-      rgba(255, 255, 255, 0.24) 20%,
-      rgba(255, 255, 255, 0) 46%
-    );
-    --v-panel-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.98), inset 0 0 0 0.5px rgba(255, 255, 255, 0.68);
-    --v-panel-border: rgba(15, 23, 42, 0.09);
-    --v-panel-shadow: 0 18px 46px rgba(15, 23, 42, 0.12), 0 3px 12px rgba(15, 23, 42, 0.055);
-    --v-composer-bg: rgba(255, 255, 255, 0.76);
-    --v-composer-focus-bg: rgba(255, 255, 255, 0.76);
-    --v-composer-sheen: var(--v-liquid-sheen);
-    --v-composer-border: var(--v-liquid-border);
-    --v-composer-shadow: var(--v-glass-shadow);
-    --v-composer-rim: var(--v-liquid-rim);
-    --v-composer-focus-border: color-mix(in srgb, var(--v-accent) 72%, transparent);
-    --v-composer-focus-shadow: 0 0 0 2.5px var(--v-accent-soft), 0 0 14px var(--v-accent-glow),
-      var(--v-glass-shadow), var(--v-liquid-rim);
-    --v-composer-icon: #7d8797;
-    --v-composer-icon-hover-bg: var(--v-surface-hover);
-    --v-pill-bg: rgba(255, 255, 255, 0.64);
-    --v-pill-hover-bg: rgba(255, 255, 255, 0.88);
-    --v-pill-sheen: linear-gradient(
-      135deg,
-      rgba(255, 255, 255, 0.28) 0%,
-      rgba(255, 255, 255, 0.04) 48%,
-      rgba(205, 224, 250, 0.05) 78%,
-      rgba(255, 255, 255, 0.16) 100%
-    );
-    --v-pill-border: var(--v-liquid-border);
-    --v-pill-hover-border: var(--v-border-strong);
-    --v-pill-rim: var(--v-liquid-pill-rim);
-    --v-pill-color: var(--v-text-ui);
-    --v-pill-hover-color: var(--v-text-ui);
-    --v-send-idle-bg: transparent;
-    --v-send-idle-border: rgba(15, 23, 42, 0.10);
-    --v-send-idle-hover-bg: var(--v-surface-hover);
-    --v-send-idle-hover-border: var(--v-border-strong);
-    --v-send-idle-color: var(--v-composer-icon);
-    --v-stop-bg: rgba(30, 48, 86, 0.088);
-    --v-stop-border: rgba(15, 23, 42, 0.17);
-    --v-stop-fg: #1b2028;
-    --v-stop-rim: inset 0 1px 0.5px rgba(255, 255, 255, 0.85);
-    --v-rail-well-bg: #edf1f8;
-    --v-rail-well-border: rgba(15, 23, 42, 0.065);
-    --v-rail-tab-bg: rgba(255, 255, 255, 0.92);
-    --v-rail-tab-border: rgba(15, 23, 42, 0.15);
-    --v-rail-tab-shadow: 0 3px 12px rgba(15, 23, 42, 0.11), 0 1px 3px rgba(15, 23, 42, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.98);
-    --v-glass-border: rgba(15, 23, 42, 0.085);
-    --v-glass-shadow: 0 12px 34px rgba(15, 23, 42, 0.10), 0 2px 8px rgba(15, 23, 42, 0.045);
-
-    --v-liquid-border: rgba(15, 23, 42, 0.095);
-    --v-liquid-sheen: linear-gradient(
-      135deg,
-      rgba(255, 255, 255, 0.50) 0%,
-      rgba(255, 255, 255, 0.10) 42%,
-      rgba(205, 224, 250, 0.06) 72%,
-      rgba(255, 255, 255, 0.28) 100%
-    );
-    --v-liquid-rim: inset 0 1px 0.5px rgba(255, 255, 255, 0.98),
-      inset 0 -1px 0.5px rgba(15, 23, 42, 0.045),
-      inset 0 0 0 0.5px rgba(255, 255, 255, 0.65);
-    --v-liquid-pill-rim: inset 0 1px 0.5px rgba(255, 255, 255, 0.96),
-      inset 0 -1px 0.5px rgba(15, 23, 42, 0.04);
-    --v-liquid-pill-shadow: 0 4px 12px rgba(15, 23, 42, 0.065);
-
-    --v-tint-subtle: rgba(30, 48, 86, 0.042);
-    --v-tint-control: rgba(15, 23, 42, 0.052);
-    --v-tint-hover: rgba(15, 23, 42, 0.078);
-    --v-tint-active: rgba(15, 23, 42, 0.13);
-    --v-hairline: rgba(15, 23, 42, 0.075);
-    --v-edge-subtle: rgba(15, 23, 42, 0.11);
-    --v-checkbox-bg: #ffffff;
-    --v-checkbox-border: rgba(15, 23, 42, 0.22);
-    --v-chip-bg: #ffffff;
-    --v-chip-hover-bg: #ffffff;
-    --v-chip-border: rgba(15, 23, 42, 0.09);
-    --v-chip-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
-    --v-modal-backdrop: rgba(15, 23, 42, 0.26);
-
-    --v-ctrl-bg: #ffffff;
-    --v-ctrl-hover-bg: #f7f9fd;
-    --v-ctrl-active-bg: #edf1f7;
-    --v-ctrl-border: rgba(15, 23, 42, 0.095);
-    --v-ctrl-hover-border: rgba(15, 23, 42, 0.17);
-    --v-ctrl-shadow: 0 1px 2px rgba(15, 23, 42, 0.048), 0 0.5px 0 rgba(15, 23, 42, 0.03);
-    --v-ctrl-hover-shadow: 0 2px 5px rgba(15, 23, 42, 0.075), 0 0.5px 0 rgba(15, 23, 42, 0.04);
-    --v-input-focus-bg: #ffffff;
-    --v-tag-bg: #eef2f8;
-    --v-tag-border: rgba(15, 23, 42, 0.085);
-    --v-thumb-shadow: 0 1px 3px rgba(15, 23, 42, 0.22), 0 0 0 0.5px rgba(15, 23, 42, 0.08);
-    --v-thumb-hover-shadow: 0 0 0 4px var(--v-accent-soft), 0 1px 3px rgba(15, 23, 42, 0.24);
-    --v-seg-active-shadow: 0 1px 3px rgba(15, 23, 42, 0.11), 0 0.5px 1px rgba(15, 23, 42, 0.06);
-    --v-bg-tile-shadow: 0 2px 8px rgba(15, 23, 42, 0.10);
-    --v-bg-tile-hover-shadow: 0 8px 20px rgba(15, 23, 42, 0.16);
-    --v-us-tray-bg: var(--v-tint-subtle);
-    --v-us-tray-pad: 14px 12px 12px 12px;
-    --v-us-tray-radius: 13px;
-    --v-us-tray-border: 1px solid var(--v-hairline);
-    --v-us-tray-border-top: 1px solid var(--v-hairline);
-
-    --v-border: rgba(15, 23, 42, 0.085);
-    --v-border-strong: rgba(15, 23, 42, 0.16);
-    --v-divider: rgba(15, 23, 42, 0.07);
-
-    --v-text: #1b2028;
-    --v-text-ui: #1b2028;
-    --v-text-muted: #5d6675;
-    --v-text-faint: #8b95a5;
-    --v-dialogue: #2b5b9e;
-    --v-italic: #647084;
-    --v-underline: #445a8c;
-    --v-code-bg: #e8edf5;
-    --v-code-text: #3b4d71;
-    --v-quote-bg: rgba(30, 48, 86, 0.036);
-    --v-hljs-comment: #647082;
-    --v-hljs-keyword: #9b2fae;
-    --v-hljs-string: #1e7a48;
-    --v-hljs-number: #b35312;
-    --v-hljs-title: #1d5fd6;
-    --v-hljs-type: #0f6d7a;
-    --v-hljs-attr: #b83232;
-    --v-hljs-meta: #4d5a70;
-    --v-hljs-deletion: #c62828;
-
-    --v-accent: #2c7bf6;
-    --v-accent-hover: #1a6ae6;
-    --v-accent-fg: #ffffff;
-    --v-accent-soft: rgba(44, 123, 246, 0.10);
-    --v-accent-glow: rgba(44, 123, 246, 0.16);
-    --v-selection: rgba(44, 123, 246, 0.20);
-
-    --v-danger: #d9382e;
-    --v-danger-bg: rgba(217, 56, 46, 0.10);
-    --v-success: #248a3d;
-    --v-success-bg: rgba(36, 138, 61, 0.10);
-    --v-warning: #b26b00;
-    --v-warning-bg: rgba(178, 107, 0, 0.11);
-
-    --v-indicator: rgba(15, 23, 42, 0.22);
-    --v-indicator-hover: rgba(44, 123, 246, 0.85);
-    --v-scrollbar: rgba(15, 23, 42, 0.17);
-    --v-scrollbar-hover: rgba(15, 23, 42, 0.32);
-    --v-select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none'%3E%3Cpath d='M1.5 1.75L6 6.25L10.5 1.75' stroke='%235d6675' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-
-    --SmartThemeShadowColor: rgba(15, 23, 42, 0.10) !important;
-
-    --black30a: rgba(15, 23, 42, 0.045) !important;
-    --black50a: rgba(15, 23, 42, 0.08) !important;
-    --black60a: rgba(15, 23, 42, 0.115) !important;
-    --black70a: rgba(255, 255, 255, 0.94) !important;
-    --black90a: rgba(255, 255, 255, 0.97) !important;
-    --white20a: rgba(15, 23, 42, 0.075) !important;
-    --white30a: rgba(15, 23, 42, 0.13) !important;
-    --white50a: rgba(15, 23, 42, 0.48) !important;
-    --white60a: rgba(15, 23, 42, 0.58) !important;
-    --white70a: rgba(15, 23, 42, 0.68) !important;
-    --grey30a: rgba(15, 23, 42, 0.048) !important;
-    --greyCAIbg: #eef1f6 !important;
-  }
 }
 
 /* ==========================================================================
@@ -1958,12 +1755,6 @@ html[data-virgo-active="1"] :where(input, textarea, select, button) {
 
 html[data-virgo-active="1"][data-virgo-scheme="light"] body {
   color-scheme: light;
-}
-
-@media (prefers-color-scheme: light) {
-  html[data-virgo-active="1"][data-virgo-scheme="system"] body {
-    color-scheme: light;
-  }
 }
 
 html[data-virgo-active="1"] ::selection {
@@ -13254,12 +13045,6 @@ html[data-virgo-active="1"][data-virgo-scheme="light"] #virgo-welcome-archive-mo
   background-color: rgba(24, 34, 52, 0.24) !important;
 }
 
-@media (prefers-color-scheme: light) {
-  html[data-virgo-active="1"][data-virgo-scheme="system"] #virgo-welcome-archive-modal:not([hidden]) {
-    background-color: rgba(24, 34, 52, 0.24) !important;
-  }
-}
-
 html[data-virgo-active="1"][data-virgo-palette="vintage-paper"] #virgo-welcome-archive-modal:not([hidden]) {
   background-color: rgba(62, 46, 28, 0.24) !important;
 }
@@ -13870,18 +13655,6 @@ html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-act-btn.
       rgba(248, 251, 255, 0.30) 52%,
       rgba(236, 239, 244, 0) 96%
     );
-  }
-
-  @media (prefers-color-scheme: light) {
-    html[data-virgo-active="1"][data-virgo-scheme="system"]:not([data-virgo-palette]) {
-      --v-glass-bg-panel: rgba(251, 252, 255, 0.97);
-      --v-welcome-ambient: radial-gradient(
-        ellipse 88% 36% at 50% 44%,
-        rgba(255, 255, 255, 0.68) 0%,
-        rgba(248, 251, 255, 0.30) 52%,
-        rgba(236, 239, 244, 0) 96%
-      );
-    }
   }
 
   html[data-virgo-active="1"][data-virgo-palette="vintage-paper"] {

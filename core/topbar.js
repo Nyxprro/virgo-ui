@@ -157,6 +157,12 @@ export function createVirgoRuntime({ onBackdropChange, initialPalette = null, on
             }
         };
 
+        const resolveEffectiveScheme = (mode) => {
+            if (mode === 'light') return 'light';
+            if (mode === 'system') return systemLightMedia.matches ? 'light' : 'dark';
+            return 'dark';
+        };
+
         const applyScheme = (notify = false) => {
             if (activePalette?.baseScheme) {
                 root.setAttribute('data-virgo-palette', activePalette.id);
@@ -173,7 +179,7 @@ export function createVirgoRuntime({ onBackdropChange, initialPalette = null, on
             }
             root.removeAttribute('data-virgo-palette');
             const current = SCHEMES[schemeIndex];
-            root.setAttribute('data-virgo-scheme', current.mode);
+            root.setAttribute('data-virgo-scheme', resolveEffectiveScheme(current.mode));
             const iconEl = schemeBtn.querySelector('i');
             if (iconEl) iconEl.className = 'fa-solid ' + current.icon;
             const tip = `Virgo UI 配色：${current.label}（点击切换）`;
@@ -784,8 +790,7 @@ export function createVirgoRuntime({ onBackdropChange, initialPalette = null, on
         // 8. 监听系统深浅色切换（单面扩展配色激活时锁定基座，不受系统深浅色串色）
         const onSystemSchemeChange = () => {
             if (!activePalette?.baseScheme && SCHEMES[schemeIndex].mode === 'system') {
-                syncThemeColorMeta();
-                onThemeChange?.();
+                applyScheme(false);
             }
         };
         systemLightMedia.addEventListener('change', onSystemSchemeChange);
@@ -813,7 +818,7 @@ export function createVirgoRuntime({ onBackdropChange, initialPalette = null, on
             syncTimestamps: chatManager.syncTimestamps,
             syncDefaultAvatars: chatManager.syncDefaultAvatars,
             getState: () => ({
-                scheme: activePalette?.baseScheme || SCHEMES[schemeIndex].mode,
+                scheme: activePalette?.baseScheme || resolveEffectiveScheme(SCHEMES[schemeIndex].mode),
                 savedScheme: SCHEMES[schemeIndex].mode,
                 palette: activePalette?.id || 'default',
                 pinned,
@@ -821,7 +826,7 @@ export function createVirgoRuntime({ onBackdropChange, initialPalette = null, on
                 dockWidth: currentDockWidth
             }),
             refresh: () => {
-                syncThemeColorMeta();
+                applyScheme(false);
                 mountToTopBar();
                 scheduleDockWidth();
                 drawersManager.tagGhostIconButtons();

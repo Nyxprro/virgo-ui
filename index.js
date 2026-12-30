@@ -10,10 +10,9 @@ import { createVirgoRuntime } from './core/topbar.js';
 import { createWelcomeManager } from './core/welcome.js';
 import { createComposerManager } from './core/composer.js';
 import { createFontManager, FONT_PRESETS, normalizeFontPreset, normalizeFontScope, purgeLocalFontDatabase } from './core/fonts.js';
-import { createEdgeRailManager } from './core/storage-box.js';
 import { createInlineColorPicker } from './core/color-picker.js';
 
-const VERSION = '1.2.10';
+const VERSION = '1.2.11';
 const REPO_SLUG = 'Nyxprro/virgo-ui';
 const SETTINGS_KEY = 'virgoUI';
 const ENABLED_STORAGE_KEY = 'virgo-ui-enabled';
@@ -78,14 +77,19 @@ let welcomeManager = null;
 let composerManager = null;
 let fontManager = null;
 let edgeRailManager = null;
+let edgeRailLoadSeq = 0;
+let edgeRailLoadingSeq = 0;
+let edgeRailFactory = null;
+let updaterController = null;
+let updaterLoadSeq = 0;
+let updaterLoadingSeq = 0;
+let updaterFactory = null;
 let booted = false;
 let activeTeardown = null;
 let enabled = false;
 let lastFontStatus = { text: '', tone: 'muted', localMeta: null };
 let entranceTimer = 0;
 let pendingStyleSwapCleanup = null;
-let updateResetTimer = 0;
-let updateAbortController = null;
 let ttBackdropApply = null;
 let ttBackdropPending = null;
 let ttBackdropFailures = 0;
@@ -664,16 +668,78 @@ function syncTranslucentBg() {
     if (!wasTranslucent) notifyHostBackdrop();
 }
 
+function cancelEdgeRailLoad() {
+    edgeRailLoadSeq++;
+    edgeRailLoadingSeq = 0;
+}
+
+function destroyUpdater({ resetUi = false } = {}) {
+    updaterLoadSeq++;
+    updaterLoadingSeq = 0;
+    updaterController?.destroy?.();
+    updaterController = null;
+    if (resetUi) {
+        const btn = document.getElementById('virgo_ui_update_btn');
+        const icon = btn?.querySelector('i');
+        const label = btn?.querySelector('.virgo-update-label');
+        const status = document.getElementById('virgo_ui_update_status');
+        if (btn) {
+            btn.dataset.state = 'idle';
+            btn.disabled = false;
+        }
+        if (label) label.textContent = '检查更新';
+        if (icon) icon.className = 'fa-solid fa-arrows-rotate';
+        if (status) {
+            status.textContent = '';
+            status.hidden = true;
+            status.removeAttribute('data-tone');
+        }
+    }
+}
+
 function syncEdgeRail() {
     if (enabled && settings.edgeRailEnabled.read()) {
-        if (!edgeRailManager) {
-            edgeRailManager = createEdgeRailManager();
-        } else {
+        if (edgeRailManager) {
             edgeRailManager.refresh();
+            return;
         }
-    } else if (edgeRailManager) {
-        edgeRailManager.destroy();
-        edgeRailManager = null;
+        if (edgeRailFactory) {
+            try {
+                edgeRailManager = edgeRailFactory();
+                edgeRailManager?.refresh({ restartRebind: true });
+            } catch (err) {
+                console.error('[Virgo UI] 初始化侧边微光轨失败:', err);
+            }
+            return;
+        }
+        if (edgeRailLoadingSeq === edgeRailLoadSeq && edgeRailLoadingSeq !== 0) {
+            return;
+        }
+        const seq = ++edgeRailLoadSeq;
+        edgeRailLoadingSeq = seq;
+        import('./core/storage-box.js')
+            .then((mod) => {
+                if (edgeRailLoadingSeq === seq) edgeRailLoadingSeq = 0;
+                if (typeof mod?.createEdgeRailManager !== 'function') {
+                    throw new Error('createEdgeRailManager export missing');
+                }
+                edgeRailFactory = mod.createEdgeRailManager;
+                if (seq !== edgeRailLoadSeq || !enabled || !settings.edgeRailEnabled.read() || edgeRailManager) {
+                    return;
+                }
+                edgeRailManager = edgeRailFactory();
+                edgeRailManager?.refresh({ restartRebind: true });
+            })
+            .catch((err) => {
+                if (edgeRailLoadingSeq === seq) edgeRailLoadingSeq = 0;
+                console.error('[Virgo UI] 加载侧边微光轨模块失败:', err);
+            });
+    } else {
+        cancelEdgeRailLoad();
+        if (edgeRailManager) {
+            edgeRailManager.destroy();
+            edgeRailManager = null;
+        }
     }
 }
 
@@ -763,6 +829,15 @@ function hasCurrentStylesheetVersion(link) {
         return url.searchParams.get('v') === VERSION;
     } catch {
         return false;
+    }
+}
+
+function readActiveCssVersion() {
+    try {
+        const raw = window.getComputedStyle(document.documentElement).getPropertyValue('--v-css-version');
+        return String(raw || '').trim().replace(/^["']|["']$/g, '');
+    } catch {
+        return '';
     }
 }
 
@@ -865,6 +940,7 @@ function playEntranceFade() {
 
 function mountStylesheet() {
     clearPendingStyleSwap();
+    document.documentElement.setAttribute('data-virgo-active', '1');
     const existingLinks = findAllStylesheetLinks();
     const currentLink = findStylesheetLink();
     let entrancePlayed = false;
@@ -934,33 +1010,7 @@ function mountStylesheet() {
         targetLink.addEventListener('error', onError, { once: true });
     };
 
-    if (!currentLink) {
-        const freshLink = createVersionedStylesheetLink();
-        setStylesheetEnabled(freshLink, true);
-        bindPendingLoad(freshLink, [], { removeOnAbort: true });
-    } else if (hasCurrentStylesheetVersion(currentLink)) {
-        currentLink.dataset.virgoStyle = '1';
-        setStylesheetEnabled(currentLink, true);
-        const staleLinks = existingLinks.filter((link) => link !== currentLink);
-        if (currentLink.sheet) {
-            retireStaleStylesheetLinks(staleLinks);
-            triggerEntranceOnce();
-        } else {
-            let fallbackLink = null;
-            for (const stale of staleLinks) {
-                setStylesheetEnabled(stale, true);
-                if (!fallbackLink) fallbackLink = stale;
-                if (stale.sheet) {
-                    triggerEntranceOnce();
-                }
-            }
-            bindPendingLoad(currentLink, staleLinks, { removeOnAbort: false, fallbackLink });
-        }
-    } else {
-        // 宿主预注入或旧版 <link> 缺失/不匹配 ?v=${VERSION}：
-        // 保持旧 <link> 生效防白屏闪烁，同时并行挂载带 ?v=${VERSION} 的新 <link>，load 完成后再禁用/移除旧节点
-        const staleLinks = existingLinks.slice();
-        const fallbackLink = currentLink;
+    const swapToVersionedLink = (fallbackLink, staleLinks) => {
         for (const stale of staleLinks) {
             if (stale.id === STYLE_LINK_ID) {
                 stale.removeAttribute('id');
@@ -977,9 +1027,87 @@ function mountStylesheet() {
         const freshLink = createVersionedStylesheetLink(fallbackLink);
         setStylesheetEnabled(freshLink, true);
         bindPendingLoad(freshLink, staleLinks, { removeOnAbort: true, fallbackLink });
+    };
+
+    if (!currentLink) {
+        const freshLink = createVersionedStylesheetLink();
+        setStylesheetEnabled(freshLink, true);
+        bindPendingLoad(freshLink, [], { removeOnAbort: true });
+    } else if (hasCurrentStylesheetVersion(currentLink)) {
+        currentLink.dataset.virgoStyle = '1';
+        setStylesheetEnabled(currentLink, true);
+        const staleLinks = existingLinks.filter((link) => link !== currentLink);
+        if (currentLink.sheet) {
+            currentLink.dataset.virgoLoaded = '1';
+            retireStaleStylesheetLinks(staleLinks);
+            triggerEntranceOnce();
+        } else {
+            let fallbackLink = null;
+            for (const stale of staleLinks) {
+                setStylesheetEnabled(stale, true);
+                if (!fallbackLink) fallbackLink = stale;
+                if (stale.sheet) {
+                    triggerEntranceOnce();
+                }
+            }
+            bindPendingLoad(currentLink, staleLinks, { removeOnAbort: false, fallbackLink });
+        }
+    } else {
+        // 宿主预注入或旧版 <link> 缺失/不匹配 ?v=${VERSION}：
+        // 先确保 data-virgo-active="1" 且 currentLink 已启用，通过 CSS 变量指纹 --v-css-version 判断是否已是当前版本；
+        // 版本一致则直接复用宿主预载样式表（零二次请求与重解析）；不一致才保留旧表无闪热替换 ?v=${VERSION}。
+        const otherLinks = existingLinks.filter((link) => link !== currentLink);
+        for (const other of otherLinks) {
+            setStylesheetEnabled(other, false);
+        }
+        setStylesheetEnabled(currentLink, true);
+
+        if (currentLink.sheet) {
+            if (readActiveCssVersion() === VERSION) {
+                currentLink.dataset.virgoLoaded = '1';
+                retireStaleStylesheetLinks(otherLinks);
+                triggerEntranceOnce();
+            } else {
+                swapToVersionedLink(currentLink, existingLinks.slice());
+            }
+        } else {
+            // 宿主 <link> 尚在加载中：等待 load 后再验指纹，不匹配才热替换；加载失败则兜底挂载受管 ?v=${VERSION}
+            const detachHostWait = () => {
+                currentLink.removeEventListener('load', onHostLoad);
+                currentLink.removeEventListener('error', onHostError);
+            };
+            const onHostLoad = () => {
+                if (pendingStyleSwapCleanup === cancelHostWait) pendingStyleSwapCleanup = null;
+                detachHostWait();
+                if (!enabled) {
+                    setStylesheetEnabled(currentLink, false);
+                    return;
+                }
+                document.documentElement.setAttribute('data-virgo-active', '1');
+                setStylesheetEnabled(currentLink, true);
+                if (readActiveCssVersion() === VERSION) {
+                    currentLink.dataset.virgoLoaded = '1';
+                    retireStaleStylesheetLinks(otherLinks);
+                    onStyleReady();
+                } else {
+                    swapToVersionedLink(currentLink, existingLinks.slice());
+                }
+            };
+            const onHostError = () => {
+                if (pendingStyleSwapCleanup === cancelHostWait) pendingStyleSwapCleanup = null;
+                detachHostWait();
+                if (!enabled) return;
+                swapToVersionedLink(null, existingLinks.slice());
+            };
+            const cancelHostWait = () => {
+                detachHostWait();
+            };
+            pendingStyleSwapCleanup = cancelHostWait;
+            currentLink.addEventListener('load', onHostLoad, { once: true });
+            currentLink.addEventListener('error', onHostError, { once: true });
+        }
     }
 
-    document.documentElement.setAttribute('data-virgo-active', '1');
     mountFontStylesheets();
 }
 
@@ -1042,6 +1170,7 @@ function enableVirgo() {
 }
 
 function disableVirgo() {
+    cancelEdgeRailLoad();
     if (!enabled) return;
     enabled = false;
     cancelPendingColorPreview();
@@ -1085,114 +1214,6 @@ function isHostExtensionDisabled() {
     const folder = getExtensionFolderName();
     if (!folder) return false;
     return list.includes(`third-party/${folder}`) || list.includes(folder);
-}
-
-function compareVersions(a, b) {
-    const pa = String(a || '').replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
-    const pb = String(b || '').replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
-    const len = Math.max(pa.length, pb.length);
-    for (let i = 0; i < len; i++) {
-        const diff = (pa[i] || 0) - (pb[i] || 0);
-        if (diff !== 0) return diff > 0 ? 1 : -1;
-    }
-    return 0;
-}
-
-function parseGitHubSlug(remoteUrl) {
-    const m = String(remoteUrl || '').trim().match(/github\.com[:/]([^/\s]+\/[^/\s.]+?)(?:\.git)?\/?$/i);
-    return m ? m[1] : REPO_SLUG;
-}
-
-async function getApiHeaders(isJson = true) {
-    const ctx = getContext();
-    if (typeof ctx?.getRequestHeaders === 'function') {
-        const headers = { ...ctx.getRequestHeaders() };
-        if (isJson && !headers['Content-Type'] && !headers['content-type']) {
-            headers['Content-Type'] = 'application/json';
-        }
-        return headers;
-    }
-    const headers = isJson ? { 'Content-Type': 'application/json' } : {};
-    try {
-        const res = await fetch('/csrf-token', { cache: 'no-store' });
-        if (res.ok) {
-            const data = await res.json();
-            if (data?.token) headers['X-CSRF-Token'] = data.token;
-        }
-    } catch {}
-    return headers;
-}
-
-async function resolveExtensionTarget(signal) {
-    const folderName = getExtensionFolderName();
-    if (!folderName) return { folderName: '', global: false, isSystem: false, discovered: false };
-    try {
-        const headers = await getApiHeaders(false);
-        const res = await fetch('/api/extensions/discover', { headers, cache: 'no-store', signal });
-        if (res.ok) {
-            const list = await res.json();
-            if (Array.isArray(list)) {
-                const match = list.find(e => e?.name === `third-party/${folderName}` || e?.name === folderName);
-                if (match) {
-                    return {
-                        folderName,
-                        global: match.type === 'global',
-                        isSystem: match.type === 'system',
-                        discovered: true
-                    };
-                }
-            }
-        }
-    } catch (err) {
-        if (err?.name === 'AbortError') throw err;
-    }
-    return { folderName, global: false, isSystem: false, discovered: false };
-}
-
-async function fetchRemoteManifestVersion(slug, branch, signal, allowCdnFallback = true) {
-    const safeBranch = encodeURIComponent(branch || 'main');
-    const urls = [`https://raw.githubusercontent.com/${slug}/${safeBranch}/manifest.json`];
-    if (allowCdnFallback) {
-        urls.push(
-            `https://cdn.jsdelivr.net/gh/${slug}@${safeBranch}/manifest.json`,
-            `https://fastly.jsdelivr.net/gh/${slug}@${safeBranch}/manifest.json`
-        );
-    }
-    for (const url of urls) {
-        const ctrl = new AbortController();
-        const timer = window.setTimeout(() => ctrl.abort(), 3000);
-        const onParentAbort = () => ctrl.abort();
-        signal?.addEventListener('abort', onParentAbort, { once: true });
-        try {
-            const res = await fetch(url, { cache: 'no-store', signal: ctrl.signal });
-            if (res.ok) {
-                const data = await res.json();
-                if (typeof data?.version === 'string' && data.version.trim()) {
-                    return data.version.trim();
-                }
-            }
-        } catch {} finally {
-            window.clearTimeout(timer);
-            signal?.removeEventListener('abort', onParentAbort);
-        }
-        if (signal?.aborted) break;
-    }
-    return '';
-}
-
-async function fetchLocalManifestVersion() {
-    try {
-        const url = new URL('manifest.json', BASE_URL);
-        url.searchParams.set('t', String(Date.now()));
-        const res = await fetch(url.href, { cache: 'no-store' });
-        if (res.ok) {
-            const data = await res.json();
-            if (typeof data?.version === 'string' && data.version.trim()) {
-                return data.version.trim();
-            }
-        }
-    } catch {}
-    return '';
 }
 
 function mountExtensionPanelCard() {
@@ -1373,18 +1394,22 @@ function mountExtensionPanelCard() {
     });
 
     inlineColorPicker?.destroy?.();
-    inlineColorPicker = colorPickerHost
-        ? createInlineColorPicker(colorPickerHost, {
-              onInput: (hex) => {
-                  if (!activeColorChannel) return;
-                  previewActiveBucketColor(activeColorChannel, hex, swatchRefMap.get(activeColorChannel) || null);
-              },
-              onCommit: (hex) => {
-                  if (!activeColorChannel) return;
-                  updateActiveBucketColor(activeColorChannel, hex, true);
-              }
-          })
-        : null;
+    inlineColorPicker = null;
+    const ensureInlineColorPicker = () => {
+        if (inlineColorPicker) return inlineColorPicker;
+        if (!colorPickerHost) return null;
+        inlineColorPicker = createInlineColorPicker(colorPickerHost, {
+            onInput: (hex) => {
+                if (!activeColorChannel) return;
+                previewActiveBucketColor(activeColorChannel, hex, swatchRefMap.get(activeColorChannel) || null);
+            },
+            onCommit: (hex) => {
+                if (!activeColorChannel) return;
+                updateActiveBucketColor(activeColorChannel, hex, true);
+            }
+        });
+        return inlineColorPicker;
+    };
 
     textColorsToggle?.addEventListener('click', () => {
         if (!textColorsPanel) return;
@@ -1409,6 +1434,7 @@ function mountExtensionPanelCard() {
         btn.addEventListener('click', () => {
             flushPendingColorPreview(false);
             activeColorChannel = activeColorChannel === chKey ? null : chKey;
+            if (activeColorChannel) ensureInlineColorPicker();
             renderCustomTextColorsUI();
         });
     });
@@ -1521,190 +1547,73 @@ function mountExtensionPanelCard() {
     const updateLabel = updateBtn?.querySelector('.virgo-update-label');
     const updateStatus = card.querySelector('#virgo_ui_update_status');
 
-    let updateState = 'idle';
-    let cachedTarget = null;
+    destroyUpdater();
+    const updaterElements = {
+        button: updateBtn,
+        icon: updateIcon,
+        label: updateLabel,
+        status: updateStatus
+    };
 
-    const setStatus = (text, tone = 'muted') => {
-        if (!updateStatus) return;
-        if (!text) {
+    const createCardUpdater = (factory) => factory({
+        version: VERSION,
+        repoSlug: REPO_SLUG,
+        baseUrl: BASE_URL,
+        getExtensionFolderName,
+        getContext,
+        elements: updaterElements
+    });
+
+    updateBtn?.addEventListener('click', async () => {
+        if (updaterController) {
+            updaterController.handleClick();
+            return;
+        }
+        if (updaterLoadingSeq === updaterLoadSeq && updaterLoadingSeq !== 0) return;
+        if (updaterFactory) {
+            try {
+                updaterController = createCardUpdater(updaterFactory);
+                updaterController?.handleClick();
+            } catch (err) {
+                console.error('[Virgo UI] 初始化更新模块失败:', err);
+            }
+            return;
+        }
+        const seq = ++updaterLoadSeq;
+        updaterLoadingSeq = seq;
+        updateBtn.dataset.state = 'checking';
+        updateBtn.disabled = true;
+        if (updateLabel) updateLabel.textContent = '检查中…';
+        if (updateIcon) updateIcon.className = 'fa-solid fa-arrows-rotate fa-spin';
+        if (updateStatus) {
             updateStatus.textContent = '';
             updateStatus.hidden = true;
             updateStatus.removeAttribute('data-tone');
-            return;
         }
-        updateStatus.textContent = text;
-        updateStatus.dataset.tone = tone;
-        updateStatus.hidden = false;
-    };
-
-    const setButtonState = (nextState, labelText, iconClass, disabled = false) => {
-        updateState = nextState;
-        if (!updateBtn) return;
-        updateBtn.dataset.state = nextState;
-        updateBtn.disabled = disabled;
-        if (updateLabel) updateLabel.textContent = labelText;
-        if (updateIcon) updateIcon.className = iconClass;
-    };
-
-    const clearResetTimer = () => {
-        if (updateResetTimer) {
-            window.clearTimeout(updateResetTimer);
-            updateResetTimer = 0;
-        }
-    };
-
-    const startNewRequest = () => {
-        clearResetTimer();
-        updateAbortController?.abort();
-        updateAbortController = new AbortController();
-        return updateAbortController.signal;
-    };
-
-    const handleCheckUpdate = async () => {
-        const signal = startNewRequest();
-        setButtonState('checking', '检查中…', 'fa-solid fa-arrows-rotate fa-spin', true);
-        setStatus('');
-
         try {
-            const target = await resolveExtensionTarget(signal);
-            if (!target.folderName || target.isSystem) {
-                setButtonState('idle', '检查更新', 'fa-solid fa-arrows-rotate', false);
-                setStatus('当前为本地/系统目录加载，请通过酒馆扩展链接安装后使用一键更新。', 'warning');
-                return;
+            const mod = await import('./core/updater.js');
+            if (updaterLoadingSeq === seq) updaterLoadingSeq = 0;
+            if (typeof mod?.createUpdaterController !== 'function') {
+                throw new Error('createUpdaterController export missing');
             }
-
-            const headers = await getApiHeaders(true);
-            let res = await fetch('/api/extensions/version', {
-                method: 'POST',
-                headers,
-                body: JSON.stringify({ extensionName: target.folderName, global: target.global }),
-                signal
-            });
-
-            if (res.status === 404 && !target.discovered && !target.global) {
-                target.global = true;
-                res = await fetch('/api/extensions/version', {
-                    method: 'POST',
-                    headers,
-                    body: JSON.stringify({ extensionName: target.folderName, global: true }),
-                    signal
-                });
-            }
-
-            if (!res.ok) {
-                if (res.status === 403) {
-                    setStatus('没有权限检查全局扩展，请使用管理员账号操作。', 'danger');
-                } else if (res.status === 404) {
-                    setStatus('未定位到扩展目录，请确认是否通过酒馆扩展正常安装。', 'warning');
-                } else {
-                    setStatus('检查更新失败，请确认网络或代理可访问 GitHub 后重试。', 'danger');
-                }
-                setButtonState('idle', '重试检查', 'fa-solid fa-arrows-rotate', false);
-                return;
-            }
-
-            const data = await res.json();
-            cachedTarget = target;
-
-            // 酒馆后端对非 Git 目录会返回 200 且 currentCommitHash 为空（立即反馈，远端版本号非阻塞补充）
-            if (!data?.currentCommitHash) {
-                setButtonState('idle', '检查更新', 'fa-solid fa-arrows-rotate', false);
-                setStatus('当前非 Git 链接安装，无法一键拉取更新（请通过扩展链接安装）。', 'warning');
-                fetchRemoteManifestVersion(REPO_SLUG, 'main', signal, true).then(remoteVer => {
-                    if (signal.aborted || updateState !== 'idle') return;
-                    if (remoteVer && compareVersions(remoteVer, VERSION) > 0) {
-                        setStatus(`发现新版 v${remoteVer}（当前非 Git 链接安装，请删除后通过扩展链接重装）。`, 'warning');
-                    }
-                });
-                return;
-            }
-
-            if (data.isUpToDate) {
-                setButtonState('up-to-date', '已是最新', 'fa-solid fa-check', false);
-                setStatus(`当前已是最新版本（v${VERSION}）。`, 'success');
-                updateResetTimer = window.setTimeout(() => {
-                    updateResetTimer = 0;
-                    if (updateState === 'up-to-date') {
-                        setButtonState('idle', '检查更新', 'fa-solid fa-arrows-rotate', false);
-                        setStatus('');
-                    }
-                }, 4200);
-                return;
-            }
-
-            setButtonState('available', '立即更新', 'fa-solid fa-cloud-arrow-down', false);
-            setStatus('检测到新版本，点击右侧按钮即可一键更新。', 'accent');
-
-            // 非阻塞补充远端版本号（不阻塞立即更新按钮，失败则静默保持「立即更新」）
-            const slug = parseGitHubSlug(data.remoteUrl);
-            fetchRemoteManifestVersion(slug, data.currentBranchName || 'main', signal, true).then(remoteVer => {
-                if (signal.aborted || updateState !== 'available') return;
-                if (remoteVer && compareVersions(remoteVer, VERSION) > 0) {
-                    setButtonState('available', `更新至 v${remoteVer}`, 'fa-solid fa-cloud-arrow-down', false);
-                    setStatus(`发现新版 v${remoteVer}（当前 v${VERSION}），点击右侧按钮一键更新。`, 'accent');
-                }
-            });
+            updaterFactory = mod.createUpdaterController;
+            if (seq !== updaterLoadSeq || !updateBtn.isConnected) return;
+            updaterController = createCardUpdater(updaterFactory);
+            updaterController?.handleClick();
         } catch (err) {
-            if (err?.name === 'AbortError') return;
-            setButtonState('idle', '重试检查', 'fa-solid fa-arrows-rotate', false);
-            setStatus('检查更新失败，请确认网络或代理状态后重试。', 'danger');
-        }
-    };
-
-    const handlePerformUpdate = async () => {
-        const signal = startNewRequest();
-        setButtonState('updating', '更新中…', 'fa-solid fa-arrows-rotate fa-spin', true);
-        setStatus('正在拉取最新版本，请稍候…', 'muted');
-
-        try {
-            const target = cachedTarget || await resolveExtensionTarget(signal);
-            const headers = await getApiHeaders(true);
-            const res = await fetch('/api/extensions/update', {
-                method: 'POST',
-                headers,
-                body: JSON.stringify({ extensionName: target.folderName, global: target.global }),
-                signal
-            });
-
-            if (!res.ok) {
-                if (res.status === 403) {
-                    setStatus('没有管理员权限，无法更新全局安装的扩展。', 'danger');
-                } else {
-                    setStatus('更新失败，请检查网络或前往「管理扩展」重试。', 'danger');
+            if (updaterLoadingSeq === seq) updaterLoadingSeq = 0;
+            console.error('[Virgo UI] 加载更新模块失败:', err);
+            if (seq === updaterLoadSeq && updateBtn.isConnected) {
+                updateBtn.dataset.state = 'idle';
+                updateBtn.disabled = false;
+                if (updateLabel) updateLabel.textContent = '重试检查';
+                if (updateIcon) updateIcon.className = 'fa-solid fa-arrows-rotate';
+                if (updateStatus) {
+                    updateStatus.textContent = '加载更新模块失败，请确认网络状态后重试。';
+                    updateStatus.dataset.tone = 'danger';
+                    updateStatus.hidden = false;
                 }
-                setButtonState('available', '重试更新', 'fa-solid fa-cloud-arrow-down', false);
-                return;
             }
-
-            const data = await res.json();
-            if (data?.isUpToDate) {
-                setButtonState('up-to-date', '已是最新', 'fa-solid fa-check', false);
-                setStatus(`当前已是最新版本（v${VERSION}）。`, 'success');
-                return;
-            }
-
-            const pulledVer = await fetchLocalManifestVersion();
-            if (signal.aborted) return;
-            const verNote = pulledVer && pulledVer !== VERSION
-                ? `v${pulledVer}`
-                : (data?.shortCommitHash ? `#${data.shortCommitHash}` : '最新版本');
-            setButtonState('updated', '刷新生效', 'fa-solid fa-rotate-right', false);
-            setStatus(`已更新至 ${verNote}，点击「刷新生效」立即应用。`, 'success');
-        } catch (err) {
-            if (err?.name === 'AbortError') return;
-            setButtonState('available', '重试更新', 'fa-solid fa-cloud-arrow-down', false);
-            setStatus('更新过程出现异常，请检查网络后重试。', 'danger');
-        }
-    };
-
-    updateBtn?.addEventListener('click', () => {
-        if (updateState === 'checking' || updateState === 'updating') return;
-        if (updateState === 'available') {
-            void handlePerformUpdate();
-        } else if (updateState === 'updated') {
-            window.location.reload();
-        } else {
-            void handleCheckUpdate();
         }
     });
 
@@ -1869,12 +1778,7 @@ function boot() {
 
     const teardown = () => {
         if (!booted && activeTeardown !== teardown) return;
-        if (updateResetTimer) {
-            window.clearTimeout(updateResetTimer);
-            updateResetTimer = 0;
-        }
-        updateAbortController?.abort();
-        updateAbortController = null;
+        destroyUpdater();
         panelObserver?.disconnect();
         panelObserver = null;
         if (ctx?.eventSource && ctx?.eventTypes) {
@@ -1937,6 +1841,7 @@ export function disable() {
     if (activeTeardown) {
         activeTeardown();
     } else {
+        destroyUpdater();
         disableVirgo();
         cancelPendingColorPreview();
         inlineColorPicker?.destroy?.();
@@ -1989,13 +1894,17 @@ export async function clean() {
     }
     lastFontStatus = { text: '', tone: 'muted', localMeta: null };
 
-    // 卸载侧边微光轨并 100% 原样还原全部已收纳悬浮按钮（零回写存储）
+    // 中止任何进行中的更新检查/定时重置并清理侧边微光轨未落地挂载（零回写存储）
+    destroyUpdater({ resetUi: true });
+    cancelEdgeRailLoad();
     edgeRailManager?.destroy();
     edgeRailManager = null;
 
     const paletteSel = document.getElementById('virgo_ui_theme_palette');
     if (paletteSel) paletteSel.value = 'default';
     cancelPendingColorPreview();
+    inlineColorPicker?.destroy?.();
+    inlineColorPicker = null;
     activeColorChannel = null;
     clearCustomTextColorVars();
     const tcToggle = document.getElementById('virgo_ui_text_colors_toggle');
