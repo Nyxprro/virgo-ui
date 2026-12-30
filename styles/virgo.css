@@ -6663,12 +6663,22 @@ html[data-virgo-active="1"] #completion_prompt_manager :not(.bai-bai-preset-vue-
   line-height: 1;
   vertical-align: middle;
   -webkit-text-fill-color: currentColor !important;
-  transition: color 140ms ease, opacity 140ms ease !important;
+  transition: color 140ms ease, opacity 140ms ease, background-color 140ms ease, transform 140ms ease !important;
 }
 
 html[data-virgo-active="1"] #completion_prompt_manager :not(.bai-bai-preset-vue-list-host) > #completion_prompt_manager_list li.completion_prompt_manager_prompt .prompt_manager_prompt_controls > :is(.prompt-manager-detach-action, .prompt-manager-edit-action) {
   color: var(--v-text-muted) !important;
   opacity: 0.48;
+}
+
+/* 手机/纯触屏移除键二次确认激活态（零布局抖动内描边柔红胶囊） */
+html[data-virgo-active="1"] #completion_prompt_manager :not(.bai-bai-preset-vue-list-host) > #completion_prompt_manager_list li.completion_prompt_manager_prompt .prompt_manager_prompt_controls > .prompt-manager-detach-action.virgo-detach-armed {
+  color: var(--v-danger) !important;
+  background-color: var(--v-danger-bg) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--v-danger) 36%, transparent);
+  border-radius: 7px;
+  opacity: 1 !important;
+  transform: scale(1.06);
 }
 
 html[data-virgo-active="1"] #completion_prompt_manager :not(.bai-bai-preset-vue-list-host) > #completion_prompt_manager_list li.completion_prompt_manager_prompt:not(.completion_prompt_manager_prompt_disabled) .prompt_manager_prompt_controls > .prompt-manager-toggle-action {
@@ -15751,7 +15761,7 @@ html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-act-btn.
   }
 
   html[data-virgo-active="1"] #completion_prompt_manager :not(.bai-bai-preset-vue-list-host) > #completion_prompt_manager_list li.completion_prompt_manager_prompt > span:not(.drag-handle):not(.completion_prompt_manager_prompt_name):not(.prompt_manager_prompt_tokens) {
-    min-width: 68px;
+    min-width: 80px;
   }
 
   html[data-virgo-active="1"] #completion_prompt_manager :not(.bai-bai-preset-vue-list-host) > #completion_prompt_manager_list li.completion_prompt_manager_prompt .prompt_manager_prompt_controls {
@@ -15759,10 +15769,29 @@ html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-act-btn.
     font-size: 15px;
   }
 
-  html[data-virgo-active="1"] #completion_prompt_manager :not(.bai-bai-preset-vue-list-host) > #completion_prompt_manager_list li.completion_prompt_manager_prompt .prompt_manager_prompt_controls > span:not(.bai-bai-preset-prompt-icon-button):not(.bai-bai-preset-prompt-action-button):not(.bai-bai-preset-prompt-actions) {
-    width: 22px;
-    flex: 0 1 22px;
+  /* 手机端热区区分：缩小移除键并在其右侧留 5px 安全隔离沟，放大高频编辑键（28×30）与开关（26×30）防误触 */
+  html[data-virgo-active="1"] #completion_prompt_manager :not(.bai-bai-preset-vue-list-host) > #completion_prompt_manager_list li.completion_prompt_manager_prompt .prompt_manager_prompt_controls > span:first-child:not(.bai-bai-preset-prompt-icon-button):not(.bai-bai-preset-prompt-action-button):not(.bai-bai-preset-prompt-actions) {
+    width: 20px;
+    height: 28px;
+    flex: 0 1 20px;
     min-width: 18px;
+    margin-right: 4px !important;
+  }
+
+  html[data-virgo-active="1"] #completion_prompt_manager :not(.bai-bai-preset-vue-list-host) > #completion_prompt_manager_list li.completion_prompt_manager_prompt .prompt_manager_prompt_controls > :is(.prompt-manager-edit-action, span:nth-child(2)):not(.bai-bai-preset-prompt-icon-button):not(.bai-bai-preset-prompt-action-button):not(.bai-bai-preset-prompt-actions) {
+    width: 28px;
+    height: 30px;
+    flex: 0 1 28px;
+    min-width: 22px;
+    font-size: 13.5px;
+  }
+
+  html[data-virgo-active="1"] #completion_prompt_manager :not(.bai-bai-preset-vue-list-host) > #completion_prompt_manager_list li.completion_prompt_manager_prompt .prompt_manager_prompt_controls > :is(.prompt-manager-toggle-action, span:nth-child(3)):not(.bai-bai-preset-prompt-icon-button):not(.bai-bai-preset-prompt-action-button):not(.bai-bai-preset-prompt-actions) {
+    width: 26px;
+    height: 30px;
+    flex: 0 1 26px;
+    min-width: 22px;
+    font-size: 16px;
   }
 
   html[data-virgo-active="1"] #completion_prompt_manager :not(.bai-bai-preset-vue-list-host) > #completion_prompt_manager_list li.completion_prompt_manager_prompt .prompt_manager_prompt_tokens {

@@ -5,11 +5,13 @@
  * 2. 右侧角色管理栏收藏热切换（`#HotSwapWrapper .hotswap`）：PC 滚轮横向滚动 + 超出一排自动显示展开/收起钮。
  * 3. 「其他开场」弹窗触控滚动与拖拽隔离：仅监听 document.body 直接子节点的弹窗挂载/卸载，注入专属拖拽手柄并绑定 jQuery UI sortable handle。
  * 4. 手机端背景图库独立 1–3 列缩放（独立存 localStorage，不覆写桌面 5 列设置）与菜单点空白/`Esc` 收起。
+ * 5. 手机/纯触屏原生提示词列表移除键（🔗/）2.5s 二次点击防误触确认（零 DOM 注入，严格隔离柏宝箱 Vue 列表）。
  */
 
 const BG_MOB_COLS_STORAGE_KEY = 'virgo-bg-mob-cols';
 const BG_MOB_MIN_COLS = 1;
 const BG_MOB_MAX_COLS = 3;
+const DETACH_ARM_TIMEOUT_MS = 2500;
 
 function readPref(key, fallback = null) {
     try {
@@ -56,6 +58,7 @@ export function createDrawersManager({ narrowScreenMedia } = {}) {
     const doc = document;
     const root = doc.documentElement;
     const narrowMedia = narrowScreenMedia || window.matchMedia('(max-width: 768px)');
+    const coarseTouchMedia = window.matchMedia('(hover: none) and (pointer: coarse)');
     const cleanups = [];
     let active = true;
 
@@ -618,6 +621,106 @@ export function createDrawersManager({ narrowScreenMedia } = {}) {
                 if (zoomOutBtn) zoomOutBtn.disabled = hostCols >= 8;
             }
             closeOpenBgMobileMenus();
+        });
+
+        // 5. 手机/纯触屏原生提示词移除键（🔗/）防误触二次点击确认（零 DOM 注入，严格跳过柏宝箱 Vue 列表与桌面鼠标）
+        let armedDetachEl = null;
+        let armedDetachTimer = 0;
+        let armedDetachOrigTitle = null;
+        let armedDetachToast = null;
+
+        const dismissDetachToast = () => {
+            try {
+                armedDetachToast?.remove?.();
+            } catch {}
+            armedDetachToast = null;
+        };
+
+        const clearArmedDetach = () => {
+            if (armedDetachTimer) {
+                window.clearTimeout(armedDetachTimer);
+                armedDetachTimer = 0;
+            }
+            if (armedDetachEl) {
+                armedDetachEl.classList.remove('virgo-detach-armed');
+                armedDetachEl.removeAttribute('data-virgo-detach-armed');
+                if (armedDetachOrigTitle === null) armedDetachEl.removeAttribute('title');
+                else armedDetachEl.setAttribute('title', armedDetachOrigTitle);
+                armedDetachEl = null;
+                armedDetachOrigTitle = null;
+            }
+            dismissDetachToast();
+        };
+
+        const isNativeDetachBtn = (target) => {
+            if (!(target instanceof Element)) return null;
+            const btn = target.closest('.prompt-manager-detach-action');
+            if (!btn || btn.classList.contains('bai-bai-preset-prompt-action-button')) return null;
+            const list = btn.closest('#completion_prompt_manager_list');
+            if (!list || list.parentElement?.classList.contains('bai-bai-preset-vue-list-host')) return null;
+            return btn;
+        };
+
+        const onDetachOutsidePointerDown = (e) => {
+            if (!active || !armedDetachEl) return;
+            if (e.target instanceof Element && armedDetachEl.contains(e.target)) return;
+            clearArmedDetach();
+        };
+
+        const onDetachClickCapture = (e) => {
+            if (!active) return;
+            const btn = isNativeDetachBtn(e.target);
+            if (!btn) {
+                if (armedDetachEl) clearArmedDetach();
+                return;
+            }
+            if (!narrowMedia.matches && !coarseTouchMedia.matches) {
+                clearArmedDetach();
+                return;
+            }
+            if (armedDetachEl === btn) {
+                // 2.5s 内二次点击：立即解除武装并放行原生移除事件
+                clearArmedDetach();
+                return;
+            }
+            // 首次点击：拦截原生无确认移除，高亮柔红确认胶囊并在 2.5s 后自动静默恢复
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            e.stopPropagation();
+            clearArmedDetach();
+            armedDetachEl = btn;
+            armedDetachOrigTitle = btn.getAttribute('title');
+            btn.classList.add('virgo-detach-armed');
+            btn.setAttribute('data-virgo-detach-armed', '1');
+            btn.setAttribute('title', '再点一次移出列表');
+            armedDetachToast = window.toastr?.info('防误触：再点一次移出该预设条目', 'Virgo UI', {
+                timeOut: 2200,
+                extendedTimeOut: 200,
+                progressBar: false
+            });
+            armedDetachTimer = window.setTimeout(clearArmedDetach, DETACH_ARM_TIMEOUT_MS);
+        };
+
+        const onDetachEscKey = (e) => {
+            if (e.key === 'Escape' && armedDetachEl) clearArmedDetach();
+        };
+
+        const onDetachMediaChange = () => {
+            if (!narrowMedia.matches && !coarseTouchMedia.matches) clearArmedDetach();
+        };
+
+        doc.addEventListener('pointerdown', onDetachOutsidePointerDown, true);
+        doc.addEventListener('click', onDetachClickCapture, true);
+        doc.addEventListener('keydown', onDetachEscKey);
+        narrowMedia.addEventListener?.('change', onDetachMediaChange);
+        coarseTouchMedia.addEventListener?.('change', onDetachMediaChange);
+        onCleanup(() => {
+            doc.removeEventListener('pointerdown', onDetachOutsidePointerDown, true);
+            doc.removeEventListener('click', onDetachClickCapture, true);
+            doc.removeEventListener('keydown', onDetachEscKey);
+            narrowMedia.removeEventListener?.('change', onDetachMediaChange);
+            coarseTouchMedia.removeEventListener?.('change', onDetachMediaChange);
+            clearArmedDetach();
         });
 
         return {
