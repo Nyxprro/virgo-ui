@@ -9,7 +9,7 @@
    ========================================================================== */
 
 html[data-virgo-active="1"] {
-  --v-css-version: "1.2.13";
+  --v-css-version: "1.2.14";
   color-scheme: dark;
 
   /* Apple / HarmonyOS Sans SC 温润现代字体栈（macOS 原生走 SF Pro + 苹方；Windows 优先命中鸿蒙黑体分片 WebFont，离线时 Segoe UI 先于微软雅黑兜底西文与数字） */
@@ -1729,6 +1729,11 @@ html[data-virgo-active="1"][data-virgo-font-scope="global"]:is([data-virgo-font=
   --mainFontFamily: var(--v-reading-font) !important;
 }
 
+/* 锁定 html 等于初始包含块（视口）高度：原版 SillyTavern style.css 对 html 设 -webkit-transform: translateZ(0) + -webkit-perspective: 1000（使 html 成为全部 position: fixed 的包含块），而 mobile-styles.css 在 ≤1000px 又将 body 设为 position: fixed 脱离正常流，导致 html 自身塌缩成 0px、所有全屏 fixed + inset: 0 蒙层/浮层高度归零且平板 bottom 定位失效 */
+html[data-virgo-active="1"] {
+  height: 100% !important;
+}
+
 html[data-virgo-active="1"],
 html[data-virgo-active="1"] body {
   background-color: var(--v-canvas) !important;
@@ -2089,6 +2094,9 @@ html[data-virgo-active="1"][data-virgo-bg-translucent="1"]:not([data-virgo-welco
   content: "" !important;
   position: fixed !important;
   inset: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  height: 100dvh !important;
   z-index: -1 !important;
   pointer-events: none !important;
   background-color: var(--v-canvas) !important;
@@ -4704,6 +4712,9 @@ html[data-virgo-active="1"] #shadow_character_popup {
 html[data-virgo-active="1"] #shadow_select_chat_popup {
   position: fixed !important;
   inset: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  height: 100dvh !important;
 }
 
 /* 8.1.1 选择聊天 / 历史管理弹窗（#select_chat_popup）与滑卡选择器（.swipe_picker_popup）统一轻卡片质感 */
@@ -13036,6 +13047,9 @@ html[data-virgo-active="1"] #virgo-welcome-archive-modal[hidden] {
 html[data-virgo-active="1"] #virgo-welcome-archive-modal:not([hidden]) {
   position: fixed !important;
   inset: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  height: 100dvh !important;
   z-index: 2950 !important;
   display: flex !important;
   align-items: center !important;
@@ -16740,6 +16754,9 @@ html[data-virgo-active="1"] #virgo-rail-pick-tag[hidden] {
 html[data-virgo-active="1"] #virgo-rail-pick-overlay:not([hidden]) {
   position: fixed !important;
   inset: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  height: 100dvh !important;
   z-index: 2147483647 !important;
   background: transparent !important;
   cursor: crosshair !important;
