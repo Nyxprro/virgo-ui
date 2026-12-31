@@ -12,7 +12,7 @@ import { createComposerManager } from './core/composer.js';
 import { createFontManager, FONT_PRESETS, normalizeFontPreset, normalizeFontScope, purgeLocalFontDatabase } from './core/fonts.js';
 import { createInlineColorPicker } from './core/color-picker.js';
 
-const VERSION = '1.2.12';
+const VERSION = '1.2.13';
 const REPO_SLUG = 'Nyxprro/virgo-ui';
 const SETTINGS_KEY = 'virgoUI';
 const ENABLED_STORAGE_KEY = 'virgo-ui-enabled';
@@ -658,13 +658,16 @@ function syncTranslucentBg() {
     if (!enabled || !settings.translucentBg.read()) {
         root.removeAttribute('data-virgo-bg-translucent');
         root.style.removeProperty('--virgo-bg-mask-pct');
+        root.style.removeProperty('--virgo-bg-mask-opacity');
         if (wasTranslucent) notifyHostBackdrop();
         return;
     }
     const transparency = settings.bgTransparency.read();
     const maskPct = 100 - transparency;
+    const maskOpacity = String(Math.round(maskPct) / 100);
     root.setAttribute('data-virgo-bg-translucent', '1');
     root.style.setProperty('--virgo-bg-mask-pct', `${maskPct}%`);
+    root.style.setProperty('--virgo-bg-mask-opacity', maskOpacity);
     if (!wasTranslucent) notifyHostBackdrop();
 }
 
