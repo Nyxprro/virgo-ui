@@ -9,7 +9,7 @@
    ========================================================================== */
 
 html[data-virgo-active="1"] {
-  --v-css-version: "1.2.14";
+  --v-css-version: "1.2.15";
   color-scheme: dark;
 
   /* Apple / HarmonyOS Sans SC 温润现代字体栈（macOS 原生走 SF Pro + 苹方；Windows 优先命中鸿蒙黑体分片 WebFont，离线时 Segoe UI 先于微软雅黑兜底西文与数字） */
@@ -2083,33 +2083,31 @@ html[data-virgo-active="1"][data-virgo-pinned="1"]:not([data-virgo-welcome="1"])
 }
 
 /* 可选「透显聊天背景壁纸」模式：将 html 置透明让 body 的 --v-canvas 提升至根画布（位于 z-index: -2/-1 壁纸层之下），既露出壁纸又保留 body 实色供 TauriTavern 原生底色采样不回退纯白；
-   护眼柔雾蒙层挂于 #sheld::before（位于 #sheld z-index: 1 层叠上下文内 z-index: -1，全视口 fixed + 纯色 opacity 零 color-mix 依赖），既严密盖住所有 z-index <= 0 的原生/第三方壁纸层，又彻底让出 body::before 防美化脚本冲突；
-   #chat 作为 Flex 子项仅设 z-index: 0 即可建层叠上下文（严禁写 position: relative 激活宿主 style.css 遗留的 bottom: 10px 导致整体上移 10px，亦不写 isolation: isolate 防截断用户气泡毛玻璃） */
+   护眼柔雾蒙层落于 body::before（DOM 最前置且 z-index: 0，全视口 fixed + 显式 100vw×100vh/100dvh + 纯色 opacity 零 color-mix 依赖）：严格高于所有 z-index <= -1 壁纸层（#bg1/#bg_custom/#bg_video/#omnic-static-blur-layer），同时严格低于 body 下所有 z-index: auto/0/1+ 第三方前端与 #sheld（z-index: 1），且不降权 #chat 原生 z-index: 30，避免盖住全屏前端或遮挡角色卡浮层 */
 html[data-virgo-active="1"][data-virgo-bg-translucent="1"]:not([data-virgo-welcome="1"]) {
   background-color: transparent !important;
   background-image: none !important;
 }
 
-html[data-virgo-active="1"][data-virgo-bg-translucent="1"]:not([data-virgo-welcome="1"]) #sheld::before {
+html[data-virgo-active="1"][data-virgo-bg-translucent="1"]:not([data-virgo-welcome="1"]) body::before {
   content: "" !important;
   position: fixed !important;
   inset: 0 !important;
   width: 100vw !important;
   height: 100vh !important;
   height: 100dvh !important;
-  z-index: -1 !important;
+  z-index: 0 !important;
   pointer-events: none !important;
   background-color: var(--v-canvas) !important;
   opacity: var(--virgo-bg-mask-opacity, 0.65) !important;
 }
 
-/* 兼容星仪引擎（omnic-core-engine）静态预模糊壁纸层：在透显壁纸态（同时兼容 TT 与标准 ST）沉至 z-index: -1，确保始终位于 #sheld::before 护眼压暗层之下 */
+/* 兼容星仪引擎（omnic-core-engine）静态预模糊壁纸层：在透显壁纸态（同时兼容 TT 与标准 ST）沉至 z-index: -1，确保始终位于 body::before 护眼压暗层之下 */
 html[data-virgo-active="1"][data-virgo-bg-translucent="1"]:not([data-virgo-welcome="1"]) #omnic-static-blur-layer {
   z-index: -1 !important;
 }
 
 html[data-virgo-active="1"][data-virgo-bg-translucent="1"]:not([data-virgo-welcome="1"]) #chat {
-  z-index: 0;
   background-color: transparent !important;
 }
 
