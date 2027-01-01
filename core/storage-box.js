@@ -404,7 +404,8 @@ function inspectCompactFloatingPod(el) {
         directParent !== wrap &&
         wrap.contains(directParent) &&
         !directParent.hasAttribute('data-virgo-rail-bound') &&
-        !directParent.hasAttribute('data-virgo-rail-companion')
+        !directParent.hasAttribute('data-virgo-rail-companion') &&
+        ![...directParent.children].some((ch) => ch !== el && !isVirgoOwnedNode(ch))
     ) {
         companions.push(directParent);
     }
@@ -999,8 +1000,16 @@ function collectBareFloatingCandidates(rootDoc, tagLower, fp) {
     return out;
 }
 
+function escapeCssAttrValue(v) {
+    return String(v)
+        .replace(/\\/g, '\\\\')
+        .replace(/"/g, '\\"')
+        .replace(/\r/g, '\\d ')
+        .replace(/\n/g, '\\a ');
+}
+
 function findElementByFingerprint(fp, usedElements) {
-    if (!fp) return null;
+    if (!fp || typeof fp !== 'object') return null;
 
     const searchRoot = fp.shadowHostId
         ? document.getElementById(fp.shadowHostId)?.shadowRoot || null
@@ -1019,22 +1028,23 @@ function findElementByFingerprint(fp, usedElements) {
     }
 
     // 2. 无稳定 ID 时的多维特征匹配（选择器窄查 + 无类无属性裸悬浮钮浅层兜底）
+    const tagSel = typeof fp.tag === 'string' && /^[a-z][a-z0-9-]*$/i.test(fp.tag) ? fp.tag : '*';
     const selectors = [];
     for (const [k, v] of Object.entries(fp.data || {})) {
-        const esc = v.replace(/["\\]/g, '\\$&');
-        selectors.push(`${fp.tag}[${k}="${esc}"]`);
+        if (typeof v !== 'string') continue;
+        selectors.push(`${tagSel}[${k}="${escapeCssAttrValue(v)}"]`);
     }
-    if (fp.classes?.length) {
+    if (Array.isArray(fp.classes) && fp.classes.length) {
         const escCls = fp.classes.map((c) => `.${CSS.escape ? CSS.escape(c) : c}`).join('');
-        selectors.push(`${fp.tag}${escCls}`);
+        selectors.push(`${tagSel}${escCls}`);
     }
-    if (fp.aria) {
-        const escAria = fp.aria.replace(/["\\]/g, '\\$&');
-        selectors.push(`${fp.tag}[aria-label="${escAria}"]`);
+    if (typeof fp.aria === 'string' && fp.aria) {
+        const op = fp.aria.length >= 40 ? '^=' : '=';
+        selectors.push(`${tagSel}[aria-label${op}"${escapeCssAttrValue(fp.aria)}"]`);
     }
-    if (fp.title) {
-        const escTitle = fp.title.replace(/["\\]/g, '\\$&');
-        selectors.push(`${fp.tag}[title="${escTitle}"]`);
+    if (typeof fp.title === 'string' && fp.title) {
+        const op = fp.title.length >= 40 ? '^=' : '=';
+        selectors.push(`${tagSel}[title${op}"${escapeCssAttrValue(fp.title)}"]`);
     }
 
     const candidates = new Set();
@@ -1097,11 +1107,11 @@ function findElementByFingerprint(fp, usedElements) {
             score += 5;
             distinctSignals++;
         }
-        if (fp.aria && el.getAttribute('aria-label') === fp.aria) {
+        if (fp.aria && (el.getAttribute('aria-label') || '').slice(0, 40) === fp.aria) {
             score += 5;
             distinctSignals++;
         }
-        if (fp.title && el.getAttribute('title') === fp.title) {
+        if (fp.title && (el.getAttribute('title') || '').slice(0, 40) === fp.title) {
             score += 4;
             distinctSignals++;
         }
@@ -1129,21 +1139,63 @@ function findElementByFingerprint(fp, usedElements) {
     return bestScore >= 5 ? bestEl : null;
 }
 
+function sanitizeStoredFp(raw) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    const str = (v, max = 128) => (typeof v === 'string' ? v.slice(0, max) : '');
+    const tag = str(raw.tag, 32).toLowerCase().replace(/[^a-z0-9-]/g, '');
+    const id = str(raw.id, 128);
+    if (!tag && !id) return null;
+    const classes = Array.isArray(raw.classes)
+        ? raw.classes.filter((c) => typeof c === 'string' && c.length > 0 && c.length <= 48).slice(0, 8)
+        : [];
+    const data = {};
+    if (raw.data && typeof raw.data === 'object' && !Array.isArray(raw.data)) {
+        for (const [k, v] of Object.entries(raw.data)) {
+            if (typeof k === 'string' && typeof v === 'string' && /^[a-zA-Z0-9_-]+$/.test(k) && v.length <= 128) {
+                data[k] = v;
+            }
+        }
+    }
+    return {
+        id,
+        tag: tag || 'div',
+        classes,
+        data,
+        fa: str(raw.fa, 128),
+        svgSig: str(raw.svgSig, 128),
+        imgSig: str(raw.imgSig, 256),
+        aria: str(raw.aria, 40),
+        title: str(raw.title, 40),
+        text: str(raw.text, 24),
+        parentId: str(raw.parentId, 128),
+        shadowHostId: str(raw.shadowHostId, 128),
+        edgeHint: str(raw.edgeHint, 16),
+        domIdx: Number.isInteger(raw.domIdx) && raw.domIdx >= 0 ? raw.domIdx : -1
+    };
+}
+
 function readStoredItems() {
     try {
         const raw = window.localStorage.getItem(ITEMS_STORAGE_KEY);
         if (!raw) return [];
         const parsed = JSON.parse(raw);
         if (!Array.isArray(parsed)) return [];
-        return parsed
-            .filter((x) => x && typeof x.key === 'string' && x.fp && typeof x.fp === 'object')
-            .slice(0, MAX_ITEMS)
-            .map((x) => ({
+        const seenKeys = new Set();
+        const out = [];
+        for (const x of parsed) {
+            if (out.length >= MAX_ITEMS) break;
+            if (!x || typeof x.key !== 'string' || !x.key || seenKeys.has(x.key)) continue;
+            const fp = sanitizeStoredFp(x.fp);
+            if (!fp) continue;
+            seenKeys.add(x.key);
+            out.push({
                 key: x.key,
                 label: String(x.label || '扩展按钮').slice(0, 20),
-                fp: x.fp,
+                fp,
                 fa: typeof x.fa === 'string' ? x.fa : ''
-            }));
+            });
+        }
+        return out;
     } catch {
         return [];
     }
@@ -1622,7 +1674,7 @@ export function createEdgeRailManager() {
     }
 
     function snapshotOriginalHiddenAttrs(el) {
-        if (savedAttrs.has(el)) return;
+        if (savedAttrs.has(el) || el.hasAttribute('data-virgo-rail-bound') || el.hasAttribute('data-virgo-rail-companion')) return;
         savedAttrs.set(el, {
             ariaHidden: el.getAttribute('aria-hidden'),
             tabIndex: el.getAttribute('tabindex'),
@@ -1798,6 +1850,7 @@ export function createEdgeRailManager() {
                 if (!comp.isConnected || comp.hasAttribute('data-virgo-rail-bound')) {
                     prevComps.delete(comp);
                     companionOwner.delete(comp);
+                    if (!comp.isConnected) restoreHiddenElementAttrs(comp, 'data-virgo-rail-companion');
                 } else if (!isHiddenStateIntact(comp, key, 'data-virgo-rail-companion')) {
                     applyHiddenStyles(comp, key, 'data-virgo-rail-companion');
                 }
@@ -2125,6 +2178,7 @@ export function createEdgeRailManager() {
             if (!el || !el.isConnected) {
                 boundElements.delete(key);
                 detachPodAssist(key);
+                if (el instanceof Element) restoreHiddenElementAttrs(el, 'data-virgo-rail-bound');
                 if (lastActiveState.get(key) !== false) {
                     changed = true;
                 }
@@ -2156,7 +2210,12 @@ export function createEdgeRailManager() {
                 }
                 continue;
             }
-            const found = findElementByFingerprint(item.fp, used);
+            let found = null;
+            try {
+                found = findElementByFingerprint(item.fp, used);
+            } catch (err) {
+                console.error('[Virgo UI] 微光轨指纹匹配失败，已跳过该条目:', err);
+            }
             if (found) {
                 attachSourceElement(item.key, found);
                 used.add(found);
@@ -2696,7 +2755,10 @@ export function createEdgeRailManager() {
 
     function collectElement(target) {
         if (!target || isExcludedElement(target)) return false;
-        if (state.items.length >= MAX_ITEMS) return false;
+        if (state.items.length >= MAX_ITEMS) {
+            pickerText.textContent = `已达收录上限（${MAX_ITEMS} 项）· 请先在整理模式移出后再收录`;
+            return false;
+        }
         // 若该物理节点本身已被收录，直接确保其隐身并返回，绝不重复收录
         const alreadyBoundKey = target.getAttribute('data-virgo-rail-bound');
         if (alreadyBoundKey && boundElements.get(alreadyBoundKey) === target) {
@@ -2731,63 +2793,85 @@ export function createEdgeRailManager() {
         return true;
     }
 
+    const isInsidePickerBanner = (target) => target instanceof Node && pickerBanner.contains(target);
+
     const onCapturePointerMove = (e) => {
         if (!state.picking || destroyed) return;
-        if (pickerBanner.contains(e.target)) {
+        if (isInsidePickerBanner(e.target)) {
             clearPickHover();
             return;
         }
-        const candidate = e.target === pickOverlay
-            ? findPickCandidateAtPoint(e.clientX, e.clientY)
-            : (resolvePickTarget(e.target) || findPickCandidateAtPoint(e.clientX, e.clientY));
-        if (!candidate) {
+        try {
+            const candidate = e.target === pickOverlay
+                ? findPickCandidateAtPoint(e.clientX, e.clientY)
+                : (resolvePickTarget(e.target) || findPickCandidateAtPoint(e.clientX, e.clientY));
+            if (!candidate) {
+                clearPickHover();
+                return;
+            }
+            showPickHighlight(candidate);
+        } catch {
             clearPickHover();
-            return;
         }
-        showPickHighlight(candidate);
     };
 
     const onCapturePointerDown = (e) => {
         if (!state.picking || destroyed) return;
-        if (pickerBanner.contains(e.target)) return;
+        if (isInsidePickerBanner(e.target)) return;
         e.preventDefault();
         e.stopImmediatePropagation();
         if (e.pointerType === 'mouse' && e.button !== 0) return;
 
-        const candidate = e.target === pickOverlay
-            ? findPickCandidateAtPoint(e.clientX, e.clientY)
-            : (resolvePickTarget(e.target) || findPickCandidateAtPoint(e.clientX, e.clientY));
         lastPickedPointerAt = Date.now();
         clearPickHover();
-        if (candidate) {
-            collectElement(candidate);
-        } else {
-            pickerText.textContent = state.pickedInSession > 0
-                ? `此处非悬浮钮（已收录 ${state.pickedInSession} 项）· 请点悬浮按钮或点完成`
-                : '此处不是第三方悬浮按钮 · 请点选悬浮球或点完成';
+        try {
+            const candidate = e.target === pickOverlay
+                ? findPickCandidateAtPoint(e.clientX, e.clientY)
+                : (resolvePickTarget(e.target) || findPickCandidateAtPoint(e.clientX, e.clientY));
+            if (candidate) {
+                collectElement(candidate);
+            } else {
+                pickerText.textContent = state.pickedInSession > 0
+                    ? `此处非悬浮钮（已收录 ${state.pickedInSession} 项）· 请点悬浮按钮或点完成`
+                    : '此处不是第三方悬浮按钮 · 请点选悬浮球或点完成';
+            }
+        } catch {
+            pickerText.textContent = '探测目标时发生异常 · 请重试或按 Esc 退出';
         }
     };
 
     const onCaptureSwallow = (e) => {
         if (!state.picking || destroyed) return;
-        if (pickerBanner.contains(e.target)) return;
+        if (isInsidePickerBanner(e.target)) return;
         e.preventDefault();
         e.stopImmediatePropagation();
     };
 
     const onCaptureClick = (e) => {
         if (!state.picking || destroyed) return;
-        if (pickerBanner.contains(e.target)) return;
+        if (isInsidePickerBanner(e.target)) return;
         e.preventDefault();
         e.stopImmediatePropagation();
         if (Date.now() - lastPickedPointerAt < 450) return;
-        const candidate = e.target === pickOverlay
-            ? findPickCandidateAtPoint(e.clientX, e.clientY)
-            : (resolvePickTarget(e.target) || findPickCandidateAtPoint(e.clientX, e.clientY));
         clearPickHover();
-        if (candidate) {
-            collectElement(candidate);
+        try {
+            const candidate = e.target === pickOverlay
+                ? findPickCandidateAtPoint(e.clientX, e.clientY)
+                : (resolvePickTarget(e.target) || findPickCandidateAtPoint(e.clientX, e.clientY));
+            if (candidate) {
+                collectElement(candidate);
+            }
+        } catch {
+            pickerText.textContent = '收录目标时发生异常 · 请重试或按 Esc 退出';
         }
+    };
+
+    const onCapturePickingKeyDown = (e) => {
+        if (!state.picking || destroyed || e.key !== 'Escape') return;
+        if (e.isComposing || e.keyCode === 229) return;
+        e.preventDefault();
+        e.stopPropagation();
+        stopPicking(false);
     };
 
     function bindPickingListeners() {
@@ -2800,6 +2884,7 @@ export function createEdgeRailManager() {
         window.addEventListener('touchend', onCaptureSwallow, { capture: true, passive: false });
         window.addEventListener('contextmenu', onCaptureSwallow, true);
         window.addEventListener('click', onCaptureClick, true);
+        window.addEventListener('keydown', onCapturePickingKeyDown, true);
     }
 
     function unbindPickingListeners() {
@@ -2812,6 +2897,7 @@ export function createEdgeRailManager() {
         window.removeEventListener('touchend', onCaptureSwallow, true);
         window.removeEventListener('contextmenu', onCaptureSwallow, true);
         window.removeEventListener('click', onCaptureClick, true);
+        window.removeEventListener('keydown', onCapturePickingKeyDown, true);
     }
 
     function startPicking() {

@@ -2992,15 +2992,15 @@ html[data-virgo-active="1"] body.documentstyle #chat .last_mes .mes_text {
   --SmartThemeQuoteColor: var(--virgo-chat-dialogue, var(--v-dialogue)) !important;
 }
 
-html[data-virgo-active="1"] #chat .mes_text q {
+html[data-virgo-active="1"] #chat .mes_text q:not([id], [class], [style]) {
   color: var(--virgo-chat-dialogue, var(--v-dialogue));
 }
 
-html[data-virgo-active="1"] #chat .mes_text :is(em, i):not(.fa, .fas, .far, .fab, .fa-solid, .fa-regular, .fa-brands) {
+html[data-virgo-active="1"] #chat .mes_text :is(em, i):not([id], [class], [style]) {
   color: var(--virgo-chat-italic, var(--v-italic));
 }
 
-html[data-virgo-active="1"] #chat .mes_text u {
+html[data-virgo-active="1"] #chat .mes_text u:not([id], [class], [style]) {
   color: var(--virgo-chat-underline, var(--v-underline));
   text-underline-offset: 0.18em;
   text-decoration-thickness: 1px;
@@ -5255,8 +5255,8 @@ html[data-virgo-active="1"] #character_popup .inline-drawer-icon:is(.fa-circle-c
   transform: translateY(1.5px) rotate(-135deg);
 }
 
-/* 8.4 去线化透光层级按钮 + 轻视觉权重图标（严禁覆盖 FontAwesome 实心图标 900 字重） */
-html[data-virgo-active="1"] :where(.menu_button):not(.red_button, .redWarningBG, .popup-button-ok, .mes_edit_cancel, .mes_edit_done) {
+/* 8.4 去线化透光层级按钮 + 轻视觉权重图标（严禁覆盖 FontAwesome 实心图标 900 字重，限定宿主原生容器防侵入角色卡与第三方悬浮窗） */
+html[data-virgo-active="1"] :where(.drawer-content, #top-settings-holder, .popup, #dialogue_popup, #select_chat_popup, #character_popup, #bulk_tag_popup, #character_context_menu, #send_form, #dialogue_del_mes, #options, #extensionsMenu, .welcomePanel) :where(.menu_button):not(.red_button, .redWarningBG, .popup-button-ok, .mes_edit_cancel, .mes_edit_done) {
   background-color: var(--v-ctrl-bg);
   border: 1px solid var(--v-ctrl-border);
   border-radius: 9px;
@@ -5272,7 +5272,7 @@ html[data-virgo-active="1"] :where(.menu_button):not(.red_button, .redWarningBG,
     transform 140ms var(--v-spring) !important;
 }
 
-html[data-virgo-active="1"] :where(.menu_button):not(.fa-solid, .fa-regular, .fa-brands, .fas, .far, .fab, .red_button, .redWarningBG, .popup-button-ok, .mes_edit_cancel, .mes_edit_done) {
+html[data-virgo-active="1"] :where(.drawer-content, #top-settings-holder, .popup, #dialogue_popup, #select_chat_popup, #character_popup, #bulk_tag_popup, #character_context_menu, #send_form, #dialogue_del_mes, #options, #extensionsMenu, .welcomePanel) :where(.menu_button):not(.fa-solid, .fa-regular, .fa-brands, .fas, .far, .fab, .red_button, .redWarningBG, .popup-button-ok, .mes_edit_cancel, .mes_edit_done) {
   font-weight: 500;
 }
 
@@ -5281,7 +5281,7 @@ html[data-virgo-active="1"] .drawer-content :where(.menu_button):not(.red_button
 }
 
 @media (hover: hover) {
-  html[data-virgo-active="1"] .menu_button:not(.red_button, .redWarningBG, .popup-button-ok, .mes_edit_cancel, .mes_edit_done, .toggleable.toggled, .active, .world_set, .toggleEnabled, .fav_on, .virgo-ghost-icon-btn, .disabled, [disabled]):hover {
+  html[data-virgo-active="1"] :where(.drawer-content, #top-settings-holder, .popup, #dialogue_popup, #select_chat_popup, #character_popup, #bulk_tag_popup, #character_context_menu, #send_form, #dialogue_del_mes, #options, #extensionsMenu, .welcomePanel) .menu_button:not(.red_button, .redWarningBG, .popup-button-ok, .mes_edit_cancel, .mes_edit_done, .toggleable.toggled, .active, .world_set, .toggleEnabled, .fav_on, .virgo-ghost-icon-btn, .disabled, [disabled]):hover {
     background-color: var(--v-ctrl-hover-bg);
     border-color: var(--v-ctrl-hover-border);
     box-shadow: var(--v-ctrl-hover-shadow);
@@ -5291,41 +5291,41 @@ html[data-virgo-active="1"] .drawer-content :where(.menu_button):not(.red_button
 
 /* 触屏设备屏蔽宿主 style.css 的粘滞 :hover（如 --white30a / --active 残留浮白，且不带 !important 防误伤专属按钮） */
 @media (hover: none) {
-  html[data-virgo-active="1"] .menu_button:not(.red_button, .redWarningBG, .popup-button-ok, .mes_edit_cancel, .mes_edit_done, .toggleable.toggled, .active, .world_set, .toggleEnabled, .fav_on, .virgo-ghost-icon-btn, .disabled, [disabled]):hover {
+  html[data-virgo-active="1"] :where(.drawer-content, #top-settings-holder, .popup, #dialogue_popup, #select_chat_popup, #character_popup, #bulk_tag_popup, #character_context_menu, #send_form, #dialogue_del_mes, #options, #extensionsMenu, .welcomePanel) .menu_button:not(.red_button, .redWarningBG, .popup-button-ok, .mes_edit_cancel, .mes_edit_done, .toggleable.toggled, .active, .world_set, .toggleEnabled, .fav_on, .virgo-ghost-icon-btn, .disabled, [disabled]):hover {
     background-color: var(--v-ctrl-bg);
     border-color: var(--v-ctrl-border);
     box-shadow: var(--v-ctrl-shadow);
   }
 
-  html[data-virgo-active="1"] .menu_button.api_button:not(.active, .toggled, .disabled, [disabled]):hover {
+  html[data-virgo-active="1"] :where(.drawer-content, #top-settings-holder, .popup) .menu_button.api_button:not(.active, .toggled, .disabled, [disabled]):hover {
     background-color: var(--v-ctrl-bg);
   }
 }
 
-html[data-virgo-active="1"] :where(.menu_button):not(.disabled, [disabled]):active {
+html[data-virgo-active="1"] :where(.drawer-content, #top-settings-holder, .popup, #dialogue_popup, #select_chat_popup, #character_popup, #bulk_tag_popup, #character_context_menu, #send_form, #dialogue_del_mes, #options, #extensionsMenu, .welcomePanel) :where(.menu_button):not(.disabled, [disabled]):active {
   background-color: var(--v-ctrl-active-bg);
   transform: scale(0.97);
 }
 
-html[data-virgo-active="1"] :where(.menu_button) > :is(i, .fa-solid, .fa-regular) {
+html[data-virgo-active="1"] :where(.drawer-content, #top-settings-holder, .popup, #dialogue_popup, #select_chat_popup, #character_popup, #bulk_tag_popup, #character_context_menu, #send_form, #dialogue_del_mes, #options, #extensionsMenu, .welcomePanel) :where(.menu_button) > :is(i, .fa-solid, .fa-regular) {
   font-size: 12.5px;
   opacity: 0.72;
   transition: opacity 140ms ease !important;
 }
 
 @media (hover: hover) {
-  html[data-virgo-active="1"] :where(.menu_button):hover > :is(i, .fa-solid, .fa-regular) {
+  html[data-virgo-active="1"] :where(.drawer-content, #top-settings-holder, .popup, #dialogue_popup, #select_chat_popup, #character_popup, #bulk_tag_popup, #character_context_menu, #send_form, #dialogue_del_mes, #options, #extensionsMenu, .welcomePanel) :where(.menu_button):hover > :is(i, .fa-solid, .fa-regular) {
     opacity: 0.96;
   }
 }
 
-html[data-virgo-active="1"] :where(.menu_button.toggleable.toggled, .menu_button.active, .menu_button.world_set, .menu_button.toggleEnabled) {
+html[data-virgo-active="1"] :where(.drawer-content, #top-settings-holder, .popup, #dialogue_popup, #select_chat_popup, #character_popup, #bulk_tag_popup, #character_context_menu, #send_form, #dialogue_del_mes, #options, #extensionsMenu, .welcomePanel) :where(.menu_button.toggleable.toggled, .menu_button.active, .menu_button.world_set, .menu_button.toggleEnabled) {
   background-color: var(--v-accent-soft) !important;
   border-color: transparent !important;
   color: var(--v-accent) !important;
 }
 
-html[data-virgo-active="1"] :where(.menu_button.fav_on) {
+html[data-virgo-active="1"] :where(.drawer-content, #top-settings-holder, .popup, #dialogue_popup, #select_chat_popup, #character_popup, #bulk_tag_popup, #character_context_menu, #send_form, #dialogue_del_mes, #options, #extensionsMenu, .welcomePanel) :where(.menu_button.fav_on) {
   background-color: var(--v-warning-bg) !important;
   border-color: transparent !important;
   color: var(--v-warning) !important;
@@ -5407,7 +5407,8 @@ html[data-virgo-active="1"] .drawer-content :where(.menu_button.virgo-ghost-icon
   }
 }
 
-html[data-virgo-active="1"] :where(.red_button, .redWarningBG, .mes_edit_cancel.menu_button) {
+html[data-virgo-active="1"] :where(.drawer-content, #top-settings-holder, .popup, #dialogue_popup, #select_chat_popup, #character_popup, #bulk_tag_popup, #character_context_menu, #send_form, #dialogue_del_mes, #options, #extensionsMenu, .welcomePanel) :where(.red_button, .redWarningBG),
+html[data-virgo-active="1"] #chat .mes .mes_edit_buttons :where(.mes_edit_cancel.menu_button) {
   background-color: var(--v-danger-bg) !important;
   border: 1px solid transparent !important;
   color: var(--v-danger) !important;
@@ -5417,14 +5418,15 @@ html[data-virgo-active="1"] :where(.red_button, .redWarningBG, .mes_edit_cancel.
 }
 
 @media (hover: hover) {
-  html[data-virgo-active="1"] :where(.red_button, .redWarningBG, .mes_edit_cancel.menu_button):hover {
+  html[data-virgo-active="1"] :where(.drawer-content, #top-settings-holder, .popup, #dialogue_popup, #select_chat_popup, #character_popup, #bulk_tag_popup, #character_context_menu, #send_form, #dialogue_del_mes, #options, #extensionsMenu, .welcomePanel) :where(.red_button, .redWarningBG):hover,
+  html[data-virgo-active="1"] #chat .mes .mes_edit_buttons :where(.mes_edit_cancel.menu_button):hover {
     background-color: color-mix(in srgb, var(--v-danger) 24%, transparent) !important;
     border-color: color-mix(in srgb, var(--v-danger) 30%, transparent) !important;
   }
 }
 
 @media (hover: none) {
-  html[data-virgo-active="1"] :is(.red_button, .redWarningBG):not(.virgo-ghost-icon-danger):not(:empty):hover {
+  html[data-virgo-active="1"] :where(.drawer-content, #top-settings-holder, .popup, #dialogue_popup, #select_chat_popup, #character_popup, #bulk_tag_popup, #character_context_menu, #send_form, #dialogue_del_mes, #options, #extensionsMenu, .welcomePanel) :is(.red_button, .redWarningBG):not(.virgo-ghost-icon-danger):not(:empty):hover {
     background-color: var(--v-danger-bg) !important;
     border-color: transparent !important;
   }
@@ -5436,7 +5438,7 @@ html[data-virgo-active="1"] :where(.red_button, .redWarningBG, .mes_edit_cancel.
 }
 
 /* 普通弹窗确认/关闭主钮（非危险红钮）：晴空果蓝轻主次强调，告别“关闭”变大红警告按钮 */
-html[data-virgo-active="1"] .popup-button-ok:not(.red_button):not(.redWarningBG) {
+html[data-virgo-active="1"] :where(.popup, #dialogue_popup, #select_chat_popup, #character_popup, #bulk_tag_popup) .popup-button-ok:not(.red_button):not(.redWarningBG) {
   background-color: var(--v-accent-soft) !important;
   border: 1px solid color-mix(in srgb, var(--v-accent) 26%, transparent) !important;
   color: var(--v-accent) !important;
@@ -5451,13 +5453,13 @@ html[data-virgo-active="1"] .popup-button-ok:not(.red_button):not(.redWarningBG)
 }
 
 @media (hover: hover) {
-  html[data-virgo-active="1"] .popup-button-ok:not(.red_button):not(.redWarningBG):hover {
+  html[data-virgo-active="1"] :where(.popup, #dialogue_popup, #select_chat_popup, #character_popup, #bulk_tag_popup) .popup-button-ok:not(.red_button):not(.redWarningBG):hover {
     background-color: color-mix(in srgb, var(--v-accent) 20%, transparent) !important;
     border-color: color-mix(in srgb, var(--v-accent) 44%, transparent) !important;
   }
 }
 
-html[data-virgo-active="1"] :where(.mes_edit_done.menu_button) {
+html[data-virgo-active="1"] #chat .mes .mes_edit_buttons :where(.mes_edit_done.menu_button) {
   background-color: var(--v-success-bg) !important;
   border: 1px solid transparent !important;
   color: var(--v-success) !important;
@@ -5591,8 +5593,7 @@ html[data-virgo-active="1"] :where(.drawer-content, .popup) select optgroup {
     opacity: 1 !important;
   }
 
-  html[data-virgo-active="1"]:not([data-virgo-font="system"]) :where(.drawer-content, .popup) select:not([multiple]):not([size]):not(.select2-hidden-accessible)::picker(select),
-  html[data-virgo-active="1"]:not([data-virgo-font="system"]) select:not(.select2-hidden-accessible)::picker(select) {
+  html[data-virgo-active="1"]:not([data-virgo-font="system"]) :where(.drawer-content, .popup, #dialogue_popup, #select_chat_popup, #character_popup) select:not([multiple]):not([size]):not(.select2-hidden-accessible)::picker(select) {
     font-family: var(--mainFontFamily) !important;
   }
 

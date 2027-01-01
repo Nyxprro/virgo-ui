@@ -1186,24 +1186,30 @@ function enableVirgo() {
     }
 }
 
-function disableVirgo() {
+function disableVirgo({ notifyBackdrop = true } = {}) {
     cancelEdgeRailLoad();
-    if (!enabled) return;
+    if (!enabled) return false;
     enabled = false;
-    cancelPendingColorPreview();
-    syncTranslucentBg();
-    clearCustomTextColorVars();
-    edgeRailManager?.destroy();
-    edgeRailManager = null;
-    composerManager?.destroy();
-    composerManager = null;
-    welcomeManager?.destroy();
-    welcomeManager = null;
-    runtime?.destroy();
-    runtime = null;
-    unmountStylesheet();
-    unmountIsolation();
-    notifyHostBackdrop();
+    const steps = [
+        cancelPendingColorPreview,
+        syncTranslucentBg,
+        clearCustomTextColorVars,
+        () => { const m = edgeRailManager; edgeRailManager = null; m?.destroy(); },
+        () => { const m = composerManager; composerManager = null; m?.destroy(); },
+        () => { const m = welcomeManager; welcomeManager = null; m?.destroy(); },
+        () => { const m = runtime; runtime = null; m?.destroy(); },
+        unmountStylesheet,
+        unmountIsolation,
+        ...(notifyBackdrop ? [notifyHostBackdrop] : [])
+    ];
+    for (const step of steps) {
+        try {
+            step();
+        } catch (err) {
+            console.error('[Virgo UI] 卸载子步骤失败，已继续清理其余状态:', err);
+        }
+    }
+    return true;
 }
 
 function syncVirgo() {
@@ -1810,9 +1816,16 @@ function boot() {
         syncCustomTextColors();
     };
 
+    const syncEnabledControlsUI = (preferPersisted = false) => {
+        const next = settings.enabled.read(preferPersisted);
+        const cb = document.getElementById('virgo_ui_enable_checkbox');
+        if (cb) cb.checked = next;
+        syncVirgo();
+    };
+
     const onAppReady = () => {
         mountExtensionPanelCard();
-        syncVirgo();
+        syncEnabledControlsUI(true);
         syncBgControlsUI(true);
         syncEdgeRailControlsUI(true);
         syncCustomCssControlsUI(true);
@@ -1827,10 +1840,7 @@ function boot() {
     };
 
     const onSettingsUpdated = () => {
-        const next = settings.enabled.read(true);
-        const cb = document.getElementById('virgo_ui_enable_checkbox');
-        if (cb) cb.checked = next;
-        syncVirgo();
+        syncEnabledControlsUI(true);
         syncBgControlsUI(true);
         syncEdgeRailControlsUI(true);
         syncCustomCssControlsUI(true);
@@ -1934,13 +1944,16 @@ function boot() {
             if (ctx.eventTypes.PERSONA_CREATED) ctx.eventSource.removeListener(ctx.eventTypes.PERSONA_CREATED, onAvatarSync);
             if (ctx.eventTypes.CHARACTER_EDITED) ctx.eventSource.removeListener(ctx.eventTypes.CHARACTER_EDITED, onAvatarSync);
         }
-        disableVirgo();
+        cancelHostBackdropNotify();
+        const needBackdropRestore =
+            disableVirgo({ notifyBackdrop: false }) ||
+            document.documentElement.hasAttribute('data-virgo-active');
         cancelPendingColorPreview();
         inlineColorPicker?.destroy?.();
         inlineColorPicker = null;
         activeColorChannel = null;
-        cancelHostBackdropNotify();
         unmountStylesheet(true);
+        if (needBackdropRestore) notifyHostBackdrop();
         fontManager = null;
         lastFontStatus = { text: '', tone: 'muted', localMeta: null };
         customCssHintCtrl?.destroy?.();
@@ -1982,13 +1995,16 @@ export function disable() {
         activeTeardown();
     } else {
         destroyUpdater();
-        disableVirgo();
+        cancelHostBackdropNotify();
+        const needBackdropRestore =
+            disableVirgo({ notifyBackdrop: false }) ||
+            document.documentElement.hasAttribute('data-virgo-active');
         cancelPendingColorPreview();
         inlineColorPicker?.destroy?.();
         inlineColorPicker = null;
         activeColorChannel = null;
-        cancelHostBackdropNotify();
         unmountStylesheet(true);
+        if (needBackdropRestore) notifyHostBackdrop();
         fontManager = null;
         lastFontStatus = { text: '', tone: 'muted', localMeta: null };
         customCssHintCtrl?.destroy?.();
