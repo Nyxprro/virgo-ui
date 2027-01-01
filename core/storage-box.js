@@ -24,6 +24,7 @@ const ICON_SVGS = {
     moveDown: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>',
     rename: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>',
     eject: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/></svg>',
+    chevronRight: '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>',
     check: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
     close: '<svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>'
 };
@@ -1200,6 +1201,16 @@ function isDismissLikeSubButton(btn) {
     return false;
 }
 
+function isSourceActive(el) {
+    if (!(el instanceof Element) || !el.isConnected) return false;
+    if (el.hidden) return false;
+    try {
+        if (el.getClientRects().length === 0) return false;
+        if (window.getComputedStyle(el).display === 'none') return false;
+    } catch {}
+    return true;
+}
+
 function resolveMirrorClickTarget(srcEl, origTabIndex = null) {
     if (srcEl.matches('button, a, [role="button"]')) return srcEl;
     if (srcEl.hasAttribute('onclick')) return srcEl;
@@ -1256,6 +1267,7 @@ export function createEdgeRailManager() {
         topRatio: pos.topRatio,
         open: false,
         editing: false,
+        offlineExpanded: false,
         picking: false,
         pickedInSession: 0,
         renamingKey: null,
@@ -1266,6 +1278,7 @@ export function createEdgeRailManager() {
     // key -> bound HTMLElement; el -> original attrs & inline styles snapshot; el -> heal rate window
     // 同步追踪紧凑悬浮舱外层透传包装器（仅 pointer-events: none !important，不伤舱内弹窗 HUD）与重叠孪生触发器
     const boundElements = new Map();
+    const lastActiveState = new Map();
     const boundWrappers = new Map();
     const wrapperRefCount = new Map();
     const savedWrapperPE = new WeakMap();
@@ -1397,10 +1410,37 @@ export function createEdgeRailManager() {
 
     document.body.append(snapGuide, handle, dock, pickOverlay, pickHighlight, pickTag, pickerBanner);
 
+    function isItemActive(item) {
+        return isSourceActive(boundElements.get(item.key));
+    }
+
+    function partitionItems() {
+        const active = [];
+        const offline = [];
+        for (const item of state.items) {
+            if (isItemActive(item)) active.push(item);
+            else offline.push(item);
+        }
+        return { active, offline };
+    }
+
     function syncHandleState() {
-        const count = state.items.length;
-        handle.classList.toggle('has-items', count > 0);
-        handle.setAttribute('aria-label', count > 0 ? `侧边微光轨（已收纳 ${count} 项）` : '侧边微光轨');
+        const total = state.items.length;
+        let activeCount = 0;
+        for (const item of state.items) {
+            if (isItemActive(item)) activeCount++;
+        }
+        const offlineCount = total - activeCount;
+        handle.classList.toggle('has-items', activeCount > 0);
+        let aria = '侧边微光轨';
+        if (activeCount > 0 && offlineCount > 0) {
+            aria = `侧边微光轨（当前可用 ${activeCount} 项，另有 ${offlineCount} 项未激活）`;
+        } else if (activeCount > 0) {
+            aria = `侧边微光轨（已收纳 ${activeCount} 项）`;
+        } else if (offlineCount > 0) {
+            aria = `侧边微光轨（当前无可用项，已记住 ${offlineCount} 项）`;
+        }
+        handle.setAttribute('aria-label', aria);
     }
 
     function readComposerPad() {
@@ -1834,9 +1874,16 @@ export function createEdgeRailManager() {
     // 非破坏性隐藏 & 100% 精确还原（兼容行内 !important 覆写、紧凑悬浮舱透传与 Shadow DOM，绝不强行显出原已隐藏节点）
     function attachSourceElement(key, el) {
         if (!(el instanceof Element) || !el.isConnected) return;
+        const active = isSourceActive(el);
         const prev = boundElements.get(key);
         if (prev === el && isHiddenStateIntact(el, key)) {
-            syncBoundPodAssist(key, el);
+            if (active) {
+                syncBoundPodAssist(key, el);
+            } else if (boundWrappers.has(key) || boundCompanions.has(key)) {
+                detachPodAssist(key);
+                resyncBoundAttrObservers();
+            }
+            lastActiveState.set(key, active);
             return;
         }
         if (prev && prev !== el) detachSourceElement(key, false);
@@ -1847,14 +1894,18 @@ export function createEdgeRailManager() {
         snapshotOriginalHiddenAttrs(el);
         applyHiddenStyles(el, key);
         boundElements.set(key, el);
+        lastActiveState.set(key, active);
         observeBoundElementAttrs(el);
-        syncBoundPodAssist(key, el);
+        if (active) {
+            syncBoundPodAssist(key, el);
+        }
         ensurePersistentObservers();
     }
 
     function detachSourceElement(key, pulseRestore = false) {
         const el = boundElements.get(key);
         boundElements.delete(key);
+        lastActiveState.delete(key);
         detachPodAssist(key);
         if (!(el instanceof Element)) return;
 
@@ -1862,7 +1913,7 @@ export function createEdgeRailManager() {
         revalidateAncestorWrappers(el);
         resyncBoundAttrObservers();
 
-        if (pulseRestore && el.isConnected) {
+        if (pulseRestore && isSourceActive(el)) {
             el.classList.remove('virgo-rail-just-restored');
             void el.offsetWidth;
             el.classList.add('virgo-rail-just-restored');
@@ -1926,7 +1977,7 @@ export function createEdgeRailManager() {
     function observeBoundElementAttrs(el) {
         if (!boundAttrObserver || !(el instanceof Element) || !el.isConnected) return;
         try {
-            boundAttrObserver.observe(el, { attributes: true, attributeFilter: ['class', 'style'] });
+            boundAttrObserver.observe(el, { attributes: true, attributeFilter: ['class', 'style', 'hidden'] });
         } catch {}
     }
 
@@ -2008,6 +2059,7 @@ export function createEdgeRailManager() {
                 if (destroyed || isApplyingHiddenStyle || state.items.length === 0) return;
                 const now = Date.now();
                 let needHeal = false;
+                let activeChanged = false;
                 for (const m of mutations) {
                     const el = m.target;
                     if (!(el instanceof Element)) continue;
@@ -2015,6 +2067,12 @@ export function createEdgeRailManager() {
                     const boundKey = el.getAttribute('data-virgo-rail-bound') || [...boundElements.entries()].find(([, v]) => v === el)?.[0];
                     if (boundKey && boundElements.get(boundKey) === el) {
                         intact = isHiddenStateIntact(el, boundKey);
+                        if (intact) {
+                            if (lastActiveState.get(boundKey) !== isSourceActive(el)) {
+                                activeChanged = true;
+                            }
+                            continue;
+                        }
                     } else if (companionOwner.has(el)) {
                         intact = isHiddenStateIntact(el, companionOwner.get(el), 'data-virgo-rail-companion');
                     } else if (wrapperRefCount.has(el)) {
@@ -2034,7 +2092,7 @@ export function createEdgeRailManager() {
                         needHeal = true;
                     }
                 }
-                if (needHeal) scheduleRebind();
+                if (needHeal || activeChanged) scheduleRebind();
             });
             resyncBoundAttrObservers();
         }
@@ -2056,46 +2114,68 @@ export function createEdgeRailManager() {
     function rebindPending() {
         if (destroyed) return 0;
         if (state.items.length === 0) {
+            lastActiveState.clear();
             stopRebindObservers();
+            syncHandleState();
             return 0;
         }
 
+        let changed = false;
         for (const [key, el] of [...boundElements.entries()]) {
             if (!el || !el.isConnected) {
                 boundElements.delete(key);
                 detachPodAssist(key);
+                if (lastActiveState.get(key) !== false) {
+                    changed = true;
+                }
+                lastActiveState.set(key, false);
             }
         }
 
         const used = new Set(boundElements.values());
         let unresolved = 0;
-        let newlyBound = false;
 
         for (const item of state.items) {
             const existing = boundElements.get(item.key);
             if (existing && existing.isConnected) {
+                const prevActive = lastActiveState.get(item.key);
+                const nextActive = isSourceActive(existing);
                 if (!isHiddenStateIntact(existing, item.key)) {
                     applyHiddenStyles(existing, item.key);
-                    newlyBound = true;
+                    changed = true;
                 }
-                syncBoundPodAssist(item.key, existing);
+                if (nextActive) {
+                    syncBoundPodAssist(item.key, existing);
+                } else if (boundWrappers.has(item.key) || boundCompanions.has(item.key)) {
+                    detachPodAssist(item.key);
+                    resyncBoundAttrObservers();
+                }
+                if (prevActive !== nextActive) {
+                    lastActiveState.set(item.key, nextActive);
+                    changed = true;
+                }
                 continue;
             }
             const found = findElementByFingerprint(item.fp, used);
             if (found) {
                 attachSourceElement(item.key, found);
                 used.add(found);
-                newlyBound = true;
+                changed = true;
             } else {
+                if (lastActiveState.get(item.key) !== false) {
+                    lastActiveState.set(item.key, false);
+                    changed = true;
+                }
                 unresolved++;
             }
         }
 
         ensurePersistentObservers();
+        syncHandleState();
         if (unresolved === 0) {
             clearSweepTimers();
         }
-        if (newlyBound && state.open) {
+        if (changed && state.open) {
             if (state.renamingKey) pendingRenderAfterRename = true;
             else render();
         }
@@ -2147,18 +2227,31 @@ export function createEdgeRailManager() {
     }
 
     function moveItem(key, delta, restoreFocus = false) {
-        const idx = state.items.findIndex((x) => x.key === key);
-        if (idx === -1) return false;
-        const nextIdx = idx + delta;
-        if (nextIdx < 0 || nextIdx >= state.items.length) return false;
+        const { active } = partitionItems();
+        const activeIdx = active.findIndex((x) => x.key === key);
+        if (activeIdx === -1) return false;
+        const targetActiveIdx = activeIdx + delta;
+        if (targetActiveIdx < 0 || targetActiveIdx >= active.length) return false;
 
-        const [moved] = state.items.splice(idx, 1);
-        state.items.splice(nextIdx, 0, moved);
+        const targetKey = active[targetActiveIdx].key;
+        const fromIdx = state.items.findIndex((x) => x.key === key);
+        if (fromIdx === -1) return false;
+
+        const [moved] = state.items.splice(fromIdx, 1);
+        const targetIdx = state.items.findIndex((x) => x.key === targetKey);
+        if (targetIdx === -1) {
+            state.items.splice(fromIdx, 0, moved);
+            return false;
+        }
+        state.items.splice(delta < 0 ? targetIdx : targetIdx + 1, 0, moved);
         writeStoredItems(state.items);
         render();
 
         if (restoreFocus && document.activeElement !== renameInput) {
-            const newRow = scrollEl.children[nextIdx];
+            const escKey = typeof CSS !== 'undefined' && typeof CSS.escape === 'function'
+                ? CSS.escape(key)
+                : key.replace(/["\\]/g, '\\$&');
+            const newRow = scrollEl.querySelector(`.virgo-rail-row[data-rail-key="${escKey}"]`);
             if (newRow instanceof Element) {
                 const prefSel = delta < 0 ? '.is-move-up' : '.is-move-down';
                 const altSel = delta < 0 ? '.is-move-down' : '.is-move-up';
@@ -2184,8 +2277,12 @@ export function createEdgeRailManager() {
         detachSourceElement(key, true);
         if (state.items.length === 0) {
             state.editing = false;
+            state.offlineExpanded = false;
             stopRebindObservers();
         } else {
+            const { active, offline } = partitionItems();
+            if (offline.length === 0) state.offlineExpanded = false;
+            else if (active.length === 0 && state.editing) state.offlineExpanded = true;
             refreshShallowObservedRoots();
         }
         syncHandleState();
@@ -2197,9 +2294,11 @@ export function createEdgeRailManager() {
         state.items = [];
         writeStoredItems(state.items);
         state.editing = false;
+        state.offlineExpanded = false;
         pendingRenderAfterRename = false;
         closeRename();
         for (const key of keys) detachSourceElement(key, true);
+        lastActiveState.clear();
         stopRebindObservers();
         syncHandleState();
         render();
@@ -2248,56 +2347,54 @@ export function createEdgeRailManager() {
         syncHandleState();
 
         const prevScrollTop = scrollEl.scrollTop;
+        const { active: activeItems, offline: offlineItems } = partitionItems();
+        const totalCount = state.items.length;
+        const activeCount = activeItems.length;
+        const offlineCount = offlineItems.length;
+
+        if (offlineCount === 0) {
+            state.offlineExpanded = false;
+        } else if (state.editing && activeCount === 0) {
+            state.offlineExpanded = true;
+        }
 
         dock.classList.add('is-strip');
         dock.classList.toggle('is-editing', state.editing);
 
         stripHead.hidden = !state.editing;
-        countBadge.textContent = String(state.items.length);
+        countBadge.textContent = offlineCount > 0 ? `${activeCount}/${totalCount}` : String(totalCount);
         stripTitleText.textContent = '整理侧边轨';
         headDoneBtn.hidden = !state.editing;
 
         scrollEl.innerHTML = '';
         toolsEl.innerHTML = '';
 
-        if (state.items.length === 0) {
-            const empty = document.createElement('div');
-            empty.className = 'virgo-rail-empty';
-            const title = document.createElement('div');
-            title.className = 'virgo-rail-empty-title';
-            title.textContent = '侧边轨为空';
-            const desc = document.createElement('div');
-            desc.className = 'virgo-rail-empty-desc';
-            desc.textContent = '点击下方「+ 拾取」点选页面悬浮钮，纯镜像代理、零 DOM 搬迁';
-            empty.append(title, desc);
-            scrollEl.appendChild(empty);
-        } else {
-            const itemCount = state.items.length;
-            for (let idx = 0; idx < itemCount; idx++) {
-                const item = state.items[idx];
-                const srcEl = boundElements.get(item.key) || null;
-                const row = document.createElement('div');
-                row.className = 'virgo-rail-row';
-                row.dataset.railKey = item.key;
-                row.setAttribute('role', 'button');
-                row.tabIndex = 0;
-                if (!srcEl || !srcEl.isConnected) row.classList.add('is-offline');
-                if (state.justAddedKey === item.key) row.classList.add('is-newly-added');
+        const buildItemRow = (item, { isOffline = false, activeIdx = -1, activeTotal = 0 } = {}) => {
+            const boundEl = boundElements.get(item.key) || null;
+            const srcEl = !isOffline && boundEl && boundEl.isConnected ? boundEl : null;
+            const row = document.createElement('div');
+            row.className = 'virgo-rail-row';
+            row.dataset.railKey = item.key;
+            row.setAttribute('role', 'button');
+            row.tabIndex = 0;
+            if (isOffline) row.classList.add('is-offline');
+            if (state.justAddedKey === item.key) row.classList.add('is-newly-added');
 
-                row.appendChild(buildHarmonizedWell(srcEl, item.label, { fa: item.fa }));
+            row.appendChild(buildHarmonizedWell(srcEl, item.label, { fa: item.fa }));
 
-                const labelEl = document.createElement('span');
-                labelEl.className = 'virgo-rail-row-label';
-                labelEl.textContent = item.label;
-                row.appendChild(labelEl);
+            const labelEl = document.createElement('span');
+            labelEl.className = 'virgo-rail-row-label';
+            labelEl.textContent = item.label;
+            row.appendChild(labelEl);
 
-                if (state.editing) {
-                    const acts = document.createElement('div');
-                    acts.className = 'virgo-rail-row-actions';
-                    acts.addEventListener('click', (e) => e.stopPropagation());
+            if (state.editing) {
+                const acts = document.createElement('div');
+                acts.className = 'virgo-rail-row-actions';
+                acts.addEventListener('click', (e) => e.stopPropagation());
 
-                    const isFirst = idx === 0;
-                    const isLast = idx === itemCount - 1;
+                if (!isOffline) {
+                    const isFirst = activeIdx === 0;
+                    const isLast = activeIdx === activeTotal - 1;
 
                     const upBtn = document.createElement('button');
                     upBtn.type = 'button';
@@ -2325,45 +2422,125 @@ export function createEdgeRailManager() {
                         moveItem(item.key, 1, e.detail === 0);
                     });
 
-                    const rnBtn = document.createElement('button');
-                    rnBtn.type = 'button';
-                    rnBtn.className = 'virgo-rail-row-act is-rename';
-                    rnBtn.setAttribute('aria-label', `重命名 ${item.label}`);
-                    rnBtn.innerHTML = ICON_SVGS.rename;
-                    rnBtn.addEventListener('click', (e) => {
-                        e.stopPropagation();
-                        startRename(item.key);
-                    });
-
-                    const ejBtn = document.createElement('button');
-                    ejBtn.type = 'button';
-                    ejBtn.className = 'virgo-rail-row-act is-eject';
-                    ejBtn.setAttribute('aria-label', `移出还原 ${item.label}`);
-                    ejBtn.innerHTML = ICON_SVGS.eject;
-                    ejBtn.addEventListener('click', (e) => {
-                        e.stopPropagation();
-                        ejectItem(item.key);
-                    });
-
-                    acts.append(upBtn, downBtn, rnBtn, ejBtn);
-                    row.appendChild(acts);
+                    acts.append(upBtn, downBtn);
                 }
 
-                row.addEventListener('click', (e) => {
+                const rnBtn = document.createElement('button');
+                rnBtn.type = 'button';
+                rnBtn.className = 'virgo-rail-row-act is-rename';
+                rnBtn.setAttribute('aria-label', `重命名 ${item.label}`);
+                rnBtn.innerHTML = ICON_SVGS.rename;
+                rnBtn.addEventListener('click', (e) => {
                     e.stopPropagation();
-                    if (state.editing) startRename(item.key);
-                    else triggerMirrorClick(item);
-                });
-                row.addEventListener('keydown', (e) => {
-                    if (e.target !== row) return;
-                    if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        row.click();
-                    }
+                    startRename(item.key);
                 });
 
-                scrollEl.appendChild(row);
+                const ejBtn = document.createElement('button');
+                ejBtn.type = 'button';
+                ejBtn.className = 'virgo-rail-row-act is-eject';
+                ejBtn.setAttribute('aria-label', isOffline ? `移除记录 ${item.label}` : `移出还原 ${item.label}`);
+                ejBtn.innerHTML = ICON_SVGS.eject;
+                ejBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    ejectItem(item.key);
+                });
+
+                acts.append(rnBtn, ejBtn);
+                row.appendChild(acts);
+            }
+
+            row.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (state.editing) startRename(item.key);
+                else triggerMirrorClick(item);
+            });
+            row.addEventListener('keydown', (e) => {
+                if (e.target !== row) return;
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    row.click();
+                }
+            });
+
+            return row;
+        };
+
+        if (totalCount === 0) {
+            const empty = document.createElement('div');
+            empty.className = 'virgo-rail-empty';
+            const title = document.createElement('div');
+            title.className = 'virgo-rail-empty-title';
+            title.textContent = '侧边轨为空';
+            const desc = document.createElement('div');
+            desc.className = 'virgo-rail-empty-desc';
+            desc.textContent = '点击下方「+ 拾取」点选页面悬浮钮，纯镜像代理、零 DOM 搬迁';
+            empty.append(title, desc);
+            scrollEl.appendChild(empty);
+        } else if (!state.editing) {
+            if (activeCount === 0) {
+                const empty = document.createElement('div');
+                empty.className = 'virgo-rail-empty is-standby';
+                const title = document.createElement('div');
+                title.className = 'virgo-rail-empty-title';
+                title.textContent = '当前无已激活悬浮钮';
+                const desc = document.createElement('div');
+                desc.className = 'virgo-rail-empty-desc';
+                desc.textContent = `已记住 ${offlineCount} 项，切回对应预设自动恢复；点下方「整理」可查看或移除`;
+                empty.append(title, desc);
+                scrollEl.appendChild(empty);
+            } else {
+                for (let idx = 0; idx < activeCount; idx++) {
+                    scrollEl.appendChild(buildItemRow(activeItems[idx], { isOffline: false, activeIdx: idx, activeTotal: activeCount }));
+                }
+            }
+        } else {
+            for (let idx = 0; idx < activeCount; idx++) {
+                scrollEl.appendChild(buildItemRow(activeItems[idx], { isOffline: false, activeIdx: idx, activeTotal: activeCount }));
+            }
+
+            if (offlineCount > 0) {
+                const section = document.createElement('div');
+                section.className = 'virgo-rail-offline-section';
+                if (activeCount === 0) section.classList.add('is-no-active');
+
+                const toggleBtn = document.createElement('button');
+                toggleBtn.type = 'button';
+                toggleBtn.className = 'virgo-rail-offline-toggle';
+                toggleBtn.classList.toggle('is-expanded', state.offlineExpanded);
+                toggleBtn.setAttribute('aria-expanded', state.offlineExpanded ? 'true' : 'false');
+
+                const chev = document.createElement('span');
+                chev.className = 'virgo-rail-offline-chevron';
+                chev.setAttribute('aria-hidden', 'true');
+                chev.innerHTML = ICON_SVGS.chevronRight;
+
+                const titleSpan = document.createElement('span');
+                titleSpan.className = 'virgo-rail-offline-title';
+                titleSpan.textContent = '暂未激活';
+
+                const countSpan = document.createElement('span');
+                countSpan.className = 'virgo-rail-offline-count';
+                countSpan.textContent = String(offlineCount);
+
+                toggleBtn.append(chev, titleSpan, countSpan);
+                toggleBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    state.offlineExpanded = !state.offlineExpanded;
+                    render();
+                });
+                section.appendChild(toggleBtn);
+
+                if (state.offlineExpanded) {
+                    const list = document.createElement('div');
+                    list.className = 'virgo-rail-offline-list';
+                    for (const item of offlineItems) {
+                        list.appendChild(buildItemRow(item, { isOffline: true }));
+                    }
+                    section.appendChild(list);
+                }
+
+                scrollEl.appendChild(section);
             }
         }
 
@@ -2374,12 +2551,17 @@ export function createEdgeRailManager() {
         pickBtn.addEventListener('click', startPicking);
         toolsEl.appendChild(pickBtn);
 
-        if (state.items.length > 0) {
+        if (totalCount > 0) {
             if (state.editing) {
                 const ejectAllBtn = document.createElement('button');
                 ejectAllBtn.type = 'button';
                 ejectAllBtn.className = 'virgo-rail-strip-btn is-danger';
                 ejectAllBtn.textContent = '全部移出';
+                const ejectAllLabel = offlineCount > 0
+                    ? `清空全部 ${totalCount} 项收纳记录（含 ${offlineCount} 项未激活）`
+                    : `全部移出（共 ${totalCount} 项）`;
+                ejectAllBtn.title = ejectAllLabel;
+                ejectAllBtn.setAttribute('aria-label', ejectAllLabel);
                 ejectAllBtn.addEventListener('click', ejectAllItems);
                 toolsEl.appendChild(ejectAllBtn);
             } else {
@@ -2389,6 +2571,8 @@ export function createEdgeRailManager() {
                 orgBtn.innerHTML = `${ICON_SVGS.edit}<span>整理</span>`;
                 orgBtn.addEventListener('click', () => {
                     state.editing = true;
+                    const { active, offline } = partitionItems();
+                    state.offlineExpanded = active.length === 0 && offline.length > 0;
                     render();
                 });
                 toolsEl.appendChild(orgBtn);
@@ -2411,17 +2595,19 @@ export function createEdgeRailManager() {
 
     function setOpen(next) {
         if (destroyed) return;
-        if (state.picking && next) stopPicking(false);
-        state.open = Boolean(next);
-        if (state.open && state.items.length > 0) {
+        const willOpen = Boolean(next);
+        if (state.picking && willOpen) stopPicking(false);
+        if (willOpen && state.items.length > 0) {
             rebindPending();
         }
+        state.open = willOpen;
         if (!state.open) {
             if (renderDockRaf) {
                 window.cancelAnimationFrame(renderDockRaf);
                 renderDockRaf = 0;
             }
             state.editing = false;
+            state.offlineExpanded = false;
             state.justAddedKey = null;
             pendingRenderAfterRename = false;
             closeRename();
@@ -2529,6 +2715,7 @@ export function createEdgeRailManager() {
         const key = allocateUniqueItemKey(baseKey, fp, target);
         if (state.items.some((x) => x.key === key)) {
             attachSourceElement(key, target);
+            syncHandleState();
             return false;
         }
 
@@ -2839,6 +3026,12 @@ export function createEdgeRailManager() {
         e.preventDefault();
     };
 
+    // 取消触屏松手后的兼容鼠标事件链（mousedown/mouseup/click 与 :active 闪灰），不调 stopPropagation 避免打断外部成对触控监听
+    const onHandleTouchEnd = (e) => {
+        if (destroyed || state.picking) return;
+        if (e.cancelable) e.preventDefault();
+    };
+
     // 使用 capture: true 捕获文档按下事件，确保点击带 stopPropagation() 的弹窗或第三方面板也能正常收起侧边条
     const onDocPointerDown = (e) => {
         if (!state.open || destroyed) return;
@@ -2858,6 +3051,7 @@ export function createEdgeRailManager() {
             stopPicking(false);
         } else if (state.editing) {
             state.editing = false;
+            state.offlineExpanded = false;
             render();
         } else if (state.open) {
             setOpen(false);
@@ -2893,6 +3087,7 @@ export function createEdgeRailManager() {
 
     const onHeadDone = () => {
         state.editing = false;
+        state.offlineExpanded = false;
         closeRename();
         render();
     };
@@ -2901,6 +3096,7 @@ export function createEdgeRailManager() {
 
     // 绑定全部事件监听（与 destroy 严格 1:1 对称释放）
     handle.addEventListener('pointerdown', onHandlePointerDown);
+    handle.addEventListener('touchend', onHandleTouchEnd, { passive: false });
     handle.addEventListener('click', onHandleClick);
     handle.addEventListener('keydown', onHandleKeyDown);
     handle.addEventListener('contextmenu', onHandleContextMenu);
@@ -2923,19 +3119,19 @@ export function createEdgeRailManager() {
     mobileMq.addEventListener?.('change', scheduleLayoutSync);
     coarseMq.addEventListener?.('change', scheduleLayoutSync);
 
-    // 首次定位、微耳状态同步与常驻浅层观察启动
-    syncHandleState();
+    // 首次定位、常驻浅层观察启动与微耳状态同步
     positionHandle(true);
     if (state.items.length > 0) {
         const unresolved = rebindPending();
         ensurePersistentObservers();
         if (unresolved > 0) scheduleBoundedSweeps([400, 1500, 4200]);
+    } else {
+        syncHandleState();
     }
 
     return {
         refresh({ restartRebind = false } = {}) {
             if (destroyed) return;
-            syncHandleState();
             positionHandle(true);
             if (state.items.length > 0) {
                 rebindPending();
@@ -2944,7 +3140,9 @@ export function createEdgeRailManager() {
                     scheduleBoundedSweeps([220, 800, 2200]);
                 }
             } else {
+                lastActiveState.clear();
                 stopRebindObservers();
+                syncHandleState();
             }
             if (state.open) positionDock();
         },
@@ -2986,6 +3184,7 @@ export function createEdgeRailManager() {
             }
 
             handle.removeEventListener('pointerdown', onHandlePointerDown);
+            handle.removeEventListener('touchend', onHandleTouchEnd);
             handle.removeEventListener('click', onHandleClick);
             handle.removeEventListener('keydown', onHandleKeyDown);
             handle.removeEventListener('contextmenu', onHandleContextMenu);

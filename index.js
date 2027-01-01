@@ -12,7 +12,7 @@ import { createComposerManager } from './core/composer.js';
 import { createFontManager, FONT_PRESETS, normalizeFontPreset, normalizeFontScope, purgeLocalFontDatabase } from './core/fonts.js';
 import { createInlineColorPicker } from './core/color-picker.js';
 
-const VERSION = '1.2.15';
+const VERSION = '1.2.16';
 const REPO_SLUG = 'Nyxprro/virgo-ui';
 const SETTINGS_KEY = 'virgoUI';
 const ENABLED_STORAGE_KEY = 'virgo-ui-enabled';
@@ -1715,6 +1715,7 @@ function boot() {
         syncThemePaletteControlsUI(true);
         syncFontControlsUI(true);
         runtime?.refresh();
+        if (enabled) edgeRailManager?.refresh({ restartRebind: true });
     };
 
     syncVirgo();
@@ -1752,6 +1753,14 @@ function boot() {
         });
     };
 
+    const onPresetChanged = () => {
+        if (!enabled) return;
+        window.requestAnimationFrame(() => {
+            if (!enabled) return;
+            edgeRailManager?.refresh({ restartRebind: true });
+        });
+    };
+
     const onChatTimestampSync = () => {
         if (!enabled) return;
         runtime?.syncTimestamps?.();
@@ -1768,6 +1777,8 @@ function boot() {
         if (ctx.eventTypes.SETTINGS_UPDATED) ctx.eventSource.on(ctx.eventTypes.SETTINGS_UPDATED, onSettingsUpdated);
         if (ctx.eventTypes.MESSAGE_SENT) ctx.eventSource.on(ctx.eventTypes.MESSAGE_SENT, onComposerSync);
         if (ctx.eventTypes.CHAT_CHANGED) ctx.eventSource.on(ctx.eventTypes.CHAT_CHANGED, onChatChanged);
+        if (ctx.eventTypes.PRESET_CHANGED) ctx.eventSource.on(ctx.eventTypes.PRESET_CHANGED, onPresetChanged);
+        if (ctx.eventTypes.OAI_PRESET_CHANGED_AFTER) ctx.eventSource.on(ctx.eventTypes.OAI_PRESET_CHANGED_AFTER, onPresetChanged);
         if (ctx.eventTypes.MESSAGE_RECEIVED) ctx.eventSource.on(ctx.eventTypes.MESSAGE_RECEIVED, onChatTimestampSync);
         if (ctx.eventTypes.MESSAGE_SWIPED) ctx.eventSource.on(ctx.eventTypes.MESSAGE_SWIPED, onChatTimestampSync);
         if (ctx.eventTypes.MESSAGE_EDITED) ctx.eventSource.on(ctx.eventTypes.MESSAGE_EDITED, onChatTimestampSync);
@@ -1789,6 +1800,8 @@ function boot() {
             if (ctx.eventTypes.SETTINGS_UPDATED) ctx.eventSource.removeListener(ctx.eventTypes.SETTINGS_UPDATED, onSettingsUpdated);
             if (ctx.eventTypes.MESSAGE_SENT) ctx.eventSource.removeListener(ctx.eventTypes.MESSAGE_SENT, onComposerSync);
             if (ctx.eventTypes.CHAT_CHANGED) ctx.eventSource.removeListener(ctx.eventTypes.CHAT_CHANGED, onChatChanged);
+            if (ctx.eventTypes.PRESET_CHANGED) ctx.eventSource.removeListener(ctx.eventTypes.PRESET_CHANGED, onPresetChanged);
+            if (ctx.eventTypes.OAI_PRESET_CHANGED_AFTER) ctx.eventSource.removeListener(ctx.eventTypes.OAI_PRESET_CHANGED_AFTER, onPresetChanged);
             if (ctx.eventTypes.MESSAGE_RECEIVED) ctx.eventSource.removeListener(ctx.eventTypes.MESSAGE_RECEIVED, onChatTimestampSync);
             if (ctx.eventTypes.MESSAGE_SWIPED) ctx.eventSource.removeListener(ctx.eventTypes.MESSAGE_SWIPED, onChatTimestampSync);
             if (ctx.eventTypes.MESSAGE_EDITED) ctx.eventSource.removeListener(ctx.eventTypes.MESSAGE_EDITED, onChatTimestampSync);

@@ -9,7 +9,7 @@
    ========================================================================== */
 
 html[data-virgo-active="1"] {
-  --v-css-version: "1.2.15";
+  --v-css-version: "1.2.16";
   color-scheme: dark;
 
   /* Apple / HarmonyOS Sans SC 温润现代字体栈（macOS 原生走 SF Pro + 苹方；Windows 优先命中鸿蒙黑体分片 WebFont，离线时 Segoe UI 先于微软雅黑兜底西文与数字） */
@@ -2091,6 +2091,8 @@ html[data-virgo-active="1"][data-virgo-bg-translucent="1"]:not([data-virgo-welco
 
 html[data-virgo-active="1"][data-virgo-bg-translucent="1"]:not([data-virgo-welcome="1"]) body::before {
   content: "" !important;
+  display: block !important;
+  visibility: visible !important;
   position: fixed !important;
   inset: 0 !important;
   width: 100vw !important;
@@ -2099,6 +2101,7 @@ html[data-virgo-active="1"][data-virgo-bg-translucent="1"]:not([data-virgo-welco
   z-index: 0 !important;
   pointer-events: none !important;
   background-color: var(--v-canvas) !important;
+  background-image: none !important;
   opacity: var(--virgo-bg-mask-opacity, 0.65) !important;
 }
 
@@ -13582,7 +13585,7 @@ html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-act-btn.
     transform: scale(0.93);
   }
 
-  html[data-virgo-active="1"] #virgo-rail-dock :is(.virgo-rail-row, .virgo-rail-strip-btn, .virgo-rail-row-act, .virgo-rail-head-done):hover:not(:active) {
+  html[data-virgo-active="1"] #virgo-rail-dock :is(.virgo-rail-row, .virgo-rail-strip-btn, .virgo-rail-row-act, .virgo-rail-head-done, .virgo-rail-offline-toggle):hover:not(:active) {
     background-color: transparent !important;
   }
 
@@ -13590,7 +13593,7 @@ html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-act-btn.
     background-color: var(--v-accent-soft) !important;
   }
 
-  html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-row:active {
+  html[data-virgo-active="1"] #virgo-rail-dock :is(.virgo-rail-row, .virgo-rail-offline-toggle):active {
     background-color: var(--v-tint-hover) !important;
   }
 
@@ -16316,6 +16319,7 @@ html[data-virgo-active="1"] #virgo-rail-dock:not([hidden]) {
   box-shadow: var(--v-glass-shadow), var(--v-liquid-rim);
   color: var(--v-text-ui);
   box-sizing: border-box !important;
+  -webkit-tap-highlight-color: transparent;
   font-family: var(--v-default-font-stack);
   transition: width 200ms var(--v-spring), border-radius 200ms var(--v-spring);
 }
@@ -16497,7 +16501,97 @@ html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-scroll.has-more-top.has
 }
 
 html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-row.is-offline {
-  opacity: 0.46;
+  opacity: 0.56;
+}
+
+/* 整理态底部「暂未激活」折叠区（默认收起，不打扰日常整理） */
+html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-offline-section {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 4px;
+  padding-top: 5px;
+  border-top: 1px solid var(--v-hairline);
+}
+
+html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-offline-section.is-no-active {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: none;
+}
+
+html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-offline-toggle {
+  width: 100% !important;
+  min-height: 28px;
+  margin: 0 !important;
+  padding: 3px 6px !important;
+  border: none !important;
+  border-radius: 8px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
+  color: var(--v-text-muted) !important;
+  font-family: inherit;
+  font-size: 11.5px !important;
+  font-weight: 500 !important;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-offline-toggle:focus-visible {
+  box-shadow: 0 0 0 2px var(--v-accent) !important;
+}
+
+@media (hover: hover) {
+  html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-offline-toggle:hover {
+    background-color: var(--v-tint-subtle) !important;
+    color: var(--v-text-ui) !important;
+  }
+}
+
+html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-offline-chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.72;
+  transition: transform 160ms var(--v-spring), opacity 140ms ease;
+}
+
+html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-offline-toggle.is-expanded .virgo-rail-offline-chevron {
+  transform: rotate(90deg);
+  opacity: 0.96;
+}
+
+html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-offline-title {
+  flex: 1 1 auto;
+  text-align: left;
+}
+
+html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-offline-count {
+  min-width: 16px;
+  height: 16px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background-color: var(--v-tint-control);
+  color: var(--v-text-muted);
+  font-size: 10.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-offline-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 2px;
 }
 
 /* 统一洗美图标核心槽 */
@@ -16885,6 +16979,11 @@ html[data-virgo-active="1"] #virgo-rail-pick-tag:not([hidden]) {
     min-height: 40px !important;
   }
 
+  html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-offline-toggle {
+    min-height: 36px !important;
+    font-size: 12px !important;
+  }
+
   html[data-virgo-active="1"] #virgo-rail-dock .virgo-rail-row-act {
     width: 30px !important;
     height: 30px !important;
@@ -17130,7 +17229,7 @@ html[data-virgo-active="1"]:is([data-virgo-ext-dock="open"], [data-virgo-welcome
     #virgo-rail-dock,
     #virgo-rail-pick-highlight,
     #virgo-rail-picker-banner,
-    #virgo-rail-dock :is(.virgo-rail-well, .virgo-rail-row, .virgo-rail-row-act, .virgo-rail-strip-btn),
+    #virgo-rail-dock :is(.virgo-rail-well, .virgo-rail-row, .virgo-rail-row-act, .virgo-rail-strip-btn, .virgo-rail-offline-toggle, .virgo-rail-offline-chevron),
     #virgo-ext-card :is(.virgo-text-colors-toggle, .virgo-text-colors-chevron, .virgo-text-colors-reset, .virgo-color-dot, .virgo-color-clear, .virgo-cp-hex-box),
     #toast-container > :is(.toast, .toast-success, .toast-error, .toast-info, .toast-warning),
     #toast-container button.toast-close-button,
