@@ -136,11 +136,49 @@ export function createInlineColorPicker(container, { onInput = null, onCommit = 
 
     const bindTrack = (hitEl, measureEl, kind) => {
         if (!hitEl || !measureEl) return;
+        let moveRaf = 0;
+        let pendingPt = null;
+        let winListening = false;
+
+        const cancelMoveRaf = () => {
+            if (moveRaf) { window.cancelAnimationFrame(moveRaf); moveRaf = 0; }
+            pendingPt = null;
+        };
+        const detachWin = () => {
+            if (!winListening) return;
+            winListening = false;
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', onEnd);
+            window.removeEventListener('pointercancel', onEnd);
+            window.removeEventListener('blur', onBlur);
+        };
+        const finishDrag = (pt = null) => {
+            if (!dragging || dragging.kind !== kind) return;
+            const { pointerId, rect } = dragging;
+            const lastPt = pt || pendingPt;
+            cancelMoveRaf();
+            dragging = null;
+            detachWin();
+            try {
+                if (hitEl.hasPointerCapture?.(pointerId)) hitEl.releasePointerCapture(pointerId);
+            } catch {}
+            if (lastPt && Number.isFinite(lastPt.x) && Number.isFinite(lastPt.y)) {
+                updateFromPoint(kind, lastPt.x, lastPt.y, rect, false);
+            }
+            onCommit?.(currentHex);
+        };
         const onDown = (e) => {
             if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
             e.preventDefault();
             const rect = measureEl.getBoundingClientRect();
             dragging = { kind, pointerId: e.pointerId, rect };
+            if (!winListening) {
+                winListening = true;
+                window.addEventListener('pointermove', onMove);
+                window.addEventListener('pointerup', onEnd);
+                window.addEventListener('pointercancel', onEnd);
+                window.addEventListener('blur', onBlur);
+            }
             try {
                 hitEl.setPointerCapture?.(e.pointerId);
             } catch {}
@@ -149,31 +187,35 @@ export function createInlineColorPicker(container, { onInput = null, onCommit = 
         const onMove = (e) => {
             if (!dragging || dragging.kind !== kind || dragging.pointerId !== e.pointerId) return;
             e.preventDefault();
-            updateFromPoint(kind, e.clientX, e.clientY, dragging.rect, true);
+            pendingPt = { x: e.clientX, y: e.clientY };
+            if (!moveRaf) {
+                moveRaf = window.requestAnimationFrame(() => {
+                    moveRaf = 0;
+                    if (!dragging || dragging.kind !== kind || !pendingPt) return;
+                    const pt = pendingPt;
+                    pendingPt = null;
+                    updateFromPoint(kind, pt.x, pt.y, dragging.rect, true);
+                });
+            }
         };
         const onEnd = (e) => {
             if (!dragging || dragging.kind !== kind || dragging.pointerId !== e.pointerId) return;
-            const finalRect = dragging.rect;
-            dragging = null;
-            try {
-                if (hitEl.hasPointerCapture?.(e.pointerId)) {
-                    hitEl.releasePointerCapture(e.pointerId);
-                }
-            } catch {}
-            if (e.type === 'pointerup' && Number.isFinite(e.clientX) && Number.isFinite(e.clientY)) {
-                updateFromPoint(kind, e.clientX, e.clientY, finalRect, false);
-            }
-            onCommit?.(currentHex);
+            const pt = e.type === 'pointerup' ? { x: e.clientX, y: e.clientY } : null;
+            finishDrag(pt);
         };
+        const onBlur = () => finishDrag(null);
+
         hitEl.addEventListener('pointerdown', onDown);
-        hitEl.addEventListener('pointermove', onMove);
-        hitEl.addEventListener('pointerup', onEnd);
-        hitEl.addEventListener('pointercancel', onEnd);
         cleanups.push(() => {
             hitEl.removeEventListener('pointerdown', onDown);
-            hitEl.removeEventListener('pointermove', onMove);
-            hitEl.removeEventListener('pointerup', onEnd);
-            hitEl.removeEventListener('pointercancel', onEnd);
+            cancelMoveRaf();
+            if (dragging && dragging.kind === kind) {
+                try {
+                    if (hitEl.hasPointerCapture?.(dragging.pointerId)) hitEl.releasePointerCapture(dragging.pointerId);
+                } catch {}
+                dragging = null;
+            }
+            detachWin();
         });
     };
 

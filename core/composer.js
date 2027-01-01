@@ -340,12 +340,46 @@ export function createComposerManager() {
         return true;
     };
 
-    if (!attachObservers() && doc.body) {
+    let observersAttached = attachObservers();
+    let stopBodyWait = null;
+    const startBoundedBodyWait = () => {
+        if (!active || observersAttached || stopBodyWait || !doc.body) return;
+        let waitRaf = 0;
+        let stopTimer = 0;
         const bodyObs = new MutationObserver(() => {
-            if (attachObservers()) bodyObs.disconnect();
+            if (!active || observersAttached || waitRaf) return;
+            waitRaf = window.requestAnimationFrame(() => {
+                waitRaf = 0;
+                if (!active || observersAttached) return;
+                if (attachObservers()) {
+                    observersAttached = true;
+                    stopBodyWait?.();
+                }
+            });
         });
+        stopBodyWait = () => {
+            bodyObs.disconnect();
+            if (waitRaf) { window.cancelAnimationFrame(waitRaf); waitRaf = 0; }
+            if (stopTimer) { window.clearTimeout(stopTimer); stopTimer = 0; }
+            stopBodyWait = null;
+        };
         bodyObs.observe(doc.body, { childList: true, subtree: true });
-        onCleanup(() => bodyObs.disconnect());
+        stopTimer = window.setTimeout(() => stopBodyWait?.(), 15000);
+        onCleanup(() => stopBodyWait?.());
+    };
+
+    if (!observersAttached) {
+        if (doc.body) {
+            startBoundedBodyWait();
+        } else {
+            const onReady = () => {
+                if (!active || observersAttached) return;
+                observersAttached = attachObservers();
+                if (!observersAttached) startBoundedBodyWait();
+            };
+            doc.addEventListener('DOMContentLoaded', onReady, { once: true });
+            onCleanup(() => doc.removeEventListener('DOMContentLoaded', onReady));
+        }
     }
 
     const destroy = () => {
@@ -368,6 +402,12 @@ export function createComposerManager() {
     return {
         destroy,
         refresh: () => {
+            if (!active) return;
+            if (!observersAttached) {
+                observersAttached = attachObservers();
+                if (observersAttached) stopBodyWait?.();
+                else return;
+            }
             syncDockAttr();
             scanSendForm();
             syncTextareaState();

@@ -135,8 +135,6 @@ function parseDateText(text) {
 }
 
 function parseTimestampDate(rawText, mesEl) {
-    const parsed = parseDateText(rawText);
-    if (parsed) return parsed;
     const mesIdAttr = mesEl?.getAttribute('mesid');
     if (mesIdAttr !== null && mesIdAttr !== '') {
         const idx = Number(mesIdAttr);
@@ -153,7 +151,7 @@ function parseTimestampDate(rawText, mesEl) {
             }
         } catch {}
     }
-    return null;
+    return parseDateText(rawText);
 }
 
 function formatCompactTimestamp(date, now) {

@@ -226,6 +226,19 @@ export function createWelcomeManager({ onBackdropChange } = {}) {
     const bindWelcomePanel = (panel) => {
         if (!active || !panel) return;
         cleanupPanelBindings();
+
+        const recentWrap = panel.querySelector('.welcomeRecent');
+        if (!recentWrap) {
+            const waitObs = new MutationObserver(() => {
+                if (active && panel.isConnected && panel.querySelector('.welcomeRecent')) {
+                    waitObs.disconnect();
+                    bindWelcomePanel(panel);
+                }
+            });
+            waitObs.observe(panel, { childList: true, subtree: true });
+            panelCleanups.push(() => waitObs.disconnect());
+            return;
+        }
         observedPanel = panel;
 
         const onPanelCleanup = (fn) => panelCleanups.push(fn);
@@ -265,9 +278,6 @@ export function createWelcomeManager({ onBackdropChange } = {}) {
         let targetResetTimer = 0;
 
         const getEffectiveLayout = () => (narrowScreenMedia.matches ? mobileLayout : desktopLayout);
-
-        const recentWrap = panel.querySelector('.welcomeRecent');
-        if (!recentWrap) return;
 
         const getList = () => recentWrap.querySelector('.recentChatList');
         const resetCarouselScroll = () => {
@@ -951,19 +961,20 @@ export function createWelcomeManager({ onBackdropChange } = {}) {
 
         let posterIo = null;
         let posterIoMode = null;
+        let posterIoRoot = null;
         let observedCards = new WeakSet();
 
         const rebuildPosterObserver = (layoutMode) => {
             const nextMode = layoutMode === 'carousel' ? 'horizontal' : 'vertical';
-            if (posterIo && posterIoMode === nextMode) return;
+            const ioRoot = nextMode === 'horizontal' ? getList() : doc.getElementById('chat');
+            if (posterIo && posterIoMode === nextMode && posterIoRoot === ioRoot) return;
             posterIo?.disconnect();
             posterIo = null;
             posterIoMode = nextMode;
+            posterIoRoot = ioRoot;
             observedCards = new WeakSet();
 
-            if (typeof IntersectionObserver === 'undefined') return;
-            const ioRoot = nextMode === 'horizontal' ? getList() : doc.getElementById('chat');
-            if (!ioRoot) return;
+            if (typeof IntersectionObserver === 'undefined' || !ioRoot) return;
 
             posterIo = new IntersectionObserver(
                 (entries) => {
@@ -983,6 +994,7 @@ export function createWelcomeManager({ onBackdropChange } = {}) {
             posterIo?.disconnect();
             posterIo = null;
             posterIoMode = null;
+            posterIoRoot = null;
         });
 
         const ensurePosterImagesEager = () => {
@@ -1127,9 +1139,13 @@ export function createWelcomeManager({ onBackdropChange } = {}) {
             }
         };
 
+        let syncListBinding = () => {};
+
         const applyCardsState = () => {
             if (!active) return;
             flushCardMutations({ deferRefresh: false });
+            syncListBinding();
+            rebuildPosterObserver(currentLayout);
             const cards = getCards();
             const totalCount = cards.length;
             const q = searchQuery.trim().toLowerCase();
@@ -1656,20 +1672,24 @@ export function createWelcomeManager({ onBackdropChange } = {}) {
             if (cur) cur.style.scrollSnapType = '';
         });
 
-        // 监听列表滚动、#chat 竖滚（重定位浮泡）、卡片异步变化与断点切换
-        const listEl = getList();
-        if (listEl) {
-            const onListScroll = () => {
-                closeAllCardActions();
-                scheduleSync();
-            };
-            listEl.addEventListener('scroll', onListScroll, { passive: true });
-            onPanelCleanup(() => listEl.removeEventListener('scroll', onListScroll));
-
+        // 监听列表滚动、#chat 竖滚（重定位浮泡）、卡片异步变化与断点切换（支持 .recentChatList 被宿主替换后自动重绑）
+        let boundListEl = null;
+        let unbindList = null;
+        const onListScroll = () => { closeAllCardActions(); scheduleSync(); };
+        syncListBinding = () => {
+            const nextList = getList();
+            if (nextList === boundListEl) return;
+            unbindList?.();
+            unbindList = null;
+            boundListEl = nextList;
+            if (!nextList) return;
+            nextList.addEventListener('scroll', onListScroll, { passive: true });
             const ro = new ResizeObserver(scheduleSync);
-            ro.observe(listEl);
-            onPanelCleanup(() => ro.disconnect());
-        }
+            ro.observe(nextList);
+            unbindList = () => { nextList.removeEventListener('scroll', onListScroll); ro.disconnect(); };
+        };
+        onPanelCleanup(() => { unbindList?.(); unbindList = null; boundListEl = null; });
+        syncListBinding();
 
         const chatEl = doc.getElementById('chat');
         if (chatEl) {

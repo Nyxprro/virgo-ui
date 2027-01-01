@@ -151,7 +151,13 @@ export function setCustomStyleIsolated(isolated = true) {
 }
 
 function toSafeAttrName(className) {
-    return 'data-virgo-has-' + className.toLowerCase().replace(/[^a-z0-9-]/g, '-');
+    if (watchedBodyClasses.has(className)) return watchedBodyClasses.get(className);
+    const base = 'data-virgo-has-' + className.toLowerCase().replace(/[^a-z0-9-]/g, '-');
+    const used = new Set(watchedBodyClasses.values());
+    if (!used.has(base)) return base;
+    let n = 2;
+    while (used.has(`${base}-${n}`)) n++;
+    return `${base}-${n}`;
 }
 
 function syncWatchedBodyClasses() {
@@ -206,8 +212,9 @@ function ensureBodyMutationObserver() {
     bodyMutationObserver = new MutationObserver((mutations) => {
         if (!mounted || !watchedBodyClasses.size) return;
         for (const m of mutations) {
-            // 流式吐字期跳过 #chat / .mes_text / .mes_reasoning 内的子节点与 class 变更（如代码高亮/光标切换）
-            if (isInsideChatStreamingTarget(m.target)) continue;
+            // 流式吐字期跳过 .mes_text / .mes_reasoning 内的子节点与 class 变更；仅放行 #chat 直接子节点的 childList 增删
+            const isChatDirectList = m.type === 'childList' && m.target instanceof Element && m.target.id === 'chat';
+            if (isInsideChatStreamingTarget(m.target) && !isChatDirectList) continue;
             if (m.type === 'attributes') {
                 if (
                     classAttrTouchesWatchedClass(m.oldValue) ||
