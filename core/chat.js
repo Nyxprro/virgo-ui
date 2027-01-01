@@ -538,15 +538,12 @@ export function createChatManager() {
                 return;
             }
 
-            // 跳过空 src / 1×1 懒加载占位图（不跑指纹、不污染缓存，等待真实头像 load 接管）
+            // 跳过空 src / 1×1 懒加载占位图（不跑指纹、不污染缓存、绝不阻断正文区已加载头像，等待真实头像 load 接管）
             if (isPlaceholderAvatarImg(img, rawSrc, src)) {
                 const lazySrc = getPendingLazySrc(img);
-                if (lazySrc) {
-                    if (DEFAULT_USER_STATIC_RE.test(lazySrc)) {
-                        applyAvatarMonogram(avatarEl, nameText, 'user');
-                        return;
-                    }
-                    pendingReloadSrcs?.add(lazySrc);
+                if (lazySrc && DEFAULT_USER_STATIC_RE.test(lazySrc)) {
+                    applyAvatarMonogram(avatarEl, nameText, 'user');
+                    return;
                 }
                 clearAvatarMonogram(avatarEl);
                 return;
@@ -653,11 +650,13 @@ export function createChatManager() {
                     });
                     observedPersonaBlock = personaBlock;
                 }
+                // 仅当人设管理抽屉实际可见时才记录正在加载中的同源 URL，避免关闭态抽屉内未加载的懒图/loading="lazy" 长期阻断正文区转徽章
+                const personaPending = personaBlock.getClientRects().length > 0 ? pendingReloadSrcs : null;
                 personaBlock.querySelectorAll('.avatar-container').forEach((card) => {
                     const avatarEl = card.querySelector('.avatar');
                     if (!avatarEl) return;
                     const nameText = card.querySelector('.ch_name')?.textContent || '';
-                    inspectAvatarEl(avatarEl, nameText, 'user', pendingReloadSrcs, 'persona');
+                    inspectAvatarEl(avatarEl, nameText, 'user', personaPending, 'persona');
                 });
             }
 
