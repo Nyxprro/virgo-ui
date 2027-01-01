@@ -76,10 +76,24 @@ export function createVirgoRuntime({ onBackdropChange, initialPalette = null, on
         let activeToast = null;
 
         const dismissToast = () => {
-            try {
-                activeToast?.remove?.();
-            } catch {}
+            const toast = activeToast;
             activeToast = null;
+            if (!toast) return;
+            try {
+                if (
+                    typeof toast.stop === 'function' &&
+                    typeof toast.hide === 'function' &&
+                    typeof window.toastr?.remove === 'function'
+                ) {
+                    if (doc.activeElement && toast[0]?.contains?.(doc.activeElement)) {
+                        try { doc.activeElement.blur?.(); } catch {}
+                    }
+                    toast.stop(true, true).hide();
+                    window.toastr.remove(toast);
+                } else {
+                    toast.remove?.();
+                }
+            } catch {}
         };
         onCleanup(dismissToast);
 
@@ -581,7 +595,7 @@ export function createVirgoRuntime({ onBackdropChange, initialPalette = null, on
         onCleanup(() => utilsWrap.remove());
 
         const onPointerMove = (e) => {
-            if (!active) return;
+            if (!active || root.hasAttribute('data-tt-drawer-bar')) return;
             if (root.getAttribute('data-virgo-scrubbing') === '1') return;
             if (e.pointerType && e.pointerType !== 'mouse' && e.pointerType !== 'pen') return;
             lastPointerX = e.clientX;
@@ -601,12 +615,18 @@ export function createVirgoRuntime({ onBackdropChange, initialPalette = null, on
         };
 
         const onKeyDown = (e) => {
-            if (!active) return;
+            if (!active || e.isComposing || e.keyCode === 229) return;
             if (e.key === 'Escape' && popoverOpen) {
+                e.preventDefault();
+                e.stopPropagation();
                 setPopoverOpen(false);
                 return;
             }
-            if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.key.toLowerCase() === 't') {
+            if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.repeat && e.key.toLowerCase() === 't') {
+                if (root.hasAttribute('data-tt-drawer-bar')) return;
+                if (e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"]')) {
+                    return;
+                }
                 e.preventDefault();
                 togglePin();
             }

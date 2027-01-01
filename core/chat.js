@@ -377,40 +377,80 @@ export function createChatManager() {
         };
 
         let tsSyncRaf = 0;
-        let chatTsObserver = null;
+        let chatObserver = null;
         let observedChatEl = null;
+        let tsFullScan = true;
+        let avatarFullScan = true;
+        const pendingTsMes = new Set();
+        const pendingAvatarMes = new Set();
+
+        const collectMesFromNodes = (nodes, targetSet) => {
+            for (const n of nodes) {
+                if (!(n instanceof Element)) continue;
+                if (n.classList.contains('mes')) targetSet.add(n);
+                else if (n.childElementCount > 0) n.querySelectorAll('.mes').forEach((m) => targetSet.add(m));
+            }
+        };
+
+        const ensureChatObserver = (chat) => {
+            if (!chat || chat === observedChatEl) return;
+            chatObserver?.disconnect();
+            chatObserver = new MutationObserver((mutations) => {
+                let hasAddedMes = false;
+                for (const m of mutations) {
+                    if (m.addedNodes.length > 0) {
+                        const prevTs = pendingTsMes.size;
+                        collectMesFromNodes(m.addedNodes, pendingTsMes);
+                        collectMesFromNodes(m.addedNodes, pendingAvatarMes);
+                        if (pendingTsMes.size > prevTs) hasAddedMes = true;
+                    }
+                    if (m.removedNodes.length > 0) {
+                        tsFullScan = true;
+                        avatarFullScan = true;
+                    }
+                }
+                if (hasAddedMes || tsFullScan) scheduleTimestampSync(false);
+                if (hasAddedMes || avatarFullScan) scheduleDefaultAvatarsSync(false);
+            });
+            chatObserver.observe(chat, { childList: true });
+            observedChatEl = chat;
+        };
 
         const syncTimestamps = () => {
             tsSyncRaf = 0;
             if (!active) return;
             const chat = doc.getElementById('chat');
             if (!chat) return;
-            if (chat !== observedChatEl) {
-                chatTsObserver?.disconnect();
-                chatTsObserver = new MutationObserver(() => scheduleTimestampSync());
-                chatTsObserver.observe(chat, { childList: true });
-                observedChatEl = chat;
-            }
+            ensureChatObserver(chat);
             const now = new Date();
             const dayKey = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
-            chat.querySelectorAll('.mes .timestamp').forEach((ts) => formatTimestampEl(ts, now, dayKey));
+            if (!tsFullScan && pendingTsMes.size > 0) {
+                pendingTsMes.forEach((mes) => {
+                    if (mes.isConnected) mes.querySelectorAll('.timestamp').forEach((ts) => formatTimestampEl(ts, now, dayKey));
+                });
+            } else {
+                chat.querySelectorAll('.mes .timestamp').forEach((ts) => formatTimestampEl(ts, now, dayKey));
+            }
+            tsFullScan = false;
+            pendingTsMes.clear();
             scheduleScrollBottomSync();
         };
 
-        const scheduleTimestampSync = () => {
-            if (!active || tsSyncRaf) return;
+        const scheduleTimestampSync = (full = true) => {
+            if (!active) return;
+            if (full) tsFullScan = true;
+            if (tsSyncRaf) return;
             tsSyncRaf = window.requestAnimationFrame(syncTimestamps);
         };
 
         syncTimestamps();
         onCleanup(() => {
-            if (tsSyncRaf) {
-                window.cancelAnimationFrame(tsSyncRaf);
-                tsSyncRaf = 0;
-            }
-            chatTsObserver?.disconnect();
-            chatTsObserver = null;
+            if (tsSyncRaf) { window.cancelAnimationFrame(tsSyncRaf); tsSyncRaf = 0; }
+            chatObserver?.disconnect();
+            chatObserver = null;
             observedChatEl = null;
+            pendingTsMes.clear();
+            pendingAvatarMes.clear();
             restoreTimestamps();
         });
 
@@ -426,8 +466,6 @@ export function createChatManager() {
         let fpCtx = null;
         let avatarSyncRaf = 0;
         let avatarSyncInvalidate = false;
-        let chatAvatarObserver = null;
-        let observedChatForAvatar = null;
         let personaAvatarObserver = null;
         let observedPersonaBlock = null;
 
@@ -660,25 +698,25 @@ export function createChatManager() {
 
             const chat = doc.getElementById('chat');
             if (chat) {
-                if (chat !== observedChatForAvatar) {
-                    chatAvatarObserver?.disconnect();
-                    chatAvatarObserver = new MutationObserver(() => scheduleDefaultAvatarsSync(false));
-                    chatAvatarObserver.observe(chat, { childList: true });
-                    observedChatForAvatar = chat;
-                }
-                chat.querySelectorAll('.mes:not(.smallSysMes)').forEach((mes) => {
+                ensureChatObserver(chat);
+                const targets = !avatarFullScan && pendingAvatarMes.size > 0
+                    ? Array.from(pendingAvatarMes).filter((m) => m.isConnected && !m.classList.contains('smallSysMes'))
+                    : chat.querySelectorAll('.mes:not(.smallSysMes)');
+                targets.forEach((mes) => {
                     const avatarEl = mes.querySelector('.mesAvatarWrapper > .avatar');
                     if (!avatarEl) return;
                     const isUser = mes.getAttribute('is_user') === 'true';
                     const nameText = mes.querySelector('.name_text')?.textContent || mes.getAttribute('ch_name') || '';
                     inspectAvatarEl(avatarEl, nameText, isUser ? 'user' : 'ai', pendingReloadSrcs, 'chat');
                 });
+                avatarFullScan = false;
+                pendingAvatarMes.clear();
             }
         };
 
         const scheduleDefaultAvatarsSync = (invalidate = false) => {
             if (!active) return;
-            if (invalidate) avatarSyncInvalidate = true;
+            if (invalidate) { avatarSyncInvalidate = true; avatarFullScan = true; }
             if (avatarSyncRaf) return;
             avatarSyncRaf = window.requestAnimationFrame(syncDefaultAvatars);
         };
@@ -745,9 +783,6 @@ export function createChatManager() {
                 window.cancelAnimationFrame(avatarSyncRaf);
                 avatarSyncRaf = 0;
             }
-            chatAvatarObserver?.disconnect();
-            chatAvatarObserver = null;
-            observedChatForAvatar = null;
             personaAvatarObserver?.disconnect();
             personaAvatarObserver = null;
             observedPersonaBlock = null;
@@ -957,9 +992,13 @@ export function createChatManager() {
 
         const updateScrubHud = (chat, scrollTop, maxScroll) => {
             const progress = maxScroll > 0 ? Math.max(0, Math.min(1, scrollTop / maxScroll)) : 0;
+            // 读阶段与写阶段严格分离，避免拖拽每帧触发多次强制同步重排
             const actualRailH = scrubRailEl?.clientHeight || 0;
             const railH = actualRailH > 0 ? actualRailH : 240;
             const visibleRatio = chat.scrollHeight > 0 ? chat.clientHeight / chat.scrollHeight : 0.25;
+            const label = scrubBadgeEl ? resolveCurrentFloorLabel(chat, scrollTop, maxScroll, progress) : '';
+            const badgeH = scrubBadgeEl ? (scrub.badgeH || (scrub.badgeH = scrubBadgeEl.offsetHeight || 24)) : 24;
+
             const maxThumbH = Math.max(16, Math.min(64, Math.floor(railH * 0.55)));
             const thumbH = Math.round(Math.max(16, Math.min(maxThumbH, railH * visibleRatio)));
             const thumbY = Math.round(progress * Math.max(0, railH - thumbH));
@@ -968,15 +1007,11 @@ export function createChatManager() {
                 scrubThumbEl.style.transform = `translate3d(0, ${thumbY}px, 0)`;
             }
             if (scrubBadgeEl) {
-                const label = resolveCurrentFloorLabel(chat, scrollTop, maxScroll, progress);
                 if (scrub.lastBadgeText !== label) {
                     scrub.lastBadgeText = label;
                     scrubBadgeEl.textContent = label;
                 }
-                const badgeH = scrubBadgeEl.offsetHeight || 24;
-                const badgeY = Math.round(
-                    Math.max(0, Math.min(railH - badgeH, thumbY + (thumbH - badgeH) / 2))
-                );
+                const badgeY = Math.round(Math.max(0, Math.min(railH - badgeH, thumbY + (thumbH - badgeH) / 2)));
                 scrubBadgeEl.style.transform = `translate3d(0, ${badgeY}px, 0)`;
             }
         };
@@ -1177,6 +1212,7 @@ export function createChatManager() {
             scrub.pendingY = scrub.lastY;
             scrub.anchorScrollTop = chat.scrollTop;
             scrub.lastBadgeText = '';
+            scrub.badgeH = 0;
             scrub.mesList = Array.from(chat.querySelectorAll(':scope > .mes:not(.displayNone):not([hidden])'));
 
             syncScrubRailAvoidance();

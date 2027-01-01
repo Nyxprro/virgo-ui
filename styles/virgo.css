@@ -1853,13 +1853,16 @@ html[data-virgo-active="1"] body.no-blur #top-bar {
   border-radius: var(--v-dock-radius) !important;
   background-color: var(--v-glass-bg) !important;
   background-image: var(--v-liquid-sheen) !important;
-  backdrop-filter: blur(22px) saturate(155%) !important;
-  -webkit-backdrop-filter: blur(22px) saturate(155%) !important;
   border: 1px solid var(--v-liquid-border) !important;
   box-shadow: var(--v-glass-shadow), var(--v-liquid-rim) !important;
   z-index: 3005 !important;
   transition: transform 280ms var(--v-spring), opacity 200ms ease,
     width 180ms var(--v-spring) !important;
+}
+
+html[data-virgo-active="1"] body:not(.no-blur) #top-bar {
+  backdrop-filter: blur(22px) saturate(155%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(155%) !important;
 }
 
 /* 零 :has() 层级提升：中央抽屉打开时由 JS 属性同步抬升顶栏，流式吐字零开销 */
@@ -4987,8 +4990,8 @@ html[data-virgo-active="1"] :is(.select_chat_block, .swipe_picker_block) :is(
   }
 
   html[data-virgo-active="1"] :is(.select_chat_block, .swipe_picker_block) :is(.PastChat_cross, .swipe_picker_delete):not(.disabled):hover {
-    background-color: rgba(255, 105, 97, 0.16) !important;
-    color: #ff6961 !important;
+    background-color: var(--v-danger-bg) !important;
+    color: var(--v-danger) !important;
     filter: none !important;
     animation: none !important;
     -webkit-animation: none !important;
@@ -12903,8 +12906,8 @@ html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="l
   }
 
   html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-layout="list"] .welcomeRecent .recentChatList .recentChat .chatActions button.deleteChat:hover {
-    background-color: rgba(255, 105, 97, 0.16) !important;
-    color: #ff6961 !important;
+    background-color: var(--v-danger-bg) !important;
+    color: var(--v-danger) !important;
   }
 }
 
@@ -13868,6 +13871,9 @@ html[data-virgo-active="1"] #virgo-welcome-archive-modal .virgo-archive-act-btn.
   html[data-virgo-active="1"] body.no-blur #top-bar {
     height: var(--virgo-mob-dock-h, var(--v-dock-height)) !important;
     max-width: calc(100vw - 8px) !important;
+  }
+
+  html[data-virgo-active="1"] body:not(.no-blur) #top-bar {
     backdrop-filter: blur(16px) saturate(145%) !important;
     -webkit-backdrop-filter: blur(16px) saturate(145%) !important;
   }
@@ -17107,7 +17113,6 @@ html[data-virgo-active="1"] body.no-blur :is(
   #dialogue_popup,
   #select_chat_popup,
   #character_popup,
-  #character_popup_ok,
   #bulk_tag_popup,
   #character_context_menu,
   .list-group,
@@ -17207,6 +17212,8 @@ html[data-virgo-active="1"] body.no-blur :is(
   #send_form.virgo-input-focused #nonQRFormItems,
   #dialogue_del_mes,
   #send_form > #file_form,
+  #send_form .mes_stop,
+  #chat :is(.mes_text, .mes_reasoning) pre:not([style]) .code-copy:not([style]),
   .zoomed_avatar .panelControlBar,
   #virgo-scroll-bottom-btn,
   #virgo-scrub-hud .virgo-scrub-badge,
@@ -17215,8 +17222,11 @@ html[data-virgo-active="1"] body.no-blur :is(
   #virgo-rail-picker-banner,
   .virgo-carousel-nav,
   .virgo-welcome-search-bar,
-  #Backgrounds #bg-scroll-top
+  #Backgrounds #bg-scroll-top,
+  #Backgrounds .bg_example .jg-menu,
+  #Backgrounds .bg_folder_tile .bg_folder_tile_menu
 ),
+html[data-virgo-active="1"][data-virgo-welcome="1"] body.no-blur .welcomeRecent .recentChatList .recentChat :is(.recentChatPinned, .virgo-archive-badge, .chatActions, .virgo-card-more-btn),
 html[data-virgo-active="1"][data-virgo-welcome="1"][data-virgo-welcome-dock="open"] body.no-blur #nonQRFormItems,
 html[data-virgo-active="1"]:is([data-virgo-ext-dock="open"], [data-virgo-welcome-dock="open"]) body.no-blur :is(
   #qr--bar :is(.qr--button, button, .menu_button, [role="button"], a.interactable, div.interactable):not(#qr--popoutTrigger):not(.displayNone):not([hidden]):not(.hidden):not(.qrq-hidden-by-plugin):not(.qrm-hidden):not(.qrm-collapsed):not(.qrm-chip):not(.qrm-toggle),

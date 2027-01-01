@@ -782,7 +782,10 @@ export function createWelcomeManager({ onBackdropChange } = {}) {
                 if (meta.countText) {
                     const cnt = doc.createElement('span');
                     cnt.className = 'virgo-archive-item-count';
-                    cnt.innerHTML = `<i class="fa-solid fa-comment fa-xs" aria-hidden="true"></i>${meta.countText}`;
+                    const cntIcon = doc.createElement('i');
+                    cntIcon.className = 'fa-solid fa-comment fa-xs';
+                    cntIcon.setAttribute('aria-hidden', 'true');
+                    cnt.append(cntIcon, doc.createTextNode(meta.countText));
                     metaLine.appendChild(cnt);
                 }
                 main.appendChild(metaLine);
@@ -909,7 +912,15 @@ export function createWelcomeManager({ onBackdropChange } = {}) {
             const lazySrc = (img.dataset?.baiBaiToolkitLazyAvatarSrc || '').trim();
             const effectiveSrc = lazySrc || rawSrc;
             const hiResUrl = resolveHiResAvatarUrl(effectiveSrc);
-            if (!hiResUrl) return;
+            if (!hiResUrl) {
+                if (effectiveSrc !== img.dataset.virgoHiResLoaded && img.src !== img.dataset.virgoHiResLoaded) {
+                    delete img.dataset.virgoHiRes;
+                    delete img.dataset.virgoHiResLoaded;
+                    delete img.dataset.virgoHiResFailed;
+                    delete img.dataset.virgoOrigSrc;
+                }
+                return;
+            }
             if (img.dataset.virgoHiResLoaded === hiResUrl) {
                 if (img.src !== hiResUrl || lazySrc) {
                     delete img.dataset.baiBaiToolkitLazyAvatarSrc;
@@ -1734,15 +1745,23 @@ export function createWelcomeManager({ onBackdropChange } = {}) {
                         if (targetEl instanceof HTMLImageElement && targetEl.closest('.recentChat .avatar')) {
                             const card = targetEl.closest('.recentChat');
                             if (card) dirtyCards.add(card);
-                            if (attr === 'src' && targetEl.src !== targetEl.dataset.virgoHiRes) {
+                            if (
+                                (attr === 'src' && targetEl.src !== targetEl.dataset.virgoHiRes) ||
+                                (attr === 'data-bai-bai-toolkit-lazy-avatar-src' && targetEl.dataset.baiBaiToolkitLazyAvatarSrc)
+                            ) {
                                 pendingUpgradeImgs.add(targetEl);
                             }
                         }
                         continue;
                     }
                     if (attr === 'class') {
-                        if (targetEl?.classList.contains('pinChat')) {
-                            const card = targetEl.closest('.recentChat');
+                        const card = targetEl?.closest('.recentChat');
+                        const cached = card ? cardMetaCache.get(card) : null;
+                        if (
+                            targetEl?.classList.contains('pinChat') ||
+                            targetEl?.classList.contains('recentChatPinned') ||
+                            (card && cached && isCardPinned(card) !== cached.pinned)
+                        ) {
                             if (card) dirtyCards.add(card);
                             else clearAllMeta = true;
                             needsStateRefresh = true;

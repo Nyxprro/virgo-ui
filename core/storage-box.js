@@ -2385,14 +2385,19 @@ export function createEdgeRailManager() {
         // 兼容仅监听 mousedown+mouseup 或 pointerdown+pointerup 的拖拽悬浮球，并忠实按浏览器原生顺序派发
         const mouseInit = { bubbles: true, cancelable: true, view: window, button: 0, clientX: cx, clientY: cy };
         try {
+            let allowCompatMouse = true;
             if (typeof PointerEvent === 'function') {
-                clickTarget.dispatchEvent(new PointerEvent('pointerdown', { ...mouseInit, buttons: 1, pointerId: 1, isPrimary: true, pointerType: 'mouse' }));
+                allowCompatMouse = clickTarget.dispatchEvent(new PointerEvent('pointerdown', { ...mouseInit, buttons: 1, pointerId: 1, isPrimary: true, pointerType: 'mouse' }));
             }
-            clickTarget.dispatchEvent(new MouseEvent('mousedown', { ...mouseInit, buttons: 1 }));
+            if (allowCompatMouse) {
+                clickTarget.dispatchEvent(new MouseEvent('mousedown', { ...mouseInit, buttons: 1 }));
+            }
             if (typeof PointerEvent === 'function') {
                 clickTarget.dispatchEvent(new PointerEvent('pointerup', { ...mouseInit, buttons: 0, pointerId: 1, isPrimary: true, pointerType: 'mouse' }));
             }
-            clickTarget.dispatchEvent(new MouseEvent('mouseup', { ...mouseInit, buttons: 0 }));
+            if (allowCompatMouse) {
+                clickTarget.dispatchEvent(new MouseEvent('mouseup', { ...mouseInit, buttons: 0 }));
+            }
             if (typeof clickTarget.click === 'function') {
                 clickTarget.click();
             } else {
@@ -3132,14 +3137,22 @@ export function createEdgeRailManager() {
         if (destroyed || e.key !== 'Escape') return;
         if (e.isComposing || e.keyCode === 229) return;
         if (state.renamingKey) {
+            e.preventDefault();
+            e.stopPropagation();
             closeRename();
         } else if (state.picking) {
+            e.preventDefault();
+            e.stopPropagation();
             stopPicking(false);
         } else if (state.editing) {
+            e.preventDefault();
+            e.stopPropagation();
             state.editing = false;
             state.offlineExpanded = false;
             render();
         } else if (state.open) {
+            e.preventDefault();
+            e.stopPropagation();
             setOpen(false);
         }
     };
@@ -3164,9 +3177,11 @@ export function createEdgeRailManager() {
         if (e.isComposing || e.keyCode === 229) return;
         if (e.key === 'Enter') {
             e.preventDefault();
+            e.stopPropagation();
             commitRename();
         } else if (e.key === 'Escape') {
             e.preventDefault();
+            e.stopPropagation();
             closeRename();
         }
     };

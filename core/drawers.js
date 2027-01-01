@@ -285,7 +285,7 @@ export function createDrawersManager({ narrowScreenMedia } = {}) {
             list.removeEventListener('touchstart', state.onTouchStart);
             list.removeEventListener('touchmove', state.onTouchMove);
             list.removeEventListener('touchend', state.onTouchEnd);
-            list.removeEventListener('touchcancel', state.onTouchEnd);
+            list.removeEventListener('touchcancel', state.onTouchCancel);
             list.removeEventListener('click', state.onClickCapture, true);
             list.removeEventListener('toggle', state.syncToggleAllBtn, true);
             state.toggleAllBtn?.remove();
@@ -393,8 +393,13 @@ export function createDrawersManager({ narrowScreenMedia } = {}) {
 
             const onTouchEnd = () => {
                 if (touchTracking && touchMoved) {
-                    suppressSummaryClickUntil = performance.now() + 450;
+                    suppressSummaryClickUntil = performance.now() + 280;
                 }
+                touchTracking = false;
+                touchMoved = false;
+            };
+
+            const onTouchCancel = () => {
                 touchTracking = false;
                 touchMoved = false;
             };
@@ -403,7 +408,11 @@ export function createDrawersManager({ narrowScreenMedia } = {}) {
                 if (suppressSummaryClickUntil <= 0) return;
                 if (performance.now() < suppressSummaryClickUntil) {
                     const target = e.target;
-                    if (target instanceof Element && target.closest('summary')) {
+                    if (
+                        target instanceof Element &&
+                        target.closest('summary') &&
+                        !target.closest('.alternate_greeting_actions, button, a, input, textarea')
+                    ) {
                         e.preventDefault();
                         e.stopPropagation();
                         suppressSummaryClickUntil = 0;
@@ -416,7 +425,7 @@ export function createDrawersManager({ narrowScreenMedia } = {}) {
             list.addEventListener('touchstart', onTouchStart, { passive: true });
             list.addEventListener('touchmove', onTouchMove, { passive: true });
             list.addEventListener('touchend', onTouchEnd, { passive: true });
-            list.addEventListener('touchcancel', onTouchEnd, { passive: true });
+            list.addEventListener('touchcancel', onTouchCancel, { passive: true });
             list.addEventListener('click', onClickCapture, true);
             list.addEventListener('toggle', syncToggleAllBtn, true);
 
@@ -427,6 +436,7 @@ export function createDrawersManager({ narrowScreenMedia } = {}) {
                 onTouchStart,
                 onTouchMove,
                 onTouchEnd,
+                onTouchCancel,
                 onClickCapture,
                 listObserver: null,
                 handleApplied: false,
@@ -517,6 +527,15 @@ export function createDrawersManager({ narrowScreenMedia } = {}) {
         let bgMobCols = clampBgMobCols(readPref(BG_MOB_COLS_STORAGE_KEY, '2'));
         let bgMenuCloseTimer = 0;
 
+        const resetHostBgZoomButtons = () => {
+            const zoomInBtn = doc.getElementById('bg_thumb_zoom_in');
+            const zoomOutBtn = doc.getElementById('bg_thumb_zoom_out');
+            const rawCols = root.style.getPropertyValue('--bg-thumb-columns') || window.getComputedStyle(root).getPropertyValue('--bg-thumb-columns');
+            const hostCols = parseInt(rawCols, 10);
+            if (zoomInBtn) zoomInBtn.disabled = Number.isFinite(hostCols) ? hostCols <= 2 : false;
+            if (zoomOutBtn) zoomOutBtn.disabled = Number.isFinite(hostCols) ? hostCols >= 8 : false;
+        };
+
         const syncMobileBgZoom = () => {
             const zoomInBtn = doc.getElementById('bg_thumb_zoom_in');
             const zoomOutBtn = doc.getElementById('bg_thumb_zoom_out');
@@ -524,11 +543,7 @@ export function createDrawersManager({ narrowScreenMedia } = {}) {
                 setRootVarIfChanged('--virgo-bg-mob-cols', null);
                 setRootVarIfChanged('--virgo-bg-mob-ratio', null);
                 setRootVarIfChanged('--virgo-bg-mob-folder-cols', null);
-                const hostCols = parseInt(root.style.getPropertyValue('--bg-thumb-columns'), 10);
-                if (Number.isFinite(hostCols)) {
-                    if (zoomInBtn) zoomInBtn.disabled = hostCols <= 2;
-                    if (zoomOutBtn) zoomOutBtn.disabled = hostCols >= 8;
-                }
+                resetHostBgZoomButtons();
                 return;
             }
             const ratio = bgMobCols === 1 ? '16 / 10' : (bgMobCols === 3 ? '6 / 5' : '4 / 3');
@@ -613,13 +628,7 @@ export function createDrawersManager({ narrowScreenMedia } = {}) {
             setRootVarIfChanged('--virgo-bg-mob-cols', null);
             setRootVarIfChanged('--virgo-bg-mob-ratio', null);
             setRootVarIfChanged('--virgo-bg-mob-folder-cols', null);
-            const zoomInBtn = doc.getElementById('bg_thumb_zoom_in');
-            const zoomOutBtn = doc.getElementById('bg_thumb_zoom_out');
-            const hostCols = parseInt(root.style.getPropertyValue('--bg-thumb-columns'), 10);
-            if (Number.isFinite(hostCols)) {
-                if (zoomInBtn) zoomInBtn.disabled = hostCols <= 2;
-                if (zoomOutBtn) zoomOutBtn.disabled = hostCols >= 8;
-            }
+            resetHostBgZoomButtons();
             closeOpenBgMobileMenus();
         });
 
