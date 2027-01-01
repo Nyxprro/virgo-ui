@@ -662,9 +662,17 @@ export function createVirgoRuntime({ onBackdropChange, initialPalette = null, on
         onCleanup(() => chatManager.destroy());
 
         // 7. 顶栏抽屉锁定、观察与侧栏图钉联动
-        const syncDrawerLock = () => {
+        let drawerLockRaf = 0;
+        let lastDrawerLockSig = '';
+        const syncDrawerLock = (force = false) => {
             if (!active) return;
+            const holder = doc.getElementById('top-settings-holder');
+            const openDrawers = holder ? [...holder.querySelectorAll('.drawer-content.openDrawer')] : [];
             const { hasBlocking, hasCenter } = inspectDrawers();
+            const openIds = openDrawers.map((d) => d.id || '').join(',');
+            const sig = `${pinned ? 1 : 0}|${hasBlocking ? 1 : 0}|${hasCenter ? 1 : 0}|${openIds}`;
+            if (!force && sig === lastDrawerLockSig) return;
+            lastDrawerLockSig = sig;
             syncCenterDrawerAttr(hasCenter);
             drawersManager.setupHotswapEnhance();
             const bgDrawer = doc.getElementById('Backgrounds');
@@ -678,8 +686,7 @@ export function createVirgoRuntime({ onBackdropChange, initialPalette = null, on
                 chatManager.syncDefaultAvatars(false);
             }
             if (hasBlocking || hasCenter) {
-                const holder = doc.getElementById('top-settings-holder');
-                holder?.querySelectorAll('.drawer-content.openDrawer').forEach((d) => drawersManager.scheduleTagGhostButtons(d));
+                openDrawers.forEach((d) => drawersManager.scheduleTagGhostButtons(d));
             }
             if (pinned || hasBlocking) {
                 revealBar();
@@ -687,6 +694,16 @@ export function createVirgoRuntime({ onBackdropChange, initialPalette = null, on
                 scheduleHideBar(300);
             }
         };
+
+        const scheduleDrawerLock = () => {
+            if (!active || drawerLockRaf) return;
+            drawerLockRaf = window.requestAnimationFrame(() => { drawerLockRaf = 0; syncDrawerLock(false); });
+        };
+
+        onCleanup(() => {
+            if (drawerLockRaf) { window.cancelAnimationFrame(drawerLockRaf); drawerLockRaf = 0; }
+            lastDrawerLockSig = '';
+        });
 
         const setupHolderObservers = () => {
             const holder = doc.getElementById('top-settings-holder');
@@ -729,7 +746,7 @@ export function createVirgoRuntime({ onBackdropChange, initialPalette = null, on
                         }
                     } else if (m.type === 'attributes') {
                         if (target.classList.contains('drawer-content')) {
-                            drawerStateChanged = true;
+                            if (m.attributeName === 'class') drawerStateChanged = true;
                         } else if (target.parentElement === holder || target.classList.contains('drawer-toggle')) {
                             topbarLayoutChanged = true;
                         }
@@ -739,7 +756,7 @@ export function createVirgoRuntime({ onBackdropChange, initialPalette = null, on
                     mountToTopBar();
                     scheduleDockWidth();
                 }
-                if (drawerStateChanged) syncDrawerLock();
+                if (drawerStateChanged) scheduleDrawerLock();
             });
 
             drawerObserver.observe(holder, {
@@ -774,7 +791,7 @@ export function createVirgoRuntime({ onBackdropChange, initialPalette = null, on
                 if (pinSyncTimer) window.clearTimeout(pinSyncTimer);
                 pinSyncTimer = window.setTimeout(() => {
                     pinSyncTimer = 0;
-                    if (active) syncDrawerLock();
+                    if (active) syncDrawerLock(true);
                 }, 60);
             }
         };
@@ -830,7 +847,7 @@ export function createVirgoRuntime({ onBackdropChange, initialPalette = null, on
                 mountToTopBar();
                 scheduleDockWidth();
                 drawersManager.tagGhostIconButtons();
-                syncDrawerLock();
+                syncDrawerLock(true);
                 drawersManager.setupHotswapEnhance();
                 drawersManager.syncMobileBgZoom();
                 chatManager.refresh();

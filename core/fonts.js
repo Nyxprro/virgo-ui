@@ -123,8 +123,8 @@ function buildCustomFamilyStack(rawNames) {
 function normalizeSafeHttpUrl(rawUrl) {
     try {
         const u = new URL(String(rawUrl || '').trim());
-        if (u.protocol !== 'http:' && u.protocol !== 'https:') return '';
-        return u.href;
+        const isLocal = /^(?:localhost|127\.0\.0\.1|\[::1\])$/i.test(u.hostname);
+        return (u.protocol === 'https:' || (u.protocol === 'http:' && isLocal)) ? u.href : '';
     } catch {
         return '';
     }
@@ -162,6 +162,7 @@ function parseCustomInput(rawInput) {
                 };
             }
         }
+        return { kind: 'invalid', message: '在线字体仅支持 https:// 链接（本机 localhost 除外），请检查 <link> 标签' };
     }
     const importUrlMatch = trimmed.match(/@import\s+(?:url\(\s*)?["']?([^"')]+)["']?\s*\)?/i);
     if (importUrlMatch) {
@@ -173,11 +174,12 @@ function parseCustomInput(rawInput) {
                 url: safeUrl
             };
         }
+        return { kind: 'invalid', message: '在线字体仅支持 https:// 链接（本机 localhost 除外），请检查 @import' };
     }
 
     // 支持「字体名 | https://...css」或「字体名｜https://...css」显式双段写法
-    const pipeMatch = trimmed.match(/^([^|｜]+)[|｜]\s*(https?:\/\/\S+)$/i);
-    if (pipeMatch) {
+    const pipeMatch = trimmed.match(/^([^|｜]+)[|｜]\s*(\S+)$/i);
+    if (pipeMatch && /[:/]/.test(pipeMatch[2])) {
         const safeUrl = normalizeSafeHttpUrl(pipeMatch[2]);
         if (safeUrl) {
             return {
@@ -186,6 +188,7 @@ function parseCustomInput(rawInput) {
                 url: safeUrl
             };
         }
+        return { kind: 'invalid', message: '在线字体仅支持 https:// 链接（本机 localhost 除外），请检查后重试' };
     }
 
     if (/^https?:\/\/\S+$/i.test(trimmed)) {
@@ -197,11 +200,11 @@ function parseCustomInput(rawInput) {
                 url: safeUrl
             };
         }
-        return { kind: 'invalid', message: '在线字体链接格式无效，请检查后重试' };
+        return { kind: 'invalid', message: '在线字体仅支持 https:// 链接（本机 localhost 除外），请检查后重试' };
     }
 
     if (/^(?:javascript|data|vbscript|file):/i.test(trimmed)) {
-        return { kind: 'invalid', message: '仅支持 http/https 在线字体链接或本机字体名' };
+        return { kind: 'invalid', message: '仅支持 https:// 在线字体链接或本机字体名' };
     }
 
     const stack = buildCustomFamilyStack(trimmed);
@@ -278,8 +281,13 @@ function openFontDb() {
                 db.createObjectStore(IDB_STORE);
             }
         };
-        req.onsuccess = () => resolve(req.result);
+        req.onsuccess = () => {
+            const db = req.result;
+            db.onversionchange = () => { try { db.close(); } catch {} };
+            resolve(db);
+        };
         req.onerror = () => reject(req.error || new Error('IndexedDB open failed'));
+        req.onblocked = () => reject(new Error('IndexedDB open blocked'));
     });
 }
 
@@ -292,6 +300,7 @@ async function idbGetLocalFont() {
             const req = tx.objectStore(IDB_STORE).get(IDB_KEY);
             req.onsuccess = () => resolve(req.result || null);
             req.onerror = () => reject(req.error);
+            tx.onabort = () => reject(tx.error || new Error('IndexedDB aborted'));
         });
     } finally {
         try { db?.close(); } catch {}
@@ -323,6 +332,7 @@ async function idbDeleteLocalFont() {
             tx.objectStore(IDB_STORE).delete(IDB_KEY);
             tx.oncomplete = () => resolve();
             tx.onerror = () => reject(tx.error);
+            tx.onabort = () => reject(tx.error || new Error('IndexedDB aborted'));
         });
     } finally {
         try { db?.close(); } catch {}
@@ -530,7 +540,8 @@ export function createFontManager({ onStatusChange } = {}) {
     const activateDirectFontUrl = async (parsed, token) => {
         emitStatus('正在加载在线字体文件…', 'muted');
         try {
-            const face = new FontFace(CUSTOM_FACE_NAME, `url("${parsed.url}")`, { display: 'swap' });
+            const safeFaceUrl = parsed.url.replace(/[\\"]/g, (ch) => encodeURIComponent(ch));
+            const face = new FontFace(CUSTOM_FACE_NAME, `url("${safeFaceUrl}")`, { display: 'swap' });
             const loaded = await face.load();
             if (token !== applyToken || !mounted) return;
             unloadCustomFace();
@@ -772,6 +783,9 @@ export function createFontManager({ onStatusChange } = {}) {
         cachedLocalMeta = { name: record.name, size: record.size, updatedAt };
 
         if (mounted && document.documentElement.getAttribute('data-virgo-font') === 'custom') {
+            applyToken++;
+            const oldLink = document.getElementById(CUSTOM_CSS_LINK_ID);
+            if (oldLink) { oldLink.disabled = true; if (oldLink.sheet) oldLink.sheet.disabled = true; oldLink.remove(); }
             unloadCustomFace();
             document.fonts.add(testFace);
             activeFace = testFace;
@@ -797,10 +811,9 @@ export function createFontManager({ onStatusChange } = {}) {
         cachedLocalMeta = null;
         lastAppliedSig = '';
         unloadCustomFace();
-        try {
-            await idbDeleteLocalFont();
-        } catch {}
-        emitStatus('已移除本地字体', 'muted');
+        let deleted = true;
+        try { await idbDeleteLocalFont(); } catch { deleted = false; }
+        emitStatus(deleted ? '已移除本地字体' : '已取消当前字体，但清除本地缓存失败，刷新后可能恢复', deleted ? 'muted' : 'warning');
     };
 
     const getLocalMeta = async () => {
