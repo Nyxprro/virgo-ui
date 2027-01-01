@@ -11,7 +11,10 @@ const SUBJECT_MARKER = '#top-settings-holder:has(';
 const SIMPLE_BODY_HAS_RE = /^body:has\(\.(-?[_a-zA-Z][\w-]*)\)((?:::?[a-z-]+)?)$/;
 
 let mounted = false;
+let isolateCustomStyle = true;
 let headObserver = null;
+let customStyleObserver = null;
+let isApplyingCustomStyleIsolation = false;
 let bodyMutationObserver = null;
 let rescanTimer = 0;
 let syncWatchedRaf = 0;
@@ -49,27 +52,102 @@ function isHostCustomStyle(node) {
     );
 }
 
-function isolateCustomStyleNodes() {
-    if (!mounted) return;
-    const nodes = document.querySelectorAll('style#custom-style, style#custom-theme-style');
-    for (const el of nodes) {
-        if (!isHostCustomStyle(el)) continue;
-        if (!isolatedStyles.has(el)) {
-            isolatedStyles.set(el, Boolean(el.disabled));
-        }
+function stopCustomStyleObserver() {
+    customStyleObserver?.disconnect();
+    customStyleObserver = null;
+}
+
+function enforceCustomStyleDisabled(el) {
+    if (!mounted || !isolateCustomStyle || !isHostCustomStyle(el)) return;
+    if (!isolatedStyles.has(el)) {
+        isolatedStyles.set(el, Boolean(el.disabled));
+    }
+    isApplyingCustomStyleIsolation = true;
+    try {
         el.disabled = true;
         if (el.sheet) el.sheet.disabled = true;
+    } finally {
+        customStyleObserver?.takeRecords();
+        isApplyingCustomStyleIsolation = false;
+    }
+}
+
+function ensureCustomStyleObserver() {
+    if (!mounted || !isolateCustomStyle || customStyleObserver) return;
+    customStyleObserver = new MutationObserver((mutations) => {
+        if (!mounted || !isolateCustomStyle || isApplyingCustomStyleIsolation) return;
+        for (const m of mutations) {
+            const node = m.target instanceof HTMLStyleElement
+                ? m.target
+                : (m.target?.parentElement instanceof HTMLStyleElement ? m.target.parentElement : null);
+            if (!node || !isHostCustomStyle(node)) continue;
+            if (!node.disabled || (node.sheet && !node.sheet.disabled)) {
+                enforceCustomStyleDisabled(node);
+            }
+        }
+    });
+}
+
+function observeIsolatedCustomStyle(el) {
+    if (!mounted || !isolateCustomStyle || !(el instanceof HTMLStyleElement)) return;
+    ensureCustomStyleObserver();
+    try {
+        customStyleObserver?.observe(el, {
+            childList: true,
+            characterData: true,
+            subtree: true,
+            attributes: true,
+            attributeFilter: ['disabled', 'media']
+        });
+    } catch {}
+}
+
+function isolateCustomStyleNodes() {
+    if (!mounted || !isolateCustomStyle) return;
+    for (const el of [...isolatedStyles.keys()]) {
+        if (!el.isConnected) isolatedStyles.delete(el);
+    }
+    const nodes = document.querySelectorAll('style#custom-style, style#custom-theme-style');
+    if (nodes.length === 0) {
+        stopCustomStyleObserver();
+        return;
+    }
+    for (const el of nodes) {
+        if (!isHostCustomStyle(el)) continue;
+        enforceCustomStyleDisabled(el);
+        observeIsolatedCustomStyle(el);
     }
 }
 
 function restoreCustomStyleNodes() {
-    for (const [el, prevDisabled] of isolatedStyles) {
-        if (el.isConnected) {
-            el.disabled = prevDisabled;
-            if (el.sheet) el.sheet.disabled = prevDisabled;
+    stopCustomStyleObserver();
+    isApplyingCustomStyleIsolation = true;
+    try {
+        for (const [el, prevDisabled] of isolatedStyles) {
+            if (el.isConnected) {
+                el.disabled = prevDisabled;
+                if (el.sheet) el.sheet.disabled = prevDisabled;
+            }
         }
+    } finally {
+        isApplyingCustomStyleIsolation = false;
     }
     isolatedStyles.clear();
+}
+
+export function setCustomStyleIsolated(isolated = true) {
+    const next = Boolean(isolated);
+    if (isolateCustomStyle === next) {
+        if (mounted && next) isolateCustomStyleNodes();
+        return;
+    }
+    isolateCustomStyle = next;
+    if (!mounted) return;
+    if (next) {
+        isolateCustomStyleNodes();
+    } else {
+        restoreCustomStyleNodes();
+    }
 }
 
 function toSafeAttrName(className) {
@@ -234,7 +312,7 @@ function optimizeRuleList(owner) {
 function scanAllStylesheets() {
     if (!mounted) return;
     for (const sheet of document.styleSheets) {
-        if (isOwnStyleNode(sheet.ownerNode)) continue;
+        if (isOwnStyleNode(sheet.ownerNode) || isHostCustomStyle(sheet.ownerNode)) continue;
         if (sheet.disabled) continue;
         if (scannedSheets.has(sheet)) continue;
         try {
@@ -304,11 +382,16 @@ function restoreOptimizedHasRules() {
     watchedBodyClasses.clear();
 }
 
-export function mountIsolation() {
-    if (mounted) return;
+export function mountIsolation({ isolateCustomStyle: shouldIsolate = true } = {}) {
+    isolateCustomStyle = Boolean(shouldIsolate);
+    if (mounted) {
+        if (isolateCustomStyle) isolateCustomStyleNodes();
+        else restoreCustomStyleNodes();
+        return;
+    }
     mounted = true;
 
-    isolateCustomStyleNodes();
+    if (isolateCustomStyle) isolateCustomStyleNodes();
     scanAllStylesheets();
 
     if (document.head) {
@@ -323,7 +406,7 @@ export function mountIsolation() {
             for (const m of mutations) {
                 for (const node of m.addedNodes) {
                     if (isHostCustomStyle(node)) {
-                        isolateCustomStyleNodes();
+                        if (isolateCustomStyle) isolateCustomStyleNodes();
                     } else if (node instanceof HTMLStyleElement && !isOwnStyleNode(node)) {
                         needRescan = true;
                     } else if (
@@ -370,6 +453,7 @@ export function unmountIsolation() {
 
     restoreOptimizedHasRules();
     restoreCustomStyleNodes();
+    isolateCustomStyle = true;
     scannedSheets = new WeakSet();
 }
 
@@ -382,6 +466,7 @@ export function getIsolationStats() {
     }
     return {
         mounted,
+        customStyleIsolated: isolateCustomStyle,
         isolatedCustomStyles: isolatedStyles.size,
         neutralizedTopbarHasRules,
         rewrittenBodyHasRules

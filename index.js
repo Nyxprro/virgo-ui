@@ -5,14 +5,14 @@
  * - 支持扩展面板一键开关及 URL 附加 `?classic` 逃生还原原生界面
  */
 
-import { mountIsolation, unmountIsolation, getIsolationStats } from './core/isolation.js';
+import { mountIsolation, unmountIsolation, setCustomStyleIsolated, getIsolationStats } from './core/isolation.js';
 import { createVirgoRuntime } from './core/topbar.js';
 import { createWelcomeManager } from './core/welcome.js';
 import { createComposerManager } from './core/composer.js';
 import { createFontManager, FONT_PRESETS, normalizeFontPreset, normalizeFontScope, purgeLocalFontDatabase } from './core/fonts.js';
 import { createInlineColorPicker } from './core/color-picker.js';
 
-const VERSION = '1.2.16';
+const VERSION = '1.2.17';
 const REPO_SLUG = 'Nyxprro/virgo-ui';
 const SETTINGS_KEY = 'virgoUI';
 const ENABLED_STORAGE_KEY = 'virgo-ui-enabled';
@@ -24,6 +24,7 @@ const FONT_CUSTOM_INPUT_STORAGE_KEY = 'virgo-font-custom-input';
 const EDGE_RAIL_ENABLED_STORAGE_KEY = 'virgo-edge-rail-enabled';
 const THEME_PALETTE_STORAGE_KEY = 'virgo-theme-palette';
 const CUSTOM_TEXT_COLORS_STORAGE_KEY = 'virgo-custom-text-colors';
+const ALLOW_CUSTOM_CSS_STORAGE_KEY = 'virgo-allow-custom-css';
 const THEME_PALETTES = [
     { id: 'default', label: '默认（由顶栏日夜控制）', baseScheme: null },
     { id: 'vintage-paper', label: '旧书暖纸', baseScheme: 'light' },
@@ -56,6 +57,7 @@ const ALL_STORAGE_KEYS = [
     EDGE_RAIL_ENABLED_STORAGE_KEY,
     THEME_PALETTE_STORAGE_KEY,
     CUSTOM_TEXT_COLORS_STORAGE_KEY,
+    ALLOW_CUSTOM_CSS_STORAGE_KEY,
     'virgo-edge-rail-items',
     'virgo-edge-rail-pos',
     'virgo-color-scheme',
@@ -86,6 +88,7 @@ let updaterLoadingSeq = 0;
 let updaterFactory = null;
 let booted = false;
 let activeTeardown = null;
+let customCssHintCtrl = null;
 let enabled = false;
 let lastFontStatus = { text: '', tone: 'muted', localMeta: null };
 let entranceTimer = 0;
@@ -338,6 +341,12 @@ const settings = {
     edgeRailEnabled: createPersistedSetting({
         field: 'edgeRailEnabled',
         storageKey: EDGE_RAIL_ENABLED_STORAGE_KEY,
+        defaultValue: false,
+        codec: SETTING_CODECS.boolean
+    }),
+    allowCustomCss: createPersistedSetting({
+        field: 'allowCustomCss',
+        storageKey: ALLOW_CUSTOM_CSS_STORAGE_KEY,
         defaultValue: false,
         codec: SETTING_CODECS.boolean
     }),
@@ -1136,12 +1145,17 @@ function unmountStylesheet(removeNode = false) {
     }
 }
 
+function syncCustomCssIsolation() {
+    if (!enabled) return;
+    setCustomStyleIsolated(!settings.allowCustomCss.read());
+}
+
 function enableVirgo() {
     if (enabled || isClassicEscape()) return;
     enabled = true;
     try {
         mountStylesheet();
-        mountIsolation();
+        mountIsolation({ isolateCustomStyle: !settings.allowCustomCss.read() });
         syncTranslucentBg();
         runtime = createVirgoRuntime({
             onBackdropChange: notifyHostBackdrop,
@@ -1329,6 +1343,18 @@ function mountExtensionPanelCard() {
                     <div id="virgo_ui_font_status" class="virgo-font-status" role="status" aria-live="polite" hidden></div>
                 </div>
             </div>
+            <div class="virgo-card-bg-row virgo-card-custom-css-row" style="position:relative;display:flex;align-items:center;gap:4px;">
+                <label class="checkbox_label" for="virgo_ui_allow_custom_css" style="display:flex;align-items:center;gap:8px;cursor:pointer;margin:0;">
+                    <input id="virgo_ui_allow_custom_css" type="checkbox" ${settings.allowCustomCss.read() ? 'checked' : ''} />
+                    <span>允许酒馆自定义 CSS 生效</span>
+                </label>
+                <button type="button" id="virgo_ui_custom_css_hint_btn" class="virgo-info-btn" aria-label="关于允许酒馆自定义 CSS 的说明" aria-expanded="false" aria-describedby="virgo_ui_custom_css_hint_tip" style="display:inline-flex;align-items:center;justify-content:center;background:transparent;border:none;padding:0;margin:0;cursor:pointer;">
+                    <span class="virgo-info-badge" aria-hidden="true" style="display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:999px;border:1px solid currentColor;font-size:10.5px;font-weight:700;line-height:1;">!</span>
+                </button>
+                <div id="virgo_ui_custom_css_hint_tip" class="virgo-info-tip" role="tooltip" hidden style="position:absolute;left:0;right:0;bottom:calc(100% + 6px);z-index:20;padding:8px 10px;border-radius:10px;background-color:var(--SmartThemeBlurTintColor,rgba(24,25,30,0.94));border:1px solid var(--SmartThemeBorderColor,rgba(255,255,255,0.16));color:var(--SmartThemeBodyColor,inherit);font-size:12px;line-height:1.5;font-weight:400;box-sizing:border-box;box-shadow:0 8px 24px rgba(0,0,0,0.28);">
+                    默认关闭以隔离旧 JSON 主题，避免样式冲突；仅在使用原生界面并自行编写微调 CSS 时开启。
+                </div>
+            </div>
         </div>
     `;
     host.prepend(card);
@@ -1368,6 +1394,93 @@ function mountExtensionPanelCard() {
         settings.edgeRailEnabled.write(railCheckbox.checked);
         syncEdgeRail();
     });
+
+    const customCssCheckbox = card.querySelector('#virgo_ui_allow_custom_css');
+    customCssCheckbox?.addEventListener('change', () => {
+        settings.allowCustomCss.write(customCssCheckbox.checked);
+        syncCustomCssIsolation();
+    });
+
+    customCssHintCtrl?.destroy?.();
+    customCssHintCtrl = null;
+    const customCssHintBtn = card.querySelector('#virgo_ui_custom_css_hint_btn');
+    const customCssHintTip = card.querySelector('#virgo_ui_custom_css_hint_tip');
+    if (customCssHintBtn && customCssHintTip) {
+        let pinned = false;
+        let hovered = false;
+        let focused = false;
+        const syncTip = () => {
+            const open = pinned || hovered || focused;
+            customCssHintTip.hidden = !open;
+            customCssHintBtn.classList.toggle('is-open', open);
+            customCssHintBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        };
+        const closeTip = () => {
+            if (!pinned && !hovered && !focused) return;
+            pinned = false;
+            hovered = false;
+            focused = false;
+            syncTip();
+        };
+        const onEnter = (e) => {
+            if (e.pointerType !== 'mouse') return;
+            hovered = true;
+            syncTip();
+        };
+        const onLeave = (e) => {
+            if (e.pointerType !== 'mouse') return;
+            hovered = false;
+            syncTip();
+        };
+        const onFocus = () => {
+            focused = true;
+            syncTip();
+        };
+        const onBlur = () => {
+            focused = false;
+            syncTip();
+        };
+        const onClick = (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            pinned = !pinned;
+            if (!pinned) {
+                hovered = false;
+                focused = false;
+            }
+            syncTip();
+        };
+        const onDocDown = (e) => {
+            if (!pinned && !hovered && !focused) return;
+            if (customCssHintBtn.contains(e.target) || customCssHintTip.contains(e.target)) return;
+            closeTip();
+        };
+        const onDocKey = (e) => {
+            if (e.key !== 'Escape') return;
+            if (e.isComposing || e.keyCode === 229) return;
+            closeTip();
+        };
+        customCssHintBtn.addEventListener('pointerenter', onEnter);
+        customCssHintBtn.addEventListener('pointerleave', onLeave);
+        customCssHintBtn.addEventListener('focus', onFocus);
+        customCssHintBtn.addEventListener('blur', onBlur);
+        customCssHintBtn.addEventListener('click', onClick);
+        document.addEventListener('pointerdown', onDocDown, true);
+        document.addEventListener('keydown', onDocKey);
+        customCssHintCtrl = {
+            close: closeTip,
+            destroy: () => {
+                closeTip();
+                customCssHintBtn.removeEventListener('pointerenter', onEnter);
+                customCssHintBtn.removeEventListener('pointerleave', onLeave);
+                customCssHintBtn.removeEventListener('focus', onFocus);
+                customCssHintBtn.removeEventListener('blur', onBlur);
+                customCssHintBtn.removeEventListener('click', onClick);
+                document.removeEventListener('pointerdown', onDocDown, true);
+                document.removeEventListener('keydown', onDocKey);
+            }
+        };
+    }
 
     const paletteSelect = card.querySelector('#virgo_ui_theme_palette');
     paletteSelect?.addEventListener('change', () => {
@@ -1676,6 +1789,13 @@ function boot() {
         syncEdgeRail();
     };
 
+    const syncCustomCssControlsUI = (preferPersisted = false) => {
+        const nextAllow = settings.allowCustomCss.read(preferPersisted);
+        const cb = document.getElementById('virgo_ui_allow_custom_css');
+        if (cb) cb.checked = nextAllow;
+        syncCustomCssIsolation();
+    };
+
     const syncThemePaletteControlsUI = (preferPersisted = false) => {
         const nextPalette = settings.themePalette.read(preferPersisted);
         const paletteSel = document.getElementById('virgo_ui_theme_palette');
@@ -1695,6 +1815,7 @@ function boot() {
         syncVirgo();
         syncBgControlsUI(true);
         syncEdgeRailControlsUI(true);
+        syncCustomCssControlsUI(true);
         syncThemePaletteControlsUI(true);
         syncFontControlsUI(true);
         runtime?.refresh();
@@ -1712,6 +1833,7 @@ function boot() {
         syncVirgo();
         syncBgControlsUI(true);
         syncEdgeRailControlsUI(true);
+        syncCustomCssControlsUI(true);
         syncThemePaletteControlsUI(true);
         syncFontControlsUI(true);
         runtime?.refresh();
@@ -1821,6 +1943,8 @@ function boot() {
         unmountStylesheet(true);
         fontManager = null;
         lastFontStatus = { text: '', tone: 'muted', localMeta: null };
+        customCssHintCtrl?.destroy?.();
+        customCssHintCtrl = null;
         document.getElementById('virgo-ext-card')?.remove();
         booted = false;
         if (activeTeardown === teardown) activeTeardown = null;
@@ -1867,6 +1991,8 @@ export function disable() {
         unmountStylesheet(true);
         fontManager = null;
         lastFontStatus = { text: '', tone: 'muted', localMeta: null };
+        customCssHintCtrl?.destroy?.();
+        customCssHintCtrl = null;
         document.getElementById('virgo-ext-card')?.remove();
         booted = false;
     }
@@ -1930,6 +2056,10 @@ export async function clean() {
     if (tcPanel) tcPanel.hidden = true;
     if (tcToggle) tcToggle.setAttribute('aria-expanded', 'false');
 
+    const customCssCb = document.getElementById('virgo_ui_allow_custom_css');
+    if (customCssCb) customCssCb.checked = false;
+    customCssHintCtrl?.close?.();
+
     if (enabled) {
         const bgCb = document.getElementById('virgo_ui_bg_translucent');
         const bgRow = document.getElementById('virgo_ui_bg_opacity_row');
@@ -1942,6 +2072,7 @@ export async function clean() {
         if (bgVl) bgVl.textContent = `${DEFAULT_BG_TRANSPARENCY}%`;
         if (railCb) railCb.checked = false;
         syncTranslucentBg();
+        syncCustomCssIsolation();
 
         const sel = document.getElementById('virgo_ui_font_preset');
         const scopeRow = document.getElementById('virgo_ui_font_scope_row');

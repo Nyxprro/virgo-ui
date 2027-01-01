@@ -9,7 +9,7 @@
    ========================================================================== */
 
 html[data-virgo-active="1"] {
-  --v-css-version: "1.2.16";
+  --v-css-version: "1.2.17";
   color-scheme: dark;
 
   /* Apple / HarmonyOS Sans SC 温润现代字体栈（macOS 原生走 SF Pro + 苹方；Windows 优先命中鸿蒙黑体分片 WebFont，离线时 Segoe UI 先于微软雅黑兜底西文与数字） */
@@ -9222,6 +9222,106 @@ html[data-virgo-active="1"] #virgo-ext-card .virgo-card-bg-row {
   border-top: 1px solid var(--v-hairline);
 }
 
+html[data-virgo-active="1"] #virgo-ext-card .virgo-card-custom-css-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+html[data-virgo-active="1"] #virgo-ext-card .virgo-info-btn {
+  position: relative;
+  width: 24px !important;
+  height: 24px !important;
+  min-width: 24px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: none !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--v-text-muted) !important;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  outline: none !important;
+  transition: color 140ms ease, background-color 140ms ease;
+}
+
+html[data-virgo-active="1"] #virgo-ext-card .virgo-info-badge {
+  width: 15px;
+  height: 15px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.78;
+  transition: opacity 140ms ease, border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+}
+
+@media (hover: hover) {
+  html[data-virgo-active="1"] #virgo-ext-card .virgo-info-btn:hover {
+    color: var(--v-accent) !important;
+  }
+
+  html[data-virgo-active="1"] #virgo-ext-card .virgo-info-btn:hover .virgo-info-badge {
+    opacity: 1;
+  }
+}
+
+html[data-virgo-active="1"] #virgo-ext-card .virgo-info-btn.is-open,
+html[data-virgo-active="1"] #virgo-ext-card .virgo-info-btn:focus-visible {
+  color: var(--v-accent) !important;
+}
+
+html[data-virgo-active="1"] #virgo-ext-card .virgo-info-btn.is-open .virgo-info-badge,
+html[data-virgo-active="1"] #virgo-ext-card .virgo-info-btn:focus-visible .virgo-info-badge {
+  opacity: 1;
+  background-color: var(--v-accent-soft);
+}
+
+html[data-virgo-active="1"] #virgo-ext-card .virgo-info-tip[hidden] {
+  display: none !important;
+}
+
+html[data-virgo-active="1"] #virgo-ext-card .virgo-info-tip:not([hidden]) {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 6px);
+  z-index: 20;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background-color: var(--v-glass-bg-panel) !important;
+  background-image: var(--v-panel-sheen) !important;
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  border: 1px solid var(--v-panel-border) !important;
+  box-shadow: var(--v-panel-shadow), var(--v-panel-highlight) !important;
+  color: var(--v-text-ui) !important;
+  font-size: 12px;
+  line-height: 1.5;
+  font-weight: 400;
+  box-sizing: border-box;
+  pointer-events: auto;
+}
+
+@media (max-width: 768px) {
+  html[data-virgo-active="1"] #virgo-ext-card .virgo-info-btn {
+    width: 30px !important;
+    height: 30px !important;
+    min-width: 30px !important;
+  }
+}
+
 html[data-virgo-active="1"] #virgo-ext-card .virgo-card-slider-row:not([hidden]) {
   display: flex;
   align-items: center;
@@ -17031,6 +17131,7 @@ html[data-virgo-active="1"] body.no-blur :is(
   #virgo-rail-handle .virgo-rail-tab,
   #virgo-rail-dock,
   #virgo-rail-picker-banner,
+  #virgo-ext-card .virgo-info-tip,
   #toast-container > :is(.toast, .toast-success, .toast-error, .toast-info, .toast-warning),
   .virgo-carousel-nav,
   #Backgrounds #bg-scroll-top,
@@ -17070,6 +17171,7 @@ html[data-virgo-active="1"] body.no-blur :is(
   #virgo-welcome-view-popover,
   #virgo-welcome-archive-modal .virgo-archive-sheet,
   #virgo-rail-dock.is-editing,
+  #virgo-ext-card .virgo-info-tip,
   .autoComplete,
   .autoComplete-details,
   .select2-dropdown,
@@ -17230,7 +17332,7 @@ html[data-virgo-active="1"]:is([data-virgo-ext-dock="open"], [data-virgo-welcome
     #virgo-rail-pick-highlight,
     #virgo-rail-picker-banner,
     #virgo-rail-dock :is(.virgo-rail-well, .virgo-rail-row, .virgo-rail-row-act, .virgo-rail-strip-btn, .virgo-rail-offline-toggle, .virgo-rail-offline-chevron),
-    #virgo-ext-card :is(.virgo-text-colors-toggle, .virgo-text-colors-chevron, .virgo-text-colors-reset, .virgo-color-dot, .virgo-color-clear, .virgo-cp-hex-box),
+    #virgo-ext-card :is(.virgo-text-colors-toggle, .virgo-text-colors-chevron, .virgo-text-colors-reset, .virgo-color-dot, .virgo-color-clear, .virgo-cp-hex-box, .virgo-info-btn, .virgo-info-badge),
     #toast-container > :is(.toast, .toast-success, .toast-error, .toast-info, .toast-warning),
     #toast-container button.toast-close-button,
     #Backgrounds .bg_example,
