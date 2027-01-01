@@ -9,7 +9,7 @@
    ========================================================================== */
 
 html[data-virgo-active="1"] {
-  --v-css-version: "1.2.18";
+  --v-css-version: "1.2.19";
   color-scheme: dark;
 
   /* Apple / HarmonyOS Sans SC 温润现代字体栈（macOS 原生走 SF Pro + 苹方；Windows 优先命中鸿蒙黑体分片 WebFont，离线时 Segoe UI 先于微软雅黑兜底西文与数字） */
